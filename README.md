@@ -16,6 +16,9 @@ panel, and two-way calendar sync with Airbnb over iCal.
 > **[docs/DOCUMENTATION.md](docs/DOCUMENTATION.md)**
 > · **Database** schema with diagrams: **[docs/DATABASE.md](docs/DATABASE.md)**
 
+For guest screens, see [TV setup and daily use](docs/TELEVISORES.md) and
+[Airbnb, Gmail, and Android setup](docs/INTEGRACION_TV.md). Both guides are in Spanish.
+
 ## Stack
 
 Ruby 4.0.3 · Rails 8.1 · SQLite · Hotwire (Turbo + Stimulus) · Tailwind ·
