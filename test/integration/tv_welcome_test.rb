@@ -49,11 +49,31 @@ class TvWelcomeTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Jo!"
     @property.book!(check_in: @arrival.to_date, check_out: @arrival.to_date + 2,
       guest_name: "Emilia", guest_email: "demo@example.com", guests_count: 2).confirm!
+    @admin.get admin_screens_path
+    assert_empty @admin.css_select("input[name=corrected_name]").first["value"].to_s
     @admin.patch admin_screen_path(@screen), params: { corrected_name: "Antiguo", welcome_key: key }
     get tv_path
     assert_select "h1", /Emilia/
     refute_includes response.body, "Antiguo"
     refute_includes response.body, "Jo!"
+  end
+
+  test "manual corrections show a single name and can revert to the original" do
+    travel_to @arrival
+    key = @screen.reload.current_key
+    [ "John Other", "other@example.com", "123456", "A" * 33 ].each do |name|
+      @admin.patch admin_screen_path(@screen), params: { corrected_name: name, welcome_key: key }
+      get tv_path
+      assert_select "h1", /João/
+      assert_nil @screen.reload.corrected_name
+      refute_includes css_select("h1 [data-private]").text, name
+    end
+    @admin.patch admin_screen_path(@screen), params: { corrected_name: "Jo", welcome_key: key }
+    @admin.get admin_screens_path
+    assert_equal "Jo", @admin.css_select("input[name=corrected_name]").first["value"]
+    @admin.patch admin_screen_path(@screen), params: { corrected_name: "", welcome_key: key }
+    get tv_path
+    assert_select "h1", /João/
   end
 
   test "configuring a welcome checks the schedule and escapes messages" do

@@ -1,4 +1,6 @@
 class Welcome < Data.define(:first_name, :departure, :locale, :source, :identity)
+  FIRST_NAME = /\A\p{L}[\p{L}\p{M}'’.-]*\z/
+
   def self.for(property, now: Time.current)
     neutral = new(nil, nil, property.welcome_locale, :neutral, nil)
     date = now.in_time_zone.to_date
@@ -29,7 +31,7 @@ class Welcome < Data.define(:first_name, :departure, :locale, :source, :identity
 
         name = airbnb ? reservation&.first_name : reservation.guest_name
         first = name.to_s.split(/[[:space:]]+/).find(&:present?)
-        first = nil unless first&.match?(/\A\p{L}[\p{L}\p{M}'’.-]*\z/)
+        first = nil unless first&.match?(FIRST_NAME)
         locale = airbnb ? property.welcome_locale : reservation.locale
         new(first&.first(32), departure, locale, source, [ source, reservation&.id, from, to ].join("/"))
       end

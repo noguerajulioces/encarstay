@@ -26,7 +26,7 @@ class Admin::ScreensController < Admin::BaseController
       if @screen.correct_name(params[:corrected_name], params[:welcome_key])
         redirect_to admin_screens_path, notice: "Saludo actualizado para esta estadía."
       else
-        redirect_to admin_screens_path, alert: "La reserva cambió o el nombre es demasiado largo. Actualizá el panel."
+        redirect_to admin_screens_path, alert: "Comprobá que la reserva siga vigente e ingresá solo el primer nombre, de hasta 32 caracteres."
       end
     elsif @screen.update(label: params[:label])
       redirect_to admin_screens_path, notice: "Pantalla actualizada."

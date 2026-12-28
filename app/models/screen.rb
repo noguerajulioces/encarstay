@@ -6,7 +6,7 @@ class Screen < ApplicationRecord
   scope :pending, -> { where(property_id: nil) }
 
   normalizes :label, with: ->(label) { label.strip.presence }
-  validates :corrected_name, length: { maximum: 32 }
+  validates :corrected_name, length: { maximum: 32 }, format: { with: Welcome::FIRST_NAME }, allow_nil: true
   validates :label, length: { maximum: 60 }
   validates :pairing_code, format: { with: /\A\d{6}\z/ }, unless: :paired?
   validates :pairing_code, absence: true, if: :paired?
@@ -54,19 +54,17 @@ class Screen < ApplicationRecord
   end
 
   def welcome
-    return unless property&.active?
-    @welcome ||= begin
-      current = Welcome.for(property)
-      if corrected_name.present? && correction_until&.future? && welcome_key == key_for(current)
-        current.with(first_name: corrected_name)
-      else
-        current
-      end
-    end
+    name = current_correction
+    name ? scheduled_welcome.with(first_name: name) : scheduled_welcome
+  end
+
+  def current_correction
+    corrected_name if corrected_name.present? && correction_until&.future? && current_key && current_key == welcome_key
   end
 
   def current_key
-    key_for(welcome)
+    identity = scheduled_welcome&.identity
+    Digest::SHA256.hexdigest(identity) if identity
   end
 
   def correct_name(name, expected_key)
@@ -94,7 +92,7 @@ class Screen < ApplicationRecord
   end
 
   private
-    def key_for(stay)
-      Digest::SHA256.hexdigest(stay.identity) if stay&.identity
+    def scheduled_welcome
+      @scheduled_welcome ||= Welcome.for(property) if property&.active?
     end
 end

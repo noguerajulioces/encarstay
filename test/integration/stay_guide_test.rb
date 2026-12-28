@@ -39,6 +39,15 @@ class StayGuideTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Local oculto"
   end
 
+  test "a phone with an older browser can still read the QR guide in its chosen language" do
+    headers = { "User-Agent" => "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/90.0.4430.91 Mobile Safari/537.36" }
+    get stay_path(token: @home.guide_token, locale: :pt), headers: headers
+    assert_response :success
+    assert_select "details summary", text: /Regras/
+    get root_path, headers: headers
+    assert_response :not_acceptable
+  end
+
   test "the TV has an embedded QR and no calendar or device credential in its markup" do
     get tv_path
     screen = Screen.pair!(property: @home, label: "Sala", code: Screen.sole.pairing_code)
