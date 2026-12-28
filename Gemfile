@@ -42,7 +42,8 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.0.3"
+gem "ruby-vips", "~> 2.3", require: false
 
 # CSV standard library (no longer bundled with Ruby by default) — used for the
 # admin subscribers export.
