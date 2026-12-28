@@ -97,6 +97,8 @@
     </label>
   </div>
 
+  <%= render "admin/properties/welcome", form:, property: %>
+
   <% if Amenity.exists? %>
     <div class="rounded-xl bg-white border border-sand-200 p-5">
       <p class="text-sm font-medium text-sand-700 mb-3">Servicios</p>

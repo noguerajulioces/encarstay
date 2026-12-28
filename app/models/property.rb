@@ -17,6 +17,11 @@ class Property < ApplicationRecord
   monetize :base_price, :cleaning_fee
 
   has_secure_token :calendar_token
+  validates :arrival_time, :departure_time, format: { with: /\A(?:[01]\d|2[0-3]):[0-5]\d\z/ }
+  validates :welcome_lead_minutes, numericality: { only_integer: true, in: 0..180 }
+  validates :welcome_locale, inclusion: { in: %w[ es en pt ] }
+  validates :welcome_text, length: { maximum: 120 }
+  validates :wifi_name, length: { maximum: 40 }
 
   has_many :screens, dependent: :destroy
   has_many :photos, -> { ordered }, dependent: :destroy
@@ -86,6 +91,10 @@ class Property < ApplicationRecord
       span = ([ rate.starts_on, from ].max)..([ rate.ends_on, to - 1 ].min)
       span.each { |date| map[date.iso8601] = [ map[date.iso8601].to_i, rate.min_nights ].max }
     end
+  end
+
+  def welcome_photo
+    photos.detect { |photo| photo.id == welcome_photo_id && photo.image.attached? } || cover_photo
   end
 
   def cover_photo

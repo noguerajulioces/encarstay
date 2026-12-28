@@ -1,0 +1,31 @@
+<fieldset id="welcome" class="rounded-xl bg-white border border-sand-200 p-5 space-y-4">
+  <h2 class="font-semibold">Bienvenida en TV</h2>
+  <p class="text-sm text-sand-600">Hora de Paraguay. Cuando Airbnb informa otros horarios en la confirmación, se usan los del correo.</p>
+  <% input = "mt-1 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" %>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm font-medium">
+    <label>Entrada <%= form.time_field :arrival_time, required: true, value: property.arrival_time, class: input %></label>
+    <label>Salida <%= form.time_field :departure_time, required: true, value: property.departure_time, class: input %></label>
+    <label>Minutos antes <%= form.number_field :welcome_lead_minutes, min: 0, max: 180, required: true, class: input %></label>
+    <label>Idioma base <%= form.select :welcome_locale, [["Español", "es"], ["Português", "pt"], ["English", "en"]], {}, class: input %></label>
+  </div>
+  <label class="block text-sm font-medium">Mensaje en el idioma base
+    <%= form.text_field :welcome_text, maxlength: 120, placeholder: "Qué gusto tenerte en Encarnación.", class: input %>
+  </label>
+  <label class="block text-sm font-medium">Nombre de la red wifi
+    <%= form.text_field :wifi_name, maxlength: 40, placeholder: "Solo el nombre, sin contraseña", class: input %>
+  </label>
+  <% if property.persisted? && property.photos.any? %>
+    <p class="text-sm font-medium">Foto de fondo en la TV</p>
+    <div class="flex flex-wrap gap-3 items-center">
+      <label class="text-sm"><%= form.radio_button :welcome_photo_id, "", checked: property.welcome_photo_id.blank? %> Portada</label>
+      <% property.photos.each_with_index do |photo, i| %>
+        <% if photo.image.attached? %>
+          <label class="flex items-center gap-2">
+            <%= form.radio_button :welcome_photo_id, photo.id %>
+            <%= image_tag photo.image.variant(:card_small), class: "size-16 object-cover rounded-lg", alt: "Foto #{i + 1}" %>
+          </label>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</fieldset>

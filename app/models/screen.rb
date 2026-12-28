@@ -6,6 +6,7 @@ class Screen < ApplicationRecord
   scope :pending, -> { where(property_id: nil) }
 
   normalizes :label, with: ->(label) { label.strip.presence }
+  validates :corrected_name, length: { maximum: 32 }
   validates :label, length: { maximum: 60 }
   validates :pairing_code, format: { with: /\A\d{6}\z/ }, unless: :paired?
   validates :pairing_code, absence: true, if: :paired?
@@ -48,7 +49,29 @@ class Screen < ApplicationRecord
   end
 
   def display_version
-    [ id, property_id, reload_requested_at&.to_f, property&.updated_at&.to_f ].join("-")
+    Digest::SHA256.hexdigest([ cache_key_with_version, property&.cache_key_with_version,
+      welcome&.to_h, Date.current ].to_json)
+  end
+
+  def welcome
+    return unless property&.active?
+    @welcome ||= begin
+      current = Welcome.for(property)
+      if corrected_name.present? && correction_until&.future? && welcome_key == key_for(current)
+        current.with(first_name: corrected_name)
+      else
+        current
+      end
+    end
+  end
+
+  def current_key
+    key_for(welcome)
+  end
+
+  def correct_name(name, expected_key)
+    return false unless current_key && current_key == expected_key
+    update(corrected_name: name.to_s.strip.presence, welcome_key: current_key, correction_until: welcome.departure)
   end
 
   def paired?
@@ -64,6 +87,14 @@ class Screen < ApplicationRecord
   end
 
   def seen!
+    if correction_until&.past?
+      update!(corrected_name: nil, correction_until: nil, welcome_key: nil)
+    end
     update_column(:last_seen_at, Time.current) if !last_seen_at || last_seen_at < 30.seconds.ago
   end
+
+  private
+    def key_for(stay)
+      Digest::SHA256.hexdigest(stay.identity) if stay&.identity
+    end
 end

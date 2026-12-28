@@ -1,0 +1,30 @@
+es:
+  tv:
+    hello: "¡Hola, %{name}!"
+    welcome: "¡Bienvenidos!"
+    message: "Qué gusto tenerte en Encarnación."
+    checkout: "Salida"
+    wifi: "Red wifi"
+    guide: "Guía de tu estadía"
+    scan: "Escaneá para ver la casa y explorar la ciudad."
+    offline: "Sin conexión. Reintentando…"
+pt:
+  tv:
+    hello: "Olá, %{name}!"
+    welcome: "Boas-vindas!"
+    message: "Que bom receber você em Encarnación."
+    checkout: "Saída"
+    wifi: "Rede Wi-Fi"
+    guide: "Guia da sua estadia"
+    scan: "Escaneie para conhecer a casa e explorar a cidade."
+    offline: "Sem conexão. Tentando novamente…"
+en:
+  tv:
+    hello: "Hello, %{name}!"
+    welcome: "Welcome!"
+    message: "We're glad you're here in Encarnación."
+    checkout: "Check-out"
+    wifi: "Wi-Fi network"
+    guide: "Your stay guide"
+    scan: "Scan for house tips and places to explore."
+    offline: "Offline. Reconnecting…"

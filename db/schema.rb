@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_000003) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -251,6 +251,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000002) do
     t.string "address_area"
     t.string "airbnb_listing_url"
     t.string "airbnb_public_url"
+    t.string "arrival_time", default: "14:00", null: false
     t.integer "base_price_cents", default: 0, null: false
     t.decimal "bathrooms", precision: 3, scale: 1, default: "1.0", null: false
     t.integer "bedrooms", default: 1, null: false
@@ -260,6 +261,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000002) do
     t.integer "cleaning_fee_cents", default: 0, null: false
     t.datetime "created_at", null: false
     t.string "currency", default: "PYG", null: false
+    t.string "departure_time", default: "10:00", null: false
     t.text "description"
     t.decimal "distance_center_km", precision: 5, scale: 1
     t.decimal "distance_costanera_km", precision: 5, scale: 1
@@ -272,6 +274,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000002) do
     t.integer "reviews_count", default: 0, null: false
     t.string "slug", null: false
     t.datetime "updated_at", null: false
+    t.integer "welcome_lead_minutes", default: 90, null: false
+    t.string "welcome_locale", default: "es", null: false
+    t.integer "welcome_photo_id"
+    t.string "welcome_text"
+    t.string "wifi_name"
     t.index ["calendar_token"], name: "index_properties_on_calendar_token", unique: true
     t.index ["slug"], name: "index_properties_on_slug", unique: true
   end
@@ -314,6 +321,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000002) do
   end
 
   create_table "screens", force: :cascade do |t|
+    t.string "corrected_name"
+    t.datetime "correction_until"
     t.datetime "created_at", null: false
     t.string "label", limit: 60
     t.datetime "last_seen_at"
@@ -322,6 +331,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000002) do
     t.datetime "reload_requested_at"
     t.string "token_digest", null: false
     t.datetime "updated_at", null: false
+    t.string "welcome_key"
     t.index ["pairing_code"], name: "index_screens_on_pairing_code", unique: true
     t.index ["property_id"], name: "index_screens_on_property_id"
     t.index ["token_digest"], name: "index_screens_on_token_digest", unique: true

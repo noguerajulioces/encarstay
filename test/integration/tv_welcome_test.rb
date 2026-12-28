@@ -1,0 +1,74 @@
+require "test_helper"
+
+class TvWelcomeTest < ActionDispatch::IntegrationTest
+  setup do
+    @property = properties(:lago)
+    @property.update!(wifi_name: "Lago wifi")
+    @admin = open_session
+    @admin.post admin_session_path, params: { email: "admin@example.com", password: "secret123" }
+    get tv_path
+    @screen = Screen.pair!(code: Screen.sole.pairing_code, property: @property, label: "Sala")
+    @arrival = Time.zone.local(2027, 2, 19, 14)
+    @booking = @property.book!(check_in: @arrival.to_date, check_out: @arrival.to_date + 2,
+      guest_name: "João Nascimento", guest_email: "joao@example.com", guests_count: 2, locale: "pt")
+    @booking.confirm!
+  end
+
+  test "on check-in the TV changes revision, shows only a first name and clears it on checkout" do
+    travel_to @arrival - 91.minutes
+    get tv_path
+    refute_includes response.body, "João"
+    get tv_status_path
+    old = response.parsed_body["version"]
+    travel 1.minute
+    get tv_status_path
+    refute_equal old, response.parsed_body["version"]
+    refute_includes response.body, "João"
+    get tv_path
+    assert_select "html[lang=pt]"
+    assert_select "h1", /João/
+    assert_select "[data-private]", minimum: 1
+    assert_includes response.body, "Lago wifi"
+    %w[ Nascimento joao@example.com ].each { |s| refute_includes response.body, s }
+    refute_includes response.body, @booking.code
+    assert_includes response.body, "10:00"
+    travel_to Time.zone.local(2027, 2, 21, 10)
+    get tv_path
+    refute_includes response.body, "João"
+  end
+
+  test "admin corrections cannot leak across a cancellation or be submitted from an outdated tab" do
+    travel_to @arrival
+    @admin.get admin_screens_path
+    key = @admin.css_select("input[name=welcome_key]").first["value"]
+    @admin.patch admin_screen_path(@screen), params: { corrected_name: "Jo", welcome_key: key }
+    get tv_path
+    assert_select "h1", /Jo!/
+    @booking.cancel!
+    get tv_path
+    refute_includes response.body, "Jo!"
+    @property.book!(check_in: @arrival.to_date, check_out: @arrival.to_date + 2,
+      guest_name: "Emilia", guest_email: "demo@example.com", guests_count: 2).confirm!
+    @admin.patch admin_screen_path(@screen), params: { corrected_name: "Antiguo", welcome_key: key }
+    get tv_path
+    assert_select "h1", /Emilia/
+    refute_includes response.body, "Antiguo"
+    refute_includes response.body, "Jo!"
+  end
+
+  test "configuring a welcome checks the schedule and escapes messages" do
+    @admin.patch admin_property_path(@property), params: { property: { arrival_time: "32:30", welcome_lead_minutes: -1 } }
+    assert_equal 422, @admin.response.status
+    @admin.patch admin_property_path(@property), params: { property: { arrival_time: "15:00", departure_time: "11:00",
+      welcome_lead_minutes: 0, welcome_locale: "pt", welcome_text: "<script>hey()</script>" } }
+    assert_equal "15:00", @property.reload.arrival_time
+    travel_to @arrival
+    get tv_path
+    refute_includes response.body, "João"
+    travel 1.hour
+    get tv_path
+    assert_select "h1", /João/
+    assert_includes response.body, "&lt;script&gt;"
+    refute_includes response.body, "<script>hey()"
+  end
+end

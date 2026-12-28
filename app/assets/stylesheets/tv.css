@@ -7,3 +7,40 @@ body { min-height: 100vh; background: #102e23; color: #fff9ea; margin: 0; font: 
 [data-pairing-code] { display: inline-block; padding: .6vw 3vw; border-radius: 1.5vw; font: bold 6vw/1.3 monospace; letter-spacing: .07em; background: #fbefcf; color: #123e2e; }
 #connection { position: fixed; bottom: 1vw; right: 2vw; margin: 0; font-size: 1.3vw; background: #102e23; color: white; }
 #connection:not(:empty) { padding: .45em 1em; border-radius: .6em; }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #11352d url("parana.svg") center / cover no-repeat; }
+.scene-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene:after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg,rgba(6,33,29,.54),transparent 63%), linear-gradient(0deg,rgba(3,22,18,.65),transparent 34%,transparent 78%,rgba(10,33,27,.25)); }
+.scene-photo:after { background: linear-gradient(90deg,rgba(1,24,20,.89),rgba(5,22,20,.37) 63%,rgba(0,12,6,.24)),linear-gradient(0deg,rgba(5,20,18,.85),transparent 42%,rgba(0,0,0,.32)); }
+.mast,.salute,.trip { position: absolute; left: 6.25%; z-index: 1; }
+.mast { top: 7.5%; right: 6.25%; display: flex; align-items: center; justify-content: space-between; }
+.wordmark { width: 13vw; filter: brightness(0) invert(1); }
+.place { font-size: 1.45vw; letter-spacing: .02em; display: flex; align-items: center; }
+#clock { font-size: 2.1vw; margin-left: 1.45vw; padding-left: 1.45vw; border-left: 1px solid rgba(255,255,255,.5); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.salute { top: 49%; transform: translateY(-50%); width: 54%; }
+.home { font-size: 1.3vw; text-transform: uppercase; font-weight: bold; letter-spacing: .14em; line-height: 1.35; color: #f6d899; max-width: 44vw; }
+.salute h1 { font: normal 7.25vw/1.05 Georgia, "Times New Roman", serif; letter-spacing: -.054em; margin: .23em 0; overflow-wrap: break-word; }
+.salute .long { font-size: 4.8vw; display: block; line-height: 1; }
+.salute p { font-size: 2vw; margin: 0; max-width: 44vw; line-height: 1.38; overflow-wrap: break-word; }
+.trip { bottom: 8%; display: flex; align-items: center; }
+.fact { display: flex; align-items: center; margin-right: 4vw; }
+.fact svg { width: 2.7vw; height: 2.7vw; margin-right: 1vw; stroke: #f6d899; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.fact small { font-size: 1.15vw; display: block; color: #d4decf; letter-spacing: .025em; }
+.fact b { font-size: 1.65vw; font-weight: 500; display: block; max-width: 25vw; overflow-wrap: break-word; }
+.neutral, .safe [data-private], .safe .long[data-private] { display: none; }
+.safe .neutral { display: inline; }
+#connection { z-index: 5; }
+@media (max-aspect-ratio: 1/1) {
+  .wordmark { width: 25vw; }
+  .place, #clock { font-size: 3.5vw; }
+  .salute { width: 90%; top: 29%; }
+  .salute h1 { font-size: 10vw; }
+  .salute p { font-size: 3.9vw; max-width: 80vw; }
+  .home { font-size: 2.6vw; max-width: 83vw; }
+  .trip { bottom: 6%; }
+  .fact svg { width: 6vw; height: 6vw; }
+  .fact small { font-size: 2.7vw; }
+  .fact b { font-size: 3.2vw; max-width: 34vw; }
+  .pair strong,.pair p,#connection { font-size: 3.5vw; }
+  .pair h1 { font-size: 8vw; }
+  [data-pairing-code] { font-size: 10vw; }
+}

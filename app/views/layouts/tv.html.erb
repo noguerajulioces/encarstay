@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="<%= I18n.locale %>">
+<html lang="<%= @screen.welcome&.locale || I18n.locale %>">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,9 @@
     <%= stylesheet_link_tag "tv" %>
     <%= javascript_include_tag "tv", defer: true unless @preview %>
   </head>
-  <body data-state="<%= @screen.connection_state %>" data-version="<%= @screen.display_version %>">
+  <body class="<%= "safe" unless @preview %>" data-offline="<%= t("tv.offline", locale: @screen.welcome&.locale || I18n.locale) %>"
+        data-expires="<%= @screen.welcome&.departure && (@screen.welcome.departure - Time.current).ceil %>"
+        data-state="<%= @screen.connection_state %>" data-version="<%= @screen.display_version %>">
     <%= yield %>
   </body>
 </html>

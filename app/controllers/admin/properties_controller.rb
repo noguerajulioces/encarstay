@@ -54,6 +54,7 @@ class Admin::PropertiesController < Admin::BaseController
       params.require(:property).permit(:name, :property_type, :description, :address_area, :latitude, :longitude,
         :distance_center_km, :distance_costanera_km,
         :capacity, :bedrooms, :beds, :bathrooms, :base_price, :currency, :cleaning_fee,
+        :arrival_time, :departure_time, :welcome_lead_minutes, :welcome_locale, :welcome_text, :welcome_photo_id, :wifi_name,
         :min_nights, :active, :airbnb_listing_url, :airbnb_public_url, amenity_ids: [])
     end
 end

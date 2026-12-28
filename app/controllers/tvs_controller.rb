@@ -13,7 +13,7 @@ class TvsController < ActionController::Base
 
   def status
     @screen&.seen!
-    render json: { state: @screen&.connection_state || "reset", version: @screen&.display_version }
+    render json: { clock: Time.current.strftime("%H:%M"), state: @screen&.connection_state || "reset", version: @screen&.display_version }
   end
 
   private
