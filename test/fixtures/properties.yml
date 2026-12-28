@@ -16,6 +16,7 @@ lago:
   longitude: -55.870000
   distance_center_km: 1.2
   distance_costanera_km: 2.3
+  guide_token: stay-lago-only-01234567890123456
   calendar_token: tok-lago-fixture-0000000001
   # Fixtures bypass Review callbacks, so the cached aggregates are set by hand to
   # match reviews.yml (5 × 5★ → guest favourite).
@@ -38,4 +39,5 @@ bosque:
   active: true
   latitude: -27.330900
   longitude: -55.866300
+  guide_token: stay-bosque-only-012345678901234
   calendar_token: tok-bosque-fixture-000000002

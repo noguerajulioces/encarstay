@@ -40,6 +40,7 @@
       <p class="mt-2 text-sm"><%= screen.welcome&.first_name ? "Saludo para #{screen.welcome.first_name}" : "Saludo general" %></p>
       <div class="flex flex-wrap items-center gap-4 mt-5 text-sm">
         <%= link_to "Vista previa ↗", admin_screen_path(screen), target: "_blank", rel: "noopener", class: "rounded-lg bg-sand-900 text-white px-3 py-2 font-medium" %>
+        <%= link_to "Manual", admin_property_stay_sections_path(screen.property), class: "underline" %>
         <%= button_to "Recargar TV", admin_screen_refresh_path(screen), class: "underline cursor-pointer" %>
       </div>
       <details class="mt-4 text-sm border-t border-sand-200 pt-3">

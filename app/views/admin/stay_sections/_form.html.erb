@@ -1,0 +1,56 @@
+<% content_for :title, heading %>
+<% index_path = admin_property_stay_sections_path(@property) %>
+<% field = "block w-full mt-1 rounded-lg border border-sand-300 px-3 py-2 text-base" %>
+<nav class="text-sm text-sand-600 mb-4">
+  <%= link_to "← Manual de #{@property.name}", index_path, class: "hover:underline" %>
+</nav>
+<h1 class="text-2xl font-semibold text-sand-900 mb-5"><%= heading %></h1>
+
+<%= form_with model: [ :admin, @property, @section ], class: "max-w-3xl space-y-4 text-sm" do |form| %>
+  <% if @section.errors.any? %>
+    <ul class="rounded-lg bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3" role="alert">
+      <% @section.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+    </ul>
+  <% end %>
+  <section class="p-4 sm:p-5 space-y-4 bg-white border border-sand-200 rounded-xl">
+    <div>
+      <%= form.label :title_es, "Título", class: "font-medium" %>
+      <%= form.text_field :title_es, required: true, maxlength: 80, class: field, placeholder: "Estacionamiento" %>
+    </div>
+    <div>
+      <%= form.label :body_es, "Instrucciones", class: "font-medium" %>
+      <%= form.text_area :body_es, required: true, maxlength: 3000, rows: 5, class: field, placeholder: "Explicá dónde estacionar y qué lugares dejar libres." %>
+      <p class="mt-2 text-sand-600">No incluyas códigos de acceso, contraseñas ni datos personales.</p>
+    </div>
+    <div>
+      <%= form.label :link_url, "Enlace opcional", class: "font-medium" %>
+      <%= form.url_field :link_url, placeholder: "https://…", class: field %>
+    </div>
+    <p class="text-sand-600">La guía usa el texto en español cuando falta una traducción.</p>
+    <% { pt: "Português", en: "English" }.each do |locale, language| %>
+      <% title, body = :"title_#{locale}", :"body_#{locale}" %>
+      <details class="border-t border-sand-200 pt-3" <%= "open" if @section.errors.include?(title) || @section.errors.include?(body) %>>
+        <summary class="font-medium cursor-pointer"><%= language %></summary>
+        <div class="mt-3">
+          <%= form.label title, "Título · #{language}", class: "font-medium" %>
+          <%= form.text_field title, maxlength: 80, class: field %>
+        </div>
+        <div class="mt-3">
+          <%= form.label body, "Instrucciones · #{language}", class: "font-medium" %>
+          <%= form.text_area body, maxlength: 3000, rows: 4, class: field %>
+        </div>
+      </details>
+    <% end %>
+  </section>
+  <div class="flex flex-wrap items-end gap-4 bg-white border border-sand-200 rounded-xl p-4 sm:p-5">
+    <div class="w-24">
+      <%= form.label :position, "Orden", class: "font-medium" %>
+      <%= form.number_field :position, min: 0, required: true, class: field %>
+    </div>
+    <label class="flex gap-2 items-center py-3"><%= form.check_box :published, class: "size-4" %> Publicar en la guía</label>
+  </div>
+  <div class="flex items-center gap-4">
+    <%= form.submit "Guardar sección", class: "rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-medium px-4 py-3 cursor-pointer" %>
+    <%= link_to "Cancelar", index_path, class: "font-medium hover:underline p-2" %>
+  </div>
+<% end %>

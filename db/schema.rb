@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_000004) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -265,6 +265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000003) do
     t.text "description"
     t.decimal "distance_center_km", precision: 5, scale: 1
     t.decimal "distance_costanera_km", precision: 5, scale: 1
+    t.string "guide_token", null: false
     t.decimal "latitude", precision: 10, scale: 6
     t.decimal "longitude", precision: 10, scale: 6
     t.integer "min_nights", default: 2, null: false
@@ -280,6 +281,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000003) do
     t.string "welcome_text"
     t.string "wifi_name"
     t.index ["calendar_token"], name: "index_properties_on_calendar_token", unique: true
+    t.index ["guide_token"], name: "index_properties_on_guide_token", unique: true
     t.index ["slug"], name: "index_properties_on_slug", unique: true
   end
 
@@ -356,6 +358,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000003) do
     t.string "whatsapp_number"
   end
 
+  create_table "stay_sections", force: :cascade do |t|
+    t.text "body_en"
+    t.text "body_es", null: false
+    t.text "body_pt"
+    t.datetime "created_at", null: false
+    t.string "link_url"
+    t.integer "position", default: 0, null: false
+    t.integer "property_id", null: false
+    t.boolean "published", default: true, null: false
+    t.string "title_en"
+    t.string "title_es", null: false
+    t.string "title_pt"
+    t.datetime "updated_at", null: false
+    t.index ["property_id"], name: "index_stay_sections_on_property_id"
+  end
+
   create_table "subscribers", force: :cascade do |t|
     t.string "confirmation_token"
     t.datetime "confirmed_at"
@@ -402,4 +420,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000003) do
   add_foreign_key "reviews", "properties"
   add_foreign_key "screens", "properties"
   add_foreign_key "seasonal_rates", "properties"
+  add_foreign_key "stay_sections", "properties"
 end

@@ -44,3 +44,12 @@ body { min-height: 100vh; background: #102e23; color: #fff9ea; margin: 0; font: 
   .pair h1 { font-size: 8vw; }
   [data-pairing-code] { font-size: 10vw; }
 }
+.scan { position: absolute; right: 6.25%; width: 21vw; top: 51%; transform: translateY(-50%); z-index: 2; text-align: center; background: #fffaf0; padding: 1.35vw 1.4vw 1.6vw; color: #153a2f; border-radius: 1.65vw; text-decoration: none; box-shadow: 0 1.2vw 3vw rgba(9,30,20,.18); }
+.guide-code { display: block; background: #fff; width: 100%; border-radius: .9vw; }
+.scan b { display: block; margin: 1vw 0 .35vw; font-size: 1.65vw; line-height: 1.22; }
+.scan span { font-size: 1.25vw; line-height: 1.28; display: block; }
+@media (max-aspect-ratio: 1/1) {
+  .scan { top: 61%; left: 6.25%; width: 42vw; max-width: 35vh; padding: 2vw; border-radius: 3vw; }
+  .scan b { font-size: 3vw; }
+  .scan span { font-size: 2.55vw; }
+}

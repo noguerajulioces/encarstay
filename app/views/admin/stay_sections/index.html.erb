@@ -1,0 +1,53 @@
+<% content_for :title, "Manual · #{@property.name}" %>
+<nav class="text-sm text-sand-600 mb-4">
+  <%= link_to "← #{@property.name}", admin_property_path(@property), class: "hover:underline" %>
+</nav>
+
+<div class="max-w-3xl space-y-5">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-2xl font-semibold text-sand-900">Manual del alojamiento</h1>
+    <div class="flex flex-wrap items-center gap-4 text-sm font-medium">
+      <% if @property.active? %>
+        <%= link_to "Ver guía ↗", stay_path(token: @property.guide_token), target: "_blank", rel: "noopener", class: "text-brand-600 underline" %>
+      <% end %>
+      <%= link_to "+ Nueva sección", new_admin_property_stay_section_path(@property), class: "rounded-lg bg-brand-500 hover:bg-brand-600 text-white px-4 py-3" %>
+    </div>
+  </header>
+  <p class="text-sm text-sand-600">El huésped verá las secciones publicadas al escanear el QR de la TV. Cualquiera que conserve el enlace podrá leerlas. Evitá incluir contraseñas, códigos de acceso o datos personales.</p>
+
+  <% if @sections.empty? %>
+    <section class="p-5 rounded-xl border border-sand-200 bg-white">
+      <h2 class="font-semibold text-sand-900">¿Qué necesitan saber al llegar?</h2>
+      <p class="mt-2 text-sm text-sand-600">Empezá con el estacionamiento, las normas de convivencia y el uso de los electrodomésticos. Podés sumar instrucciones para el día de salida.</p>
+    </section>
+  <% else %>
+    <div class="rounded-xl border border-sand-200 bg-white divide-y divide-sand-200">
+      <% @sections.each do |section| %>
+        <article class="p-4 flex flex-wrap sm:flex-nowrap items-start gap-3">
+          <div class="flex-auto min-w-0">
+            <div class="flex items-center flex-wrap gap-2 mb-1 text-xs text-sand-600">
+              <span>Orden <%= section.position %></span>
+              <span class="rounded-full px-2 py-1 font-medium <%= section.published? ? 'text-brand-700 bg-brand-100' : 'text-sand-700 bg-sand-100' %>"><%= section.published? ? "Publicada" : "Borrador" %></span>
+            </div>
+            <h2 class="font-semibold text-sand-900 break-words"><%= section.title %></h2>
+            <p class="mt-1 text-sm text-sand-600 break-words line-clamp-2"><%= section.body %></p>
+          </div>
+          <div class="flex gap-2 text-sm font-medium shrink-0">
+            <%= link_to "Editar", edit_admin_property_stay_section_path(@property, section), class: "rounded-lg border border-sand-300 px-4 py-3 hover:bg-sand-50" %>
+            <%= button_to "Eliminar", admin_property_stay_section_path(@property, section), method: :delete,
+                  form: { data: { turbo_confirm: "¿Eliminar la sección «#{section.title}» del manual?" } },
+                  class: "text-rose-700 cursor-pointer px-3 py-3 hover:underline" %>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+
+  <details class="border-t border-sand-300 pt-4 text-sm">
+    <summary class="cursor-pointer py-2 font-medium">Cambiar el enlace de la guía</summary>
+    <p class="text-sand-600 my-2">Al cambiarlo, los enlaces y códigos QR anteriores dejarán de funcionar. La TV mostrará el nuevo QR al actualizarse.</p>
+    <%= button_to "Generar otro enlace", admin_property_guide_link_path(@property),
+          form: { data: { turbo_confirm: "¿Invalidar el enlace y el QR anteriores de este alojamiento?" } },
+          class: "text-rose-700 py-2 underline cursor-pointer" %>
+  </details>
+</div>

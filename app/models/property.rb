@@ -17,12 +17,14 @@ class Property < ApplicationRecord
   monetize :base_price, :cleaning_fee
 
   has_secure_token :calendar_token
+  has_secure_token :guide_token, length: 32
   validates :arrival_time, :departure_time, format: { with: /\A(?:[01]\d|2[0-3]):[0-5]\d\z/ }
   validates :welcome_lead_minutes, numericality: { only_integer: true, in: 0..180 }
   validates :welcome_locale, inclusion: { in: %w[ es en pt ] }
   validates :welcome_text, length: { maximum: 120 }
   validates :wifi_name, length: { maximum: 40 }
 
+  has_many :stay_sections, dependent: :destroy
   has_many :screens, dependent: :destroy
   has_many :photos, -> { ordered }, dependent: :destroy
   has_many :seasonal_rates, dependent: :destroy

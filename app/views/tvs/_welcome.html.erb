@@ -18,6 +18,7 @@
     </h1>
     <p><%= (property.welcome_text.presence if stay.locale.to_s == property.welcome_locale) || t("tv.message") %></p>
   </section>
+  <%= guide_qr(property, stay.locale) %>
   <footer class="trip">
     <% if property.wifi_name.present? %>
       <div class="fact">

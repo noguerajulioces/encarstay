@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   # ever prefix a URL — "es" stays unprefixed.
   scope "(:locale)", locale: /en|pt/ do
     root "home#index"
+    get "stay/:token", to: "stays#show", as: :stay
 
     resource :search, only: :show
     resources :properties, only: %i[ index show ], param: :slug
@@ -60,6 +61,8 @@ Rails.application.routes.draw do
     end
 
     resources :properties do
+      resources :stay_sections, except: :show
+      resource :guide_link, only: :create
       resources :seasonal_rates, only: %i[ create destroy ]
       resources :photos, only: :destroy
       resources :reviews, except: :show do
