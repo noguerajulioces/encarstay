@@ -50,6 +50,11 @@ Rails.application.routes.draw do
       resource :refresh, only: :create
     end
     resources :integrations, only: :index
+    if Rails.env.development? || Rails.env.test?
+      resource :airbnb_preview, only: %i[ show create destroy ] do
+        get :tv
+      end
+    end
     resource :gmail, only: %i[ create destroy ], controller: "gmail_connections"
     get "gmail/callback", to: "gmail_connections#callback", as: :gmail_callback
     resource :gmail_sync, only: :create

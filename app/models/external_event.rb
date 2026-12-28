@@ -8,8 +8,11 @@ class ExternalEvent < ApplicationRecord
   validates :starts_on, :ends_on, presence: true
 
   def airbnb_reservation
-    return if blocked? || raw_payload.to_s.match?(/^STATUS(?:;[^:\r\n]*)?:(?!CONFIRMED\r?$)/i)
-    AirbnbReservation.for_event(self)
+    AirbnbReservation.for_event(self) if confirmable?
+  end
+
+  def confirmable?
+    !blocked? && !raw_payload.to_s.match?(/^STATUS(?:;[^:\r\n]*)?:(?!CONFIRMED\r?$)/i)
   end
 
   def blocked?

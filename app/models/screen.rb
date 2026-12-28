@@ -48,6 +48,11 @@ class Screen < ApplicationRecord
     paired? ? "paired" : "waiting"
   end
 
+  def reload(...)
+    @scheduled_welcome = nil
+    super
+  end
+
   def display_version
     Digest::SHA256.hexdigest([ cache_key_with_version, property&.cache_key_with_version,
       welcome&.to_h, Date.current ].to_json)

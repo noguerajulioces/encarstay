@@ -88,7 +88,7 @@
               <%= source.last_status || "sin sincronizar" %>
             </span>
           </p>
-          <p class="text-xs text-sand-500 truncate max-w-md font-mono"><%= source.ical_url %></p>
+          <p class="text-xs text-sand-500 truncate max-w-md"><%= source.ical_url.to_s[ %r{\Ahttps?://([a-zA-Z0-9.-]+)(?:[/:?#]|\z)}, 1 ] || "Calendario externo" %> · Enlace privado</p>
           <p class="text-xs text-sand-400"><%= source.external_events.count %> eventos · última: <%= source.last_synced_at ? l(source.last_synced_at, format: :short) : "nunca" %></p>
         </div>
         <div class="flex gap-2 shrink-0">

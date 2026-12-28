@@ -31,20 +31,20 @@ class AirbnbMailbox
     raise Error, "No se pudo consultar Gmail.", cause: nil
   end
 
+  def read_message(data)
+    return if Array(data["labelIds"]).intersect?(%w[ SPAM TRASH ])
+    mail = Mail.read_from_string(Base64.urlsafe_decode64(data.fetch("raw")))
+    return unless authenticated?(mail)
+
+    received_at = Time.zone.at(Integer(data.fetch("internalDate")) / 1000r)
+    Message.new(mail.subject.to_s, plain_text(mail), received_at)
+  end
+
   private
     def get(connection, path, **query)
       response = connection.get("#{path}?#{URI.encode_www_form(query.compact)}", @headers)
       raise Error unless response.code == "200"
       JSON.parse(response.body)
-    end
-
-    def read_message(data)
-      return if Array(data["labelIds"]).intersect?(%w[ SPAM TRASH ])
-      mail = Mail.read_from_string(Base64.urlsafe_decode64(data.fetch("raw")))
-      return unless authenticated?(mail)
-
-      received_at = Time.zone.at(Integer(data.fetch("internalDate")) / 1000r)
-      Message.new(mail.subject.to_s, plain_text(mail), received_at)
     end
 
     def authenticated?(mail)

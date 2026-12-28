@@ -35,7 +35,7 @@ class AirbnbReservation < ApplicationRecord
       return unless record
       return record if record.changed_at && record.changed_at <= source.last_synced_at
       return record if !record.changed_at && record.starts_on == event.starts_on && record.ends_on == event.ends_on
-    elsif event.summary.to_s.strip.casecmp?("Reserved") && !event.reservation_link?
+    elsif !source.tokenized_airbnb? && event.summary.to_s.strip.casecmp?("Reserved") && !event.reservation_link?
       by_dates = candidates.where(starts_on: event.starts_on, ends_on: event.ends_on).limit(2).to_a
       record = by_dates.first
       return record if by_dates.one? && !record.changed_at && record.confirmed_at && record.confirmed_at <= source.last_synced_at

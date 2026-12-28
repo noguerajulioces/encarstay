@@ -100,6 +100,23 @@ class AirbnbReservationTest < ActiveSupport::TestCase
     assert_nil @event.airbnb_reservation
   end
 
+  test "tokenized feeds need a property listing plus a matching confirmation code, never just dates" do
+    receive(:confirmed, at: 5.minutes.ago)
+    @source.update!(ical_url: "https://www.airbnb.com.py/calendar/ical/t/#{'ab' * 16}.ics")
+    @source.update!(last_synced_at: Time.current, last_status: "ok")
+    assert_nil @source.airbnb_id
+    @source.property.update!(airbnb_public_url: "https://www.airbnb.com.py/rooms/4521?param=test")
+    assert_equal "4521", @source.airbnb_id
+    assert_nil @event.airbnb_reservation
+    @event.update!(raw_payload: "DESCRIPTION:Reservation URL: https://www.airbnb.com/hosting/reservations/details/#{@code}")
+    assert_equal "Lucía", @event.airbnb_reservation.first_name
+    @source.property.update!(airbnb_public_url: nil, airbnb_listing_url: "https://www.airbnb.com.py/multicalendar/4521")
+    assert_equal "4521", @source.airbnb_id
+    @source.property.update!(airbnb_public_url: "https://www.airbnb.com/rooms/12345")
+    assert_nil @source.airbnb_id
+    assert_nil @event.airbnb_reservation
+  end
+
   private
     def receive(kind, code: @code, at: Time.current)
       data = { kind: kind, code: code }

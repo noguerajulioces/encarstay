@@ -1,0 +1,77 @@
+<% content_for :title, "Prueba de Airbnb" %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+  <% if @trial %>
+    <meta http-equiv="refresh" content="<%= [(@trial.expires_at - Time.current).ceil, 1].max %>;url=<%= admin_airbnb_preview_path %>">
+  <% end %>
+<% end %>
+<div class="mx-auto max-w-4xl">
+  <%= link_to "← Integraciones", admin_integrations_path, class: "text-sm text-brand-600 hover:underline" %>
+  <div class="mt-4 mb-5 flex items-center justify-between gap-3">
+    <h1 class="section-title">Prueba de Airbnb</h1>
+    <% if @trial %>
+      <%= button_to "Borrar prueba", admin_airbnb_preview_path, method: :delete, class: "cursor-pointer text-sm underline text-sand-600" %>
+    <% end %>
+  </div>
+  <% if @trial %>
+    <div class="overflow-hidden rounded-2xl border border-sand-200 bg-white">
+      <section class="relative isolate overflow-hidden bg-brand-900 px-6 py-8 text-white sm:p-10">
+        <%= image_tag "parana.svg", class: "absolute inset-0 -z-10 size-full object-cover opacity-50", alt: "" %>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <%= image_tag "encar-stays-lockup-green.png", alt: "Encar Stays", class: "w-32 brightness-0 invert" %>
+          <p class="kicker text-brand-100">Vista previa privada</p>
+        </div>
+        <h2 class="mt-9 mb-2 break-words font-serif text-5xl tracking-tight sm:text-6xl"><%= t("tv.hello", name: @trial.first_name) %></h2>
+        <p class="text-lg text-white"><%= @trial.title %></p>
+      </section>
+      <dl class="grid gap-5 px-6 py-6 sm:grid-cols-3 sm:px-10">
+        <% [["Entrada", @trial.arrival], ["Salida", @trial.departure]].each do |label, date| %>
+          <div>
+            <dt class="kicker text-brand-600"><%= label %></dt>
+            <dd class="mt-1 text-lg font-medium tabular-nums"><%= date.strftime("%d/%m/%Y · %H:%M") %></dd>
+          </div>
+        <% end %>
+        <div>
+          <dt class="kicker text-brand-600">Estadía</dt>
+          <dd class="mt-1 text-lg font-medium"><%= pluralize((@trial.departure.to_date - @trial.arrival.to_date).to_i, "noche", "noches") %></dd>
+        </div>
+      </dl>
+    </div>
+    <p class="mt-4 text-sm text-sand-600">Leído del correo de Airbnb · Horario de Paraguay · Anuncio <%= @trial.listing_id %></p>
+    <section class="my-5 rounded-2xl border border-sand-200 bg-white p-5 sm:px-7">
+      <h2 class="text-lg font-semibold"><%= @result == :matched ? "Reserva verificada en Airbnb" : "Comparar con el calendario de Airbnb" %></h2>
+      <% if @result %>
+        <% outcome = {
+          invalid: "Usá el enlace de exportación iCal de Airbnb.",
+          another_listing: "Este enlace corresponde a otro anuncio. Copiá el de la propiedad indicada arriba.",
+          unavailable: "No pudimos leer el calendario. Revisá la conexión y el enlace de exportación.",
+          mismatch: "No hay una única reserva que coincida con el correo. Verificá las fechas en Airbnb.",
+          dates_only: "Las fechas coinciden. El calendario no incluye un código que permita confirmar la identidad.",
+          matched: "El código de la reserva y las fechas del calendario coinciden con el correo."
+        }.fetch(@result) %>
+        <p role="status" class="mt-3 rounded-lg px-4 py-3 text-sm font-medium <%= @result == :matched ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-900' %>"><%= @trial.checked_at %> · <%= outcome %></p>
+      <% end %>
+      <% if @result == :matched %>
+        <%= form_with url: tv_admin_airbnb_preview_path, method: :get, data: { turbo: false }, class: "mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" do |form| %>
+          <div class="min-w-0 flex-1">
+            <%= form.label :guide, "Guía de ejemplo para el QR", class: "mb-1 block text-sm text-sand-600" %>
+            <%= form.collection_select :guide, Property.active.order(:id), :slug, :name, {}, class: "w-full rounded-lg border border-sand-300 bg-white p-2.5 text-sm" %>
+          </div>
+          <%= form.button "Ver como en la TV →", class: "cursor-pointer rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600" %>
+        <% end %>
+      <% end %>
+      <details class="mt-4" <%= "open" unless @result == :matched %>>
+      <summary class="cursor-pointer text-sm font-medium text-brand-600"><%= @result == :matched ? "Repetir la comprobación" : "Enlace de exportación iCal" %></summary>
+      <p class="mt-2 text-sm text-sand-600">En Airbnb, abrí Calendario → Disponibilidad → Vinculá los calendarios → Vincular con otro sitio web. Copiá el enlace de exportación de este anuncio.</p>
+      <%= form_with url: admin_airbnb_preview_path, method: :post, data: { turbo: false }, autocomplete: "off", class: "mt-4 flex flex-col gap-3 sm:flex-row" do |form| %>
+        <%= form.url_field :ical_url, required: true, maxlength: 1024, autocomplete: "off", spellcheck: false, "aria-label": "Enlace iCal privado", placeholder: "Pegá el enlace iCal privado", class: "min-w-0 flex-1 rounded-lg border border-sand-300 px-3 py-2 text-sm [-webkit-text-security:disc]" %>
+        <%= form.submit "Comprobar una vez", class: "cursor-pointer rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-600" %>
+      <% end %>
+      <p class="mt-3 text-sm text-sand-600">El enlace se usa una sola vez. No se guarda ni se modifica el calendario.</p>
+      </details>
+    </section>
+    <p class="mt-2 text-sm text-sand-600">La prueba vence a las <%= @trial.expires_at.strftime("%H:%M") %>. Las reservas, la disponibilidad y las pantallas vinculadas siguen igual.</p>
+  <% else %>
+    <p>La prueba venció o ya se borró. Para repetirla, usá una confirmación vigente desde la Mac.</p>
+  <% end %>
+</div>

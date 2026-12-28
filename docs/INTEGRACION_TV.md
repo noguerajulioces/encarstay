@@ -23,6 +23,24 @@ bin/rails server -b 127.0.0.1 -p 4389
 
 El script de ejemplo crea cinco estadías ficticias en desarrollo sobre las cuatro propiedades de prueba del proyecto y un estudio adicional. No lo ejecutes sobre reservas operativas. Para volver a comprobar el flujo, usá una copia de desarrollo vacía.
 
+## Probar una confirmación real en la Mac
+
+Esta comprobación puntual sirve antes de autorizar la sincronización continua. Solo funciona en desarrollo, con el servidor restringido a esta Mac y la sesión local del administrador iniciada. La pantalla de prueba se mantiene separada de `/tv` y de la disponibilidad.
+
+1. Desde Gmail, descargá el mensaje original de una **Reservación confirmada** vigente de Airbnb en español. Usá el archivo `.eml` original, sin reenviar y sin editar. Guardalo fuera del repositorio. Si ya hay una prueba preparada, podés pasar directamente al panel.
+2. Desde el proyecto, prepará la vista privada con este comando. Cambiá el nombre del archivo según corresponda.
+
+   ```bash
+   bin/rails runner script/preview_airbnb.rb < "$HOME/Downloads/confirmacion.eml"
+   ```
+
+3. Abrí [la prueba local](http://127.0.0.1:4389/admin/airbnb_preview) y verificá el primer nombre, el anuncio, la entrada y la salida. La hora corresponde a Paraguay.
+4. En el calendario individual del anuncio, elegí **Disponibilidad → Vinculá los calendarios → Vincular con otro sitio web**. Usá el enlace de exportación de Airbnb en **Comprobar una vez**. No completes el formulario para importar en Airbnb.
+5. Si coincide una única reserva por código y fechas, elegí la guía de ejemplo y pulsá **Ver como en la TV**. El QR apunta al servidor local. En la Mac, hacé clic en él. La pantalla representa una comprobación puntual y no detecta cambios posteriores hasta que se repita la prueba.
+6. Usá **Borrar prueba** al terminar y eliminá tu copia descargada si ya no la necesitás. La aplicación conserva temporalmente un resumen cifrado en `tmp` con el primer nombre, título, número del anuncio, fechas, horarios, huella del código y resultado. Vence a las seis horas o a la salida, lo que ocurra antes. Al consultar el panel después del vencimiento, el archivo se retira. Esta comprobación no conserva el enlace iCal, el mensaje completo ni el código original.
+
+El archivo local se usa únicamente para probar el formato. Los encabezados de un archivo descargado pueden editarse. La operación continua requiere el acceso directo autorizado a Gmail y su calendario correspondiente.
+
 ## Preparar el servidor
 
 1. Revisá el cambio en una rama. Este repositorio despliega automáticamente cuando un cambio en `main` pasa el flujo de CI. La publicación debe coordinarse con la persona responsable del sitio.
@@ -48,9 +66,10 @@ La aplicación comprueba el remitente y el dictamen DKIM de Gmail para Airbnb. G
 ## Conectar los calendarios
 
 1. En Airbnb, elegí un anuncio y obtené su URL privada de exportación según la [guía de sincronización de Airbnb](https://www.airbnb.com/help/article/99).
-2. En **Propiedades**, abrí esa misma unidad. En **Calendarios que importamos**, pegá la URL de exportación. Usá una sola fuente activa de Airbnb por anuncio. El campo de URL pública y el calendario de salida de Encar Stays tienen otras funciones.
-3. Pulsá **Sincronizar ahora** en esa fuente. En **Integraciones**, comprobá que el número de anuncio y la propiedad correspondan. Repetí el proceso con las demás unidades. Evitá enviar URLs iCal privadas por chat.
-4. Confirmá que aparezcan las próximas reservas. El formato reconocido incluye `https://www.airbnb.com/calendar/ical/123456.ics` con sus parámetros privados y la variante de dominio `.com.py`. Cuando hay un número reconocible en la URL pública del anuncio, también debe coincidir.
+2. En **Propiedades → Editar**, registrá la URL del calendario individual del anfitrión, con ruta `/multicalendar/123456`, o la del anuncio público, con ruta `/rooms/123456`. Sustituí el ejemplo por el número de tu anuncio. Si completás ambas, deben corresponder a la misma unidad. El enlace público se muestra a los huéspedes. Nunca pegues allí el enlace iCal privado.
+3. En la ficha de esa misma unidad, en **Calendarios que importamos**, pegá la URL privada de exportación de Airbnb. Usá una sola fuente activa por anuncio. El calendario de salida de Encar Stays sirve para el sentido inverso.
+4. Pulsá **Sincronizar ahora** en esa fuente. En **Integraciones**, comprobá que el número de anuncio y la propiedad correspondan. Repetí el proceso con las demás unidades. Evitá enviar URLs iCal privadas por chat.
+5. Confirmá que aparezcan las próximas reservas. Se aceptan enlaces de Airbnb en los dominios `.com` y `.com.py`. Algunos usan la ruta `/calendar/ical/123456.ics` y otros `/calendar/ical/t/CLAVE_PRIVADA.ics`. En el segundo caso, la aplicación necesita el número del anuncio del paso 2 y exige el código de confirmación en el evento antes de mostrar un nombre.
 
 ## Entender una bienvenida general
 
@@ -58,7 +77,7 @@ La aplicación comprueba el remitente y el dictamen DKIM de Gmail para Airbnb. G
 |---|---|
 | Reserva directa confirmada | Usa el primer nombre y el idioma de la reserva. |
 | Airbnb | El calendario aporta la ocupación. El correo aporta el primer nombre y los horarios. Se usa el idioma base del alojamiento. |
-| Coincidencia sin código | Solo se admite un evento **Reserved** sin enlace de reserva, con anuncio y fechas exactos, una única confirmación y un calendario leído después de esa confirmación. |
+| Coincidencia sin código | Solo se admite en enlaces iCal que incluyen el número del anuncio. Se exige un evento **Reserved** sin enlace de reserva, con anuncio y fechas exactos, una única confirmación y un calendario leído después de esa confirmación. |
 | Cambio comunicado por Airbnb | Se requiere el código exacto en un calendario actualizado después del cambio. Si la fecha se modifica, la salida sigue la nueva fecha del calendario. |
 | Cancelación identificada, varias estadías posibles o datos incompletos | Al actualizarse, la TV retira el nombre. No se crea una segunda reserva en el sistema. |
 | Lecturas atrasadas | Para Airbnb se requiere Gmail al día en los últimos 20 minutos y un calendario válido en los últimos 75 minutos. Los calendarios se importan cada 30 minutos. Las demoras de Airbnb pueden sumarse a esos intervalos. |

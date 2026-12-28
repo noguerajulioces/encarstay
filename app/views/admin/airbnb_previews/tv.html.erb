@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta http-equiv="refresh" content="<%= (@trial.expires_at - Time.current).ceil.clamp(1, 60) %>">
+    <title>Vista privada · Encar Stays TV</title>
+    <%= stylesheet_link_tag "tv" %>
+    <style>
+      .prueba { position: fixed; z-index: 6; bottom: 2%; right: 3%; padding: .55em .9em; border-radius: 2em; background: #102e23; color: #fffaf0; font-size: clamp(12px, 1vw, 18px); }
+    </style>
+  </head>
+  <body>
+    <%= render "tvs/welcome", screen: @screen, stay: @stay %>
+    <%= link_to "← Volver a la prueba · Guía de ejemplo", admin_airbnb_preview_path, class: "prueba" %>
+  </body>
+</html>

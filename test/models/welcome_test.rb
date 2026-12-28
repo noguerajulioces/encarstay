@@ -49,6 +49,18 @@ class WelcomeTest < ActiveSupport::TestCase
     refute_equal old.identity, incoming.identity
   end
 
+  test "reloading a screen drops its cached greeting if the calendar lost the stay" do
+    travel_to @day.in_time_zone.change(hour: 17)
+    @source.update!(last_synced_at: Time.current)
+    GmailConnection.sole.update!(synced_at: Time.current)
+    event = calendar_event
+    airbnb
+    screen = Screen.pair!(code: Screen.issue!.first.pairing_code, property: @property, label: "Sala")
+    assert_equal "Lúcia", screen.welcome.first_name
+    event.destroy!
+    assert_nil screen.reload.welcome.first_name
+  end
+
   test "Airbnb greeting uses the reservation hours, current event dates and property locale" do
     @property.update!(welcome_locale: "pt")
     event = calendar_event

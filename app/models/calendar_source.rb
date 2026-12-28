@@ -1,6 +1,9 @@
 require "net/http"
 
 class CalendarSource < ApplicationRecord
+  AIRBNB_ORIGIN = %r{\Ahttps://(?:www\.)?airbnb\.com(?:\.py)?/}i
+  AIRBNB_FEED = %r{#{AIRBNB_ORIGIN}calendar/ical/(?:(?<listing>\d{1,24})|t/(?<token>[a-zA-Z0-9_-]{16,128}))\.ics(?:\?[a-zA-Z0-9_.%=&~-]+)?\z}
+
   belongs_to :property
   has_many :external_events, dependent: :destroy
 
@@ -12,10 +15,16 @@ class CalendarSource < ApplicationRecord
   before_update :reset_sync, if: -> { ical_url_changed? || active_changed? }
 
   def airbnb_id
-    path = ical_url.to_s[%r{\Ahttps://(?:www\.)?airbnb\.com(?:\.py)?/calendar/ical/(\d+)\.ics(?:\?|\z)}i, 1]
-    return unless path
-    public_id = property.airbnb_public_url.to_s[%r{\Ahttps://(?:www\.)?airbnb\.com(?:\.py)?/rooms/(\d+)(?:[/?#]|\z)}i, 1]
-    path if public_id.nil? || public_id == path
+    feed = AIRBNB_FEED.match(ical_url.to_s)
+    return unless feed
+    public_id = property.airbnb_public_url.to_s[%r{#{AIRBNB_ORIGIN}rooms/(\d{1,24})(?:[/?#]|\z)}, 1]
+    host_id = property.airbnb_listing_url.to_s[%r{#{AIRBNB_ORIGIN}multicalendar/(\d{1,24})(?:[/?#]|\z)}, 1]
+    ids = [ feed[:listing], public_id, host_id ].compact.uniq
+    ids.first if ids.one?
+  end
+
+  def tokenized_airbnb?
+    AIRBNB_FEED.match(ical_url.to_s)&.[](:token).present?
   end
 
   def current_for_display?
@@ -42,31 +51,31 @@ class CalendarSource < ApplicationRecord
   # upstream), and raises a collision alert for any new/changed event that overlaps
   # a direct booking. Separated from the HTTP fetch so it can be tested directly.
   def import_from(ical_string)
-    events = read_events(ical_string)
+    events = self.class.read_events(ical_string)
     changed = transaction { sync_events(events) }
     alert_collisions(changed)
+  end
+
+  def self.read_events(text)
+    calendars = Icalendar::Calendar.parse(text)
+    events = calendars.flat_map(&:events)
+    if calendars.empty? || calendars.size != text.scan(/^BEGIN:VCALENDAR\r?$/i).size ||
+        calendars.size != text.scan(/^END:VCALENDAR\r?$/i).size ||
+        events.size != text.scan(/^BEGIN:VEVENT\r?$/i).size ||
+        events.size != text.scan(/^END:VEVENT\r?$/i).size ||
+        events.size != text.scan(/^UID(?:;[^:\r\n]*)?:/i).size
+      raise ArgumentError, "Calendario incompleto"
+    end
+    if events.any? { |e| e.uid.blank? || !e.dtstart || !e.dtend || e.dtend.to_date <= e.dtstart.to_date } ||
+        events.map { |e| e.uid.to_s }.uniq.size != events.size
+      raise ArgumentError, "Evento incompleto o duplicado"
+    end
+    events.reject { |event| event.status.to_s.casecmp?("CANCELLED") }
   end
 
   private
     def reset_sync
       self.last_status = self.last_synced_at = nil
-    end
-
-    def read_events(text)
-      calendars = Icalendar::Calendar.parse(text)
-      events = calendars.flat_map(&:events)
-      if calendars.empty? || calendars.size != text.scan(/^BEGIN:VCALENDAR\r?$/i).size ||
-          calendars.size != text.scan(/^END:VCALENDAR\r?$/i).size ||
-          events.size != text.scan(/^BEGIN:VEVENT\r?$/i).size ||
-          events.size != text.scan(/^END:VEVENT\r?$/i).size ||
-          events.size != text.scan(/^UID(?:;[^:\r\n]*)?:/i).size
-        raise ArgumentError, "Calendario incompleto"
-      end
-      if events.any? { |e| e.uid.blank? || !e.dtstart || !e.dtend || e.dtend.to_date <= e.dtstart.to_date } ||
-          events.map { |e| e.uid.to_s }.uniq.size != events.size
-        raise ArgumentError, "Evento incompleto o duplicado"
-      end
-      events.reject { |event| event.status.to_s.casecmp?("CANCELLED") }
     end
 
     def fetch_ical
