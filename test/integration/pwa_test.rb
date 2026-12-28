@@ -1,6 +1,17 @@
 require "test_helper"
 
 class PwaTest < ActionDispatch::IntegrationTest
+  test "the TV icon always opens the pairing or welcome page without credentials in the URL" do
+    get tv_path
+    assert_select "link[rel=manifest][href='/tv.webmanifest']"
+    get "/tv.webmanifest"
+    assert_response :success
+    manifest = JSON.parse(response.body)
+    assert_equal tv_path, manifest["start_url"]
+    assert_equal tv_path, manifest["id"]
+    assert_equal "fullscreen", manifest["display"]
+  end
+
   test "layout advertises the web app manifest" do
     get root_path
 

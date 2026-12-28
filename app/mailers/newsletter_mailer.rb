@@ -8,8 +8,7 @@ class NewsletterMailer < ApplicationMailer
     end
   end
 
-  # Sent once, right after confirmation — carries the welcome discount code and
-  # the unsubscribe link.
+  # Sent once after confirmation.
   def welcome
     @subscriber = params[:subscriber]
     I18n.with_locale(@subscriber.locale) do

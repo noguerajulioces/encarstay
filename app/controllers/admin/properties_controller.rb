@@ -2,7 +2,7 @@ class Admin::PropertiesController < Admin::BaseController
   before_action :set_property, only: %i[ show edit update destroy ]
 
   def index
-    @properties = Property.alphabetically
+    @properties = Property.alphabetically.with_attached_photos.with_attached_airbnb_cover.includes(:calendar_sources)
   end
 
   def show
@@ -35,8 +35,11 @@ class Admin::PropertiesController < Admin::BaseController
   end
 
   def destroy
-    @property.destroy
-    redirect_to admin_properties_path, notice: "Propiedad eliminada."
+    if @property.destroy
+      redirect_to admin_properties_path, notice: "Propiedad eliminada."
+    else
+      redirect_to admin_property_path(@property), alert: "Esta propiedad tiene reservas históricas. Podés desactivarla en Editar."
+    end
   end
 
   private
@@ -53,7 +56,8 @@ class Admin::PropertiesController < Admin::BaseController
     def property_params
       params.require(:property).permit(:name, :property_type, :description, :address_area, :latitude, :longitude,
         :distance_center_km, :distance_costanera_km,
-        :capacity, :bedrooms, :beds, :bathrooms, :base_price, :currency, :cleaning_fee,
-        :min_nights, :active, :airbnb_listing_url, :airbnb_public_url, amenity_ids: [])
+        :capacity, :bedrooms, :beds, :bathrooms,
+        :arrival_time, :departure_time, :welcome_lead_minutes, :welcome_locale, :welcome_text, :welcome_photo_id, :wifi_name,
+        :active, :airbnb_listing_url, :airbnb_public_url, amenity_ids: [])
     end
 end

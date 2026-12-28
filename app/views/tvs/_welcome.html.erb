@@ -1,0 +1,36 @@
+<% property = screen.property %>
+<% background = tv_background(property) %>
+<main class="scene <%= "scene-photo" if background %>">
+  <% if background %>
+    <%= image_tag background, class: "scene-bg", alt: "" %>
+  <% end %>
+  <header class="mast">
+    <%= image_tag "encar-stays-lockup-green.png", alt: "Encar Stays", class: "wordmark" %>
+    <div class="place">Encarnación, PY <span id="clock"><%= Time.current.strftime("%H:%M") %></span></div>
+  </header>
+  <section class="salute">
+    <div class="home"><%= property.name %></div>
+    <h1>
+      <% if stay.first_name %>
+        <span data-private class="<%= "long" if stay.first_name.length > 9 %>"><%= t("tv.hello", name: stay.first_name) %></span>
+      <% end %>
+      <span class="<%= "neutral" if stay.first_name %>"><%= t("tv.welcome") %></span>
+    </h1>
+    <p><%= (property.welcome_text.presence if stay.locale.to_s == property.welcome_locale) || t("tv.message") %></p>
+  </section>
+  <%= guide_qr(property, stay.locale) %>
+  <footer class="trip">
+    <% if property.wifi_name.present? %>
+      <div class="fact">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 10q12-11 24 0M6 14q8-7 16 0M10 18q4-3.5 8 0"/><circle cx="14" cy="22" r="1"/></svg>
+        <div><small><%= t("tv.wifi") %></small><b><%= property.wifi_name %></b></div>
+      </div>
+    <% end %>
+    <% if stay.departure %>
+      <div class="fact" data-private>
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M9 5h-5v18h5m2-9h14m-6-6 6 6-6 6"/></svg>
+        <div><small><%= t("tv.checkout") %></small><b><%= l(stay.departure.to_date, format: :short) %> · <%= stay.departure.strftime("%H:%M") %></b></div>
+      </div>
+    <% end %>
+  </footer>
+</main>

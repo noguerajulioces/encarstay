@@ -17,10 +17,19 @@ class Property < ApplicationRecord
   monetize :base_price, :cleaning_fee
 
   has_secure_token :calendar_token
+  has_secure_token :guide_token, length: 32
+  validates :arrival_time, :departure_time, format: { with: /\A(?:[01]\d|2[0-3]):[0-5]\d\z/ }
+  validates :welcome_lead_minutes, numericality: { only_integer: true, in: 0..180 }
+  validates :welcome_locale, inclusion: { in: %w[ es en pt ] }
+  validates :welcome_text, length: { maximum: 120 }
+  validates :wifi_name, length: { maximum: 40 }
 
+  has_many :bookings, dependent: :restrict_with_error
+  has_many :stay_sections, dependent: :destroy
+  has_many :screens, dependent: :destroy
   has_many :photos, -> { ordered }, dependent: :destroy
+  has_one_attached :airbnb_cover
   has_many :seasonal_rates, dependent: :destroy
-  has_many :bookings, dependent: :destroy
   has_many :blocks, dependent: :destroy
   has_many :calendar_sources, dependent: :destroy
   has_many :external_events, through: :calendar_sources
@@ -36,6 +45,8 @@ class Property < ApplicationRecord
   scope :with_attached_photos, -> { preload(photos: { image_attachment: :blob }) }
 
   before_validation :set_slug, on: :create
+  before_validation :normalize_public_listing, if: :will_save_change_to_airbnb_public_url?
+  after_save_commit :sync_airbnb_cover_later, if: :airbnb_cover_settings_changed?
 
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true
@@ -85,6 +96,70 @@ class Property < ApplicationRecord
       span = ([ rate.starts_on, from ].max)..([ rate.ends_on, to - 1 ].min)
       span.each { |date| map[date.iso8601] = [ map[date.iso8601].to_i, rate.min_nights ].max }
     end
+  end
+
+  # The public catalog only promotes stays with one unambiguous destination.
+  # Keep incomplete and inactive units editable in the host panel.
+  def self.for_guests
+    active.with_attached_photos.with_attached_airbnb_cover.includes(:calendar_sources).select(&:airbnb_url)
+  end
+
+  def catalog_image(size = :card)
+    cover_photo&.image&.variant(size) || current_airbnb_cover
+  end
+
+  # Some older properties were saved with the host's editor URL. Only the
+  # listing number is usable by guests. Never forward query strings or tokens.
+  def airbnb_listing_ids
+    [ airbnb_public_url, airbnb_listing_url ].filter_map { |url| listing_number(url) }.uniq
+  end
+
+  def airbnb_url(trip = nil)
+    listing = cover_listing_id
+    return unless listing
+
+    url = "https://www.airbnb.com.py/rooms/#{listing}"
+    query = trip&.airbnb_params(capacity)
+    query.present? ? "#{url}?#{URI.encode_www_form(query)}" : url
+  end
+
+  def cover_listing_ids
+    feeds = calendar_sources.select(&:active?).filter_map(&:numeric_airbnb_id)
+    (airbnb_listing_ids + feeds).uniq
+  end
+
+  def cover_listing_id
+    ids = cover_listing_ids
+    ids.first if ids.one?
+  end
+
+  def airbnb_source
+    listing = cover_listing_id
+    return unless listing
+    sources = calendar_sources.select { |source| source.active? && source.airbnb_id == listing }
+    sources.first if sources.one?
+  end
+
+  def current_airbnb_cover
+    return unless airbnb_cover.attached?
+    listing = cover_listing_id
+    airbnb_cover if listing && airbnb_cover.blob.metadata["listing_id"] == listing
+  end
+
+  def sync_airbnb_cover_later
+    SyncAirbnbCoverJob.perform_later(id) if active? && !selected_welcome_photo && cover_listing_id
+  end
+
+  def selected_welcome_photo
+    photos.detect { |photo| photo.id == welcome_photo_id && photo.image.attached? } if welcome_photo_id
+  end
+
+  def welcome_photo
+    selected_welcome_photo || cover_photo
+  end
+
+  def welcome_image
+    selected_welcome_photo&.image || current_airbnb_cover || cover_photo&.image
   end
 
   def cover_photo
@@ -162,6 +237,25 @@ class Property < ApplicationRecord
   end
 
   private
+    def listing_number(url)
+      url.to_s.strip[%r{#{CalendarSource::AIRBNB_ORIGIN}(?:rooms|hosting/listings/editor|multicalendar)/(\d{1,24})(?:[/?#]|\z)}, 1]
+    end
+
+    def normalize_public_listing
+      return if airbnb_public_url.blank?
+
+      if (listing = listing_number(airbnb_public_url))
+        self.airbnb_public_url = "https://www.airbnb.com.py/rooms/#{listing}"
+      else
+        errors.add(:base, "Usá el enlace de Airbnb con /rooms/ y el número del anuncio.")
+      end
+    end
+
+    def airbnb_cover_settings_changed?
+      saved_change_to_airbnb_public_url? || saved_change_to_airbnb_listing_url? ||
+        saved_change_to_welcome_photo_id? || saved_change_to_active?
+    end
+
     def set_slug
       self.slug = name.parameterize if slug.blank? && name.present?
     end

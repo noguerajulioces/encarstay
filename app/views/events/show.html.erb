@@ -90,7 +90,7 @@
       <div class="max-w-none whitespace-pre-line text-lg leading-relaxed text-sand-700"><%= @event.description %></div>
     <% end %>
 
-    <% if @event.external_url.present? %>
+    <% if guide_link?(@event.external_url) %>
       <%= render "shared/external_link", url: @event.external_url %>
     <% end %>
 
@@ -101,7 +101,7 @@
   </div>
 
   <aside class="lg:col-span-1">
-    <%= render "shared/guide_sidebar", entry: @event, properties: @properties, check_in: check_in, check_out: check_out %>
+    <%= render "shared/guide_sidebar", properties: @properties, check_in: check_in, check_out: check_out %>
   </aside>
 </div>
 

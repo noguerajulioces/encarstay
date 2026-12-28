@@ -56,6 +56,60 @@ class CalendarSourceTest < ActiveSupport::TestCase
     end
   end
 
+  test "an incomplete feed cannot replace the last good snapshot" do
+    @source.import_from(ical([ [ "e1", "20260810", "20260814" ] ]))
+    assert_raises(ArgumentError) { @source.import_from(ical([ [ "e2", "20260811", "20260815" ] ]).sub("UID:e2", "UID:")) }
+    assert_equal "e1", @source.external_events.sole.uid
+    @source.import_from(ical([]))
+    assert_empty @source.external_events
+  end
+
+  test "truncated, ambiguous and inverted feeds preserve the last good snapshot" do
+    @source.import_from(ical([ [ "current", "20260810", "20260814" ] ]))
+    feed = ical([ [ "new", "20260901", "20260903" ] ])
+    [
+      feed.split("BEGIN:VEVENT").first, feed.split("END:VEVENT").first,
+      feed.sub("END:VEVENT", ""), feed.sub("END:VCALENDAR", ""),
+      feed.sub("20260903", "20260831"), feed.gsub(/^UID:.*$/, ""),
+      ical([ [ "new", "20260901", "20260903" ], [ "new", "20260905", "20260907" ] ])
+    ].each do |broken|
+      assert_raises(ArgumentError) { @source.import_from(broken) }
+      assert_equal "current", @source.external_events.sole.uid
+    end
+  end
+
+  test "a cancelled event is removed even if the provider leaves it in the calendar" do
+    feed = ical([ [ "first", "20260901", "20260903" ] ])
+    @source.import_from(feed)
+    @source.import_from(feed.sub("SUMMARY:", "STATUS:CANCELLED\r\nSUMMARY:"))
+    assert_empty @source.external_events
+  end
+
+  test "a slow response cannot apply a previous calendar to a different listing" do
+    @source.define_singleton_method(:fetch_ical) do
+      CalendarSource.find(id).update!(ical_url: "https://www.airbnb.com/calendar/ical/1234.ics")
+      "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n"
+    end
+    @source.import_from(ical([ [ "current", "20260810", "20260814" ] ]))
+    @source.import!
+    assert_equal "current", @source.external_events.sole.uid
+    assert_nil @source.reload.last_synced_at
+  end
+
+  test "a failed download disables personalization without changing the last good import" do
+    feed = ical([ [ "current", "20260810", "20260814" ] ])
+    @source.define_singleton_method(:fetch_ical) { feed }
+    @source.import!
+    assert_predicate @source.reload, :current_for_display?
+    last_success = @source.last_synced_at
+    feed = feed.split("END:VEVENT").first
+    travel 1.minute
+    assert_raises(ArgumentError) { @source.import! }
+    refute_predicate @source.reload, :current_for_display?
+    assert_equal last_success, @source.last_synced_at
+    assert_equal "current", @source.external_events.sole.uid
+  end
+
   private
     def ical(events)
       lines = [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN" ]

@@ -24,13 +24,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
-    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "application", "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
 
     <%# Self-hosted Plausible analytics — renders only when PLAUSIBLE_DOMAIN is set
         (see docs/PLAUSIBLE.md). Script and events are served first-party through
         our own /plausible proxy; the outbound-links variant also counts clicks
-        out to Airbnb and WhatsApp. %>
+        out to Airbnb. %>
     <% if ENV["PLAUSIBLE_DOMAIN"].present? %>
       <script defer data-domain="<%= ENV["PLAUSIBLE_DOMAIN"] %>" data-api="/plausible/api/event"
               src="/plausible/js/script.outbound-links.js"></script>
@@ -68,9 +68,6 @@
         </nav>
 
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-          <%= link_to t("layout.nav_my_booking"), booking_lookup_path,
-                class: "hidden rounded-lg px-3 py-2 text-base font-medium text-sand-600 transition-colors hover:bg-sand-100 hover:text-sand-900 lg:block" %>
-
           <%# Selector de idioma %>
           <div class="relative hidden md:block" data-controller="menu">
             <button type="button" data-menu-target="button" data-action="menu#toggle"
@@ -112,7 +109,7 @@
             </button>
             <div data-menu-target="panel" hidden
                  class="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-sand-200 bg-white py-2 shadow-[0_8px_28px_rgba(0,0,0,0.18)]">
-              <% (nav_links + [ [ t("layout.nav_my_booking"), booking_lookup_path, current_page?(booking_lookup_path) ] ]).each do |label, path, on| %>
+              <% nav_links.each do |label, path, on| %>
                 <%= link_to label, path, "aria-current": (on ? "page" : nil),
                       class: "block px-4 py-2.5 text-base transition hover:bg-sand-100 #{on ? 'font-semibold text-sand-900' : 'text-sand-800'}" %>
               <% end %>
@@ -138,11 +135,7 @@
       <%= yield %>
     </main>
 
-    <%= render "shared/whatsapp" %>
-
     <footer class="mt-20 border-t border-sand-200 bg-sand-100">
-      <%# El popup de entrada (shared/newsletter_popup) sigue apagado a propósito. %>
-      <%= render "shared/newsletter_footer" %>
       <div class="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">
         <div class="max-w-sm lg:col-span-2">
           <%= image_tag "encar-stays-logo-green.png", alt: t("site.name"), width: 175, height: 200, class: "h-16 w-auto" %>
@@ -157,20 +150,17 @@
             <li><%= link_to t("layout.nav_attractions"), attractions_path, class: "text-sand-600 transition-colors hover:text-sand-900 hover:underline" %></li>
             <li><%= link_to t("layout.nav_events"), events_path, class: "text-sand-600 transition-colors hover:text-sand-900 hover:underline" %></li>
             <li><%= link_to t("layout.nav_blog"), posts_path, class: "text-sand-600 transition-colors hover:text-sand-900 hover:underline" %></li>
-            <li><%= link_to t("layout.footer_lookup"), booking_lookup_path, class: "text-sand-600 transition-colors hover:text-sand-900 hover:underline" %></li>
           </ul>
         </div>
 
         <div>
-          <h3 class="kicker text-sand-900"><%= t("layout.footer_contact") %></h3>
-          <ul class="mt-4 space-y-2.5 text-base">
-            <li>
-              <%= link_to whatsapp_url(t("whatsapp.default_message")), target: "_blank", rel: "noopener",
-                    class: "inline-flex items-center gap-2 text-sand-600 transition-colors hover:text-sand-900" do %>
-                <span class="inline-block h-2 w-2 rounded-full bg-[#25D366]"></span> WhatsApp
-              <% end %>
-            </li>
-          </ul>
+          <h3 class="kicker text-sand-900">Airbnb</h3>
+          <div class="mt-4 space-y-2.5 text-base text-sand-600">
+            <%= link_to "https://www.airbnb.com/trips", target: "_blank", rel: "noopener noreferrer",
+                  class: "inline-flex items-center gap-2 hover:text-sand-900 hover:underline" do %>
+              <%= t("layout.footer_lookup") %> <%= icon :external_link, klass: "h-4 w-4" %>
+            <% end %>
+          </div>
         </div>
       </div>
       <div class="border-t border-sand-200">

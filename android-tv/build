@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+sdk="${ANDROID_HOME:?Definí ANDROID_HOME con la ruta del SDK de Android}"
+tools="$sdk/build-tools/34.0.0"
+platform="$sdk/platforms/android-34/android.jar"
+out="$PWD/tmp/android-tv"
+mkdir -p "$out"
+stage=$(mktemp -d "$out/build.XXXXXX")
+mkdir -p "$stage/res/drawable-nodpi" "$stage/classes" "$stage/dex"
+cp android-tv/AndroidManifest.xml "$stage/"
+cp -R android-tv/res/drawable "$stage/res/"
+cp public/icon-192.png "$stage/res/drawable-nodpi/icon.png"
+cp app/assets/images/encar-stays-lockup-green.png "$stage/res/drawable-nodpi/wordmark.png"
+
+case "${1:-}" in
+  "")
+    url=https://encarstays.com/tv
+    local_test=false
+    name=encar-stays-tv
+    ;;
+  --local)
+    url=http://127.0.0.1:4389/tv
+    local_test=true
+    name=encar-stays-tv-local
+    sed -e 's/usesCleartextTraffic="false"/usesCleartextTraffic="true"/' \
+      -e 's/package="com.encarstays.tv"/package="com.encarstays.tv.local"/' \
+      -e 's/label="Encar Stays TV"/label="Encar Stays TV LOCAL"/' \
+      android-tv/AndroidManifest.xml > "$stage/AndroidManifest.xml"
+    ;;
+  *)
+    echo 'Uso: android-tv/build [--local]' >&2
+    exit 2
+    ;;
+esac
+
+cat > "$stage/Build.java" <<BUILD
+package com.encarstays.tv;
+final class Build {
+    static final String TV_URL = "$url";
+    static final boolean LOCAL = $local_test;
+}
+BUILD
+
+"$tools/aapt2" compile --dir "$stage/res" -o "$stage/resources.zip"
+"$tools/aapt2" link --manifest "$stage/AndroidManifest.xml" -I "$platform" \
+  --min-sdk-version 23 --target-sdk-version 34 -o "$stage/app.apk" "$stage/resources.zip"
+javac -parameters --release 8 -encoding UTF-8 -classpath "$platform" -d "$stage/classes" \
+  android-tv/src/*.java "$stage/Build.java"
+"$tools/d8" --release --min-api 23 --lib "$platform" --output "$stage/dex" \
+  "$stage"/classes/com/encarstays/tv/*.class
+zip -q -j "$stage/app.apk" "$stage/dex/classes.dex"
+"$tools/zipalign" -f 4 "$stage/app.apk" "$stage/aligned.apk"
+
+if [ -n "${TV_KEYSTORE:-}" ]; then
+  signing=(--ks "$TV_KEYSTORE" --ks-key-alias "${TV_KEY_ALIAS:-encartv}")
+else
+  key="$out/pilot.p12"
+  if [ ! -f "$key" ]; then
+    keytool -genkeypair -alias pilot -keyalg RSA -keysize 3072 -validity 3650 \
+      -keystore "$key" -storetype PKCS12 -storepass android \
+      -dname "CN=Encar Stays TV piloto"
+  fi
+  signing=(--ks "$key" --ks-key-alias pilot --ks-pass pass:android)
+  echo 'APK piloto. Guardá tu propia clave para distribuir actualizaciones.'
+fi
+"$tools/apksigner" sign "${signing[@]}" --out "$out/$name.apk" "$stage/aligned.apk"
+"$tools/apksigner" verify --verbose "$out/$name.apk"
+"$tools/zipalign" -c 4 "$out/$name.apk"
+echo "$out/$name.apk"

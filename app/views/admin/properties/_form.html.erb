@@ -72,30 +72,25 @@
     <div><%= form.label :bathrooms, "Baños (0,5 = toilette)", class: "block text-sm font-medium text-sand-700 mb-1" %><%= form.number_field :bathrooms, min: 0, step: 0.5, class: "w-full rounded-lg border-sand-300 border px-3 py-2" %></div>
   </div>
 
-  <div class="rounded-xl bg-white border border-sand-200 p-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+  <section id="airbnb" class="rounded-xl bg-white border border-sand-200 p-5 space-y-4 scroll-mt-5">
+    <h2 class="font-semibold text-sand-900">Anuncio de Airbnb</h2>
     <div>
-      <%= form.label :currency, "Moneda", class: "block text-sm font-medium text-sand-700 mb-1" %>
-      <%= form.select :currency, Property::CURRENCIES, {}, class: "w-full rounded-lg border-sand-300 border px-3 py-2" %>
+      <%= form.label :airbnb_public_url, "Enlace público para reservar", class: "block text-sm font-medium text-sand-700 mb-1" %>
+      <%= form.url_field :airbnb_public_url, placeholder: "https://www.airbnb.com.py/rooms/123456", class: "w-full rounded-lg border-sand-300 border px-3 py-2" %>
+      <p class="mt-1 text-xs text-sand-600">Pegá el enlace completo con /rooms/ y el número del anuncio. Se usa para el botón de reserva y la portada de la TV.</p>
     </div>
-    <div><%= form.label :base_price, "Precio/noche", class: "block text-sm font-medium text-sand-700 mb-1" %><%= form.text_field :base_price, class: "w-full rounded-lg border-sand-300 border px-3 py-2" %></div>
-    <div><%= form.label :cleaning_fee, "Limpieza", class: "block text-sm font-medium text-sand-700 mb-1" %><%= form.text_field :cleaning_fee, class: "w-full rounded-lg border-sand-300 border px-3 py-2" %></div>
-    <div><%= form.label :min_nights, "Mín. noches", class: "block text-sm font-medium text-sand-700 mb-1" %><%= form.number_field :min_nights, min: 1, class: "w-full rounded-lg border-sand-300 border px-3 py-2" %></div>
-  </div>
-
-  <div class="rounded-xl bg-white border border-sand-200 p-5 space-y-4">
-    <div>
-      <%= form.label :airbnb_listing_url, "URL del calendario del anuncio en Airbnb (para bloqueo manual)", class: "block text-sm font-medium text-sand-700 mb-1" %>
-      <%= form.url_field :airbnb_listing_url, placeholder: "https://www.airbnb.com/hosting/listings/...", class: "w-full rounded-lg border-sand-300 border px-3 py-2" %>
-    </div>
-    <div>
-      <%= form.label :airbnb_public_url, "URL pública del anuncio en Airbnb (visible para huéspedes)", class: "block text-sm font-medium text-sand-700 mb-1" %>
-      <%= form.url_field :airbnb_public_url, placeholder: "https://www.airbnb.com/rooms/...", class: "w-full rounded-lg border-sand-300 border px-3 py-2" %>
-      <p class="mt-1 text-xs text-sand-500">Si se completa, el sitio ofrece "Reservar por Airbnb" como alternativa.</p>
-    </div>
-    <label class="flex items-center gap-2 text-sm text-sand-700">
-      <%= form.check_box :active, class: "rounded border-sand-300" %> Activa (visible en el sitio)
+    <label class="flex items-start gap-2 text-sm text-sand-700">
+      <%= form.check_box :active, class: "rounded border-sand-300 mt-1" %> Activa. Se publica cuando tiene un anuncio de Airbnb identificado.
     </label>
-  </div>
+    <details>
+      <summary class="cursor-pointer text-sm text-brand-600">Calendario individual del anfitrión (opcional)</summary>
+      <%= form.label :airbnb_listing_url, "Enlace de calendario del mismo anuncio", class: "mt-3 block text-sm font-medium text-sand-700 mb-1" %>
+      <%= form.url_field :airbnb_listing_url, placeholder: "https://www.airbnb.com.py/multicalendar/123456", class: "w-full rounded-lg border-sand-300 border px-3 py-2" %>
+      <p class="mt-1 text-xs text-sand-600">El enlace privado iCal se agrega por separado en la ficha de la propiedad.</p>
+    </details>
+  </section>
+
+  <%= render "admin/properties/welcome", form:, property: %>
 
   <% if Amenity.exists? %>
     <div class="rounded-xl bg-white border border-sand-200 p-5">
@@ -113,7 +108,7 @@
   <% if property.persisted? %>
     <div class="rounded-xl bg-white border border-sand-200 p-5">
       <%= form.label :photos, "Agregar fotos", class: "block text-sm font-medium text-sand-700 mb-1" %>
-      <%= file_field_tag "photos[]", multiple: true, accept: "image/*", class: "text-sm" %>
+      <%= file_field_tag "photos[]", multiple: true, accept: "image/*", class: "w-full min-w-0 text-sm" %>
     </div>
   <% end %>
 

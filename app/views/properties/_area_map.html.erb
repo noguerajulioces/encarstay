@@ -12,7 +12,7 @@
   <%
     stays = points.each_with_index.map do |entry, index|
       property = entry[:property]
-      { number: index + 1, name: property.name, url: property_path(property),
+      { number: index + 1, name: property.name, url: property_path(property, @search.trip_params),
         latitude: property.latitude.to_f, longitude: property.longitude.to_f }
     end
     references = Property::LANDMARKS.values.map do |landmark|
@@ -34,7 +34,7 @@
          data-area-map-references-value="<%= references.to_json %>"
          data-area-map-paths-value="<%= access_paths.to_json %>"
          role="region" aria-label="<%= t("compare.map_label") %>"
-         class="h-[420px] w-full sm:h-[480px]"></div>
+         class="w-full [&.leaflet-container]:h-[420px] sm:[&.leaflet-container]:h-[480px]"></div>
     <p class="border-t border-sand-200 bg-white px-4 py-3 text-sm text-sand-500"><%= t("compare.map_note") %></p>
   </div>
 
@@ -46,7 +46,7 @@
       <li class="flex items-center gap-3 rounded-xl border border-sand-200 bg-white px-4 py-3">
         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-500 font-display text-base font-semibold text-white"><%= index + 1 %></span>
         <div class="min-w-0 flex-1">
-          <p class="text-base font-semibold leading-snug text-sand-900"><%= link_to property.name, property_path(property), class: "hover:text-brand-700" %></p>
+          <p class="text-base font-semibold leading-snug text-sand-900"><%= link_to property.name, property_path(property, @search.trip_params), data: { trip_links_target: "detail" }, class: "hover:text-brand-700" %></p>
           <% if property.distance_center_km.present? %>
             <p class="text-sm text-sand-500"><%= t("compare.distance_center", distance: distance_label(property.distance_center_km)) %></p>
           <% end %>

@@ -2,30 +2,15 @@ class PropertiesController < ApplicationController
   def index
     @search = Search.new(search_params)
 
-    # De menor a mayor capacidad: la tabla cuenta "de 3 a 7 huéspedes" de un vistazo.
-    # Las distancias por calle viven en la fila (bin/rails distances:refresh).
-    properties = Property.active.with_attached_photos.includes(:amenities).order(:capacity, :name)
-
-    @comparison = properties.map do |property|
-      {
-        property: property,
-        amenity_keys: property.amenities.map(&:key),
-        fits: !@search.valid_range? || property.capacity >= @search.guests.to_i,
-        available: (property.available?(@search.check_in, @search.check_out) if @search.valid_range?),
-        quote: (property.quote(@search.check_in, @search.check_out) if @search.valid_range?)
-      }
+    @comparison = Property.includes(:amenities).order(:capacity, :name).for_guests.map do |property|
+      { property: property, amenity_keys: property.amenities.map(&:key) }
     end
   end
 
   def show
     @property = Property.active.with_attached_photos.find_by!(slug: params[:slug])
-    @check_in = parse_date(params[:check_in])
-    @check_out = parse_date(params[:check_out])
-    @guests = params[:guests].presence || 2
-    @quote = @property.quote(@check_in, @check_out)
-    @available = @quote.valid? && @property.available?(@check_in, @check_out)
-    @occupied_dates = @property.occupied_dates
-    @min_nights_overrides = @property.min_nights_overrides
+    return redirect_to properties_path, status: :see_other unless @property.airbnb_url
+    @search = Search.new(params.permit(:check_in, :check_out, :guests))
     @reviews = @property.reviews.approved.recent
     @nearby_guide = @property.guide_entries.published.limit(4)
     @nearby_guide = GuideEntry.attractions.published.featured.ordered.limit(4) if @nearby_guide.empty?

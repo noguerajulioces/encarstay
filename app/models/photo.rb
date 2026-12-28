@@ -1,5 +1,5 @@
 class Photo < ApplicationRecord
-  belongs_to :property
+  belongs_to :property, touch: true
   has_one_attached :image do |attachable|
     attachable.variant :card_small,
       resize_to_fill: [ 320, 320 ], format: :webp, saver: { quality: 76 }, preprocessed: true

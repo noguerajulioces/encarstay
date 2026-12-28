@@ -1,0 +1,17 @@
+<% if @screen.welcome %>
+  <% I18n.with_locale(@screen.welcome.locale) do %>
+    <%= render "tvs/welcome", screen: @screen, stay: @screen.welcome %>
+  <% end %>
+<% elsif @screen.paired? %>
+  <main class="pair"><strong>ENCAR STAYS</strong><h1>Pantalla en pausa</h1></main>
+<% else %>
+  <main class="pair">
+    <strong>ENCAR STAYS</strong>
+    <h1>Vinculá este televisor</h1>
+    <p>En tu celular, entrá a <b><%= request.host_with_port %>/admin/screens</b></p>
+    <div data-pairing-code><%= @screen.pairing_code.scan(/.../).join(" ") %></div>
+    <p>Elegí el alojamiento e ingresá este código.<br>Se renueva cada 10 minutos.</p>
+    <noscript>Activá JavaScript para recibir las actualizaciones.</noscript>
+  </main>
+<% end %>
+<p id="connection" role="status"></p>

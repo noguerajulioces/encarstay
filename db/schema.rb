@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_000004) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -47,6 +47,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "airbnb_reservations", force: :cascade do |t|
+    t.string "arrival_time"
+    t.datetime "cancelled_at"
+    t.datetime "changed_at"
+    t.string "code", null: false
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.string "departure_time"
+    t.date "ends_on"
+    t.string "first_name"
+    t.string "listing_id"
+    t.date "starts_on"
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_airbnb_reservations_on_code", unique: true
+    t.index ["listing_id", "starts_on", "ends_on"], name: "idx_on_listing_id_starts_on_ends_on_21fa11f768"
   end
 
   create_table "amenities", force: :cascade do |t|
@@ -147,6 +164,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
     t.index ["calendar_source_id"], name: "index_external_events_on_calendar_source_id"
   end
 
+  create_table "gmail_connections", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "encrypted_refresh_token", null: false
+    t.datetime "failed_at"
+    t.string "mailbox", default: "airbnb", null: false
+    t.text "page_token"
+    t.datetime "started_at"
+    t.datetime "synced_at"
+    t.integer "unrecognized", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["mailbox"], name: "index_gmail_connections_on_mailbox", unique: true
+  end
+
   create_table "guide_entries", force: :cascade do |t|
     t.string "address"
     t.string "area"
@@ -221,6 +251,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
     t.string "address_area"
     t.string "airbnb_listing_url"
     t.string "airbnb_public_url"
+    t.string "arrival_time", default: "14:00", null: false
     t.integer "base_price_cents", default: 0, null: false
     t.decimal "bathrooms", precision: 3, scale: 1, default: "1.0", null: false
     t.integer "bedrooms", default: 1, null: false
@@ -230,9 +261,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
     t.integer "cleaning_fee_cents", default: 0, null: false
     t.datetime "created_at", null: false
     t.string "currency", default: "PYG", null: false
+    t.string "departure_time", default: "10:00", null: false
     t.text "description"
     t.decimal "distance_center_km", precision: 5, scale: 1
     t.decimal "distance_costanera_km", precision: 5, scale: 1
+    t.string "guide_token", null: false
     t.decimal "latitude", precision: 10, scale: 6
     t.decimal "longitude", precision: 10, scale: 6
     t.integer "min_nights", default: 2, null: false
@@ -242,7 +275,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
     t.integer "reviews_count", default: 0, null: false
     t.string "slug", null: false
     t.datetime "updated_at", null: false
+    t.integer "welcome_lead_minutes", default: 90, null: false
+    t.string "welcome_locale", default: "es", null: false
+    t.integer "welcome_photo_id"
+    t.string "welcome_text"
+    t.string "wifi_name"
     t.index ["calendar_token"], name: "index_properties_on_calendar_token", unique: true
+    t.index ["guide_token"], name: "index_properties_on_guide_token", unique: true
     t.index ["slug"], name: "index_properties_on_slug", unique: true
   end
 
@@ -283,6 +322,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
     t.index ["property_id"], name: "index_reviews_on_property_id"
   end
 
+  create_table "screens", force: :cascade do |t|
+    t.string "corrected_name"
+    t.datetime "correction_until"
+    t.datetime "created_at", null: false
+    t.string "label", limit: 60
+    t.datetime "last_seen_at"
+    t.string "pairing_code"
+    t.integer "property_id"
+    t.datetime "reload_requested_at"
+    t.string "token_digest", null: false
+    t.datetime "updated_at", null: false
+    t.string "welcome_key"
+    t.index ["pairing_code"], name: "index_screens_on_pairing_code", unique: true
+    t.index ["property_id"], name: "index_screens_on_property_id"
+    t.index ["token_digest"], name: "index_screens_on_token_digest", unique: true
+  end
+
   create_table "seasonal_rates", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.date "ends_on", null: false
@@ -300,6 +356,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "whatsapp_number"
+  end
+
+  create_table "stay_sections", force: :cascade do |t|
+    t.text "body_en"
+    t.text "body_es", null: false
+    t.text "body_pt"
+    t.datetime "created_at", null: false
+    t.string "link_url"
+    t.integer "position", default: 0, null: false
+    t.integer "property_id", null: false
+    t.boolean "published", default: true, null: false
+    t.string "title_en"
+    t.string "title_es", null: false
+    t.string "title_pt"
+    t.datetime "updated_at", null: false
+    t.index ["property_id"], name: "index_stay_sections_on_property_id"
   end
 
   create_table "subscribers", force: :cascade do |t|
@@ -346,5 +418,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
   add_foreign_key "property_recommendations", "properties"
   add_foreign_key "reviews", "bookings"
   add_foreign_key "reviews", "properties"
+  add_foreign_key "screens", "properties"
   add_foreign_key "seasonal_rates", "properties"
+  add_foreign_key "stay_sections", "properties"
 end

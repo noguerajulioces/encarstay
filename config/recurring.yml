@@ -10,12 +10,15 @@
 #     schedule: at 5am every day
 
 production:
+  sync_airbnb_covers:
+    class: SyncAirbnbCoverJob
+    schedule: every day at 5am
+  sync_airbnb_emails:
+    class: SyncAirbnbEmailsJob
+    schedule: every 5 minutes
   import_calendars:
     class: ImportAllCalendarsJob
     schedule: every 30 minutes
-  request_reviews:
-    class: ReviewRequestsJob
-    schedule: every day at 10am
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

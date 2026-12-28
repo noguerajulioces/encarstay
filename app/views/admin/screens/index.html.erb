@@ -1,0 +1,66 @@
+<% content_for :title, "Pantallas" %>
+<header class="flex flex-wrap justify-between items-center gap-3 mb-6">
+  <div><h1 class="text-2xl font-bold">Pantallas</h1>
+    <p class="text-sand-600 text-sm mt-1">Un código por televisor. La vinculación se guarda en el navegador del equipo.</p>
+  </div>
+  <%= link_to "Airbnb y Gmail →", admin_integrations_path, class: "text-brand-600 text-sm font-semibold" %>
+</header>
+<section class="p-5 border border-sand-200 rounded-2xl bg-white">
+  <h2 class="font-semibold">Vincular una pantalla</h2>
+  <p class="mt-2 text-sm">Abrí <%= link_to tv_url, tv_path, target: "_blank", rel: "noopener", class: "text-brand-600 underline" %> en la TV. El código dura 10 minutos.</p>
+  <%= form_with url: admin_screens_path, class: "mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_2fr_1.5fr_auto] items-end" do |f| %>
+    <% field = "block mt-1 w-full rounded-lg text-base bg-sand-50 border border-sand-300 px-3 py-2" %>
+    <label class="text-sm font-medium">Código
+      <%= f.text_field :code, required: true, maxlength: 7, inputmode: "numeric", placeholder: "123 456", autocomplete: "off", class: field %>
+    </label>
+    <label class="text-sm font-medium min-w-0">Alojamiento
+      <%= f.collection_select :property_id, @properties, :id, :name, { prompt: "Elegí una propiedad" }, required: true, class: field %>
+    </label>
+    <label class="text-sm font-medium">Nombre de la TV
+      <%= f.text_field :label, maxlength: 60, placeholder: "Sala", class: field %>
+    </label>
+    <%= f.submit "Vincular", class: "rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm py-2.5 px-5 cursor-pointer" %>
+  <% end %>
+</section>
+<div class="mt-7 mb-3 flex justify-between gap-4">
+  <h2 class="font-semibold">Mis pantallas · <%= @screens.size %></h2>
+  <%= link_to "Actualizar estado", admin_screens_path, class: "underline text-sm" %>
+</div>
+<% if @screens.empty? %>
+  <p class="text-sand-600">Cuando vincules tu primera TV, vas a poder ver su estado y probar la bienvenida aquí.</p>
+<% end %>
+<div class="grid gap-4 lg:grid-cols-2">
+  <% @screens.each do |screen| %>
+    <article class="bg-white border border-sand-200 p-5 rounded-2xl min-w-0">
+      <div class="flex justify-between items-start gap-2">
+        <h3 class="font-semibold text-lg break-words"><%= screen.property.name %></h3>
+        <span class="rounded-full px-3 py-1 text-xs shrink-0 <%= screen.online? ? "bg-brand-100 text-brand-700" : "bg-sand-100 text-sand-600" %>"><%= screen.online? ? "En línea" : "Sin conexión" %></span>
+      </div>
+      <p class="text-sm text-sand-600 mt-1"><%= screen.label || "TV" %> · Última señal <%= screen.last_seen_at&.strftime("%d/%m %H:%M") || "pendiente" %></p>
+      <p class="mt-2 text-sm"><%= screen.welcome&.first_name ? "Saludo para #{screen.welcome.first_name}" : "Saludo general" %></p>
+      <div class="flex flex-wrap items-center gap-4 mt-5 text-sm">
+        <%= link_to "Vista previa ↗", admin_screen_path(screen), target: "_blank", rel: "noopener", class: "rounded-lg bg-sand-900 text-white px-3 py-2 font-medium" %>
+        <%= link_to "Manual", admin_property_stay_sections_path(screen.property), class: "underline" %>
+        <%= button_to "Recargar TV", admin_screen_refresh_path(screen), class: "underline cursor-pointer" %>
+      </div>
+      <details class="mt-4 text-sm border-t border-sand-200 pt-3">
+        <summary class="cursor-pointer">Administrar pantalla</summary>
+        <%= form_with url: admin_screen_path(screen), method: :patch, class: "my-4 flex flex-wrap items-center gap-3" do |f| %>
+          <%= f.text_field :label, value: screen.label, maxlength: 60, aria: { label: "Nombre de la TV" }, class: "w-full rounded-lg border border-sand-300 px-3 py-2" %>
+          <%= f.submit "Guardar nombre", class: "font-medium text-brand-600 cursor-pointer" %>
+        <% end %>
+        <%= link_to "Editar bienvenida y horarios", edit_admin_property_path(screen.property, anchor: "welcome"), class: "block underline mb-4" %>
+        <% if screen.current_key %>
+          <%= form_with url: admin_screen_path(screen), method: :patch, class: "space-y-2 mb-5" do |f| %>
+            <%= f.hidden_field :welcome_key, value: screen.current_key %>
+            <label class="block">Primer nombre para esta estadía
+              <%= f.text_field :corrected_name, value: screen.current_correction, maxlength: 32, placeholder: "Dejá vacío para usar el original", class: "mt-1 w-full rounded-lg border border-sand-300 px-3 py-2" %>
+            </label>
+            <%= f.submit "Corregir saludo", class: "font-medium text-brand-600 cursor-pointer" %>
+          <% end %>
+        <% end %>
+        <%= button_to "Desvincular", admin_screen_path(screen), method: :delete, class: "text-rose-800 cursor-pointer", data: { turbo_confirm: "¿Quitar el acceso de esta TV? Necesitarás un nuevo código para volver a vincularla." } %>
+      </details>
+    </article>
+  <% end %>
+</div>

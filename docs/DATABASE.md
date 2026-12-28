@@ -1,4 +1,6 @@
-# Database — Encar Stays
+# Original database design — Encar Stays
+
+The current [schema](../db/schema.rb) also includes the TV, guest guide, cover and Airbnb synchronization records. Existing local booking and price records are retained as history.
 
 The database schema (SQLite). Source of truth: [db/schema.rb](../db/schema.rb). All
 amounts are stored in **cents** (`*_cents`, minor units). The `*_es` / `*_en` /

@@ -1,0 +1,61 @@
+* { box-sizing: border-box; }
+body { min-height: 100vh; background: #102e23; color: #fff9ea; margin: 0; font: 2vw/1.45 "Trebuchet MS", sans-serif; }
+.pair { text-align: center; width: 100%; position: absolute; top: 50%; transform: translateY(-50%); }
+.pair strong { letter-spacing: .24em; font-size: 1.4vw; color: #c7dec4; }
+.pair h1 { font: 4.8vw/1.1 Georgia, serif; margin: .55em auto; }
+.pair p { font-size: 1.7vw; margin: 1em auto; }
+[data-pairing-code] { display: inline-block; padding: .6vw 3vw; border-radius: 1.5vw; font: bold 6vw/1.3 monospace; letter-spacing: .07em; background: #fbefcf; color: #123e2e; }
+#connection { position: fixed; bottom: 1vw; right: 2vw; margin: 0; font-size: 1.3vw; background: #102e23; color: white; }
+#connection:not(:empty) { padding: .45em 1em; border-radius: .6em; }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #11352d url("parana.svg") center / cover no-repeat; }
+.scene-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene:after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg,rgba(6,33,29,.54),transparent 63%), linear-gradient(0deg,rgba(3,22,18,.65),transparent 34%,transparent 78%,rgba(10,33,27,.25)); }
+.scene-photo:after {
+  background:
+    radial-gradient(ellipse 59% 33% at 23% 47%, rgba(1,20,17,.52) 28%, rgba(2,21,19,.38) 58%, transparent 98%),
+    linear-gradient(90deg, rgba(2,25,20,.73), rgba(5,22,20,.33) 48%, rgba(0,12,6,.10) 76%),
+    linear-gradient(0deg, rgba(3,20,16,.84), transparent 27%, transparent 75%, rgba(0,12,10,.6));
+}
+.scene-photo .salute,.scene-photo .place,.scene-photo .trip { text-shadow: 0 .07em .32em rgba(0,14,8,.55); }
+.mast,.salute,.trip { position: absolute; left: 6.25%; z-index: 1; }
+.mast { top: 7.5%; right: 6.25%; display: flex; align-items: center; justify-content: space-between; }
+.wordmark { width: 13vw; filter: brightness(0) invert(1); }
+.place { font-size: 1.45vw; letter-spacing: .02em; display: flex; align-items: center; }
+#clock { font-size: 2.1vw; margin-left: 1.45vw; padding-left: 1.45vw; border-left: 1px solid rgba(255,255,255,.5); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.salute { top: 49%; transform: translateY(-50%); width: 54%; }
+.home { font-size: 1.3vw; text-transform: uppercase; font-weight: bold; letter-spacing: .14em; line-height: 1.35; color: #f6d899; max-width: 44vw; }
+.salute h1 { font: normal 7.25vw/1.05 Georgia, "Times New Roman", serif; letter-spacing: -.054em; margin: .23em 0; overflow-wrap: break-word; }
+.salute .long { font-size: 4.8vw; display: block; line-height: 1; }
+.salute p { font-size: 2vw; margin: 0; max-width: 44vw; line-height: 1.38; overflow-wrap: break-word; }
+.trip { bottom: 8%; display: flex; align-items: center; }
+.fact { display: flex; align-items: center; margin-right: 4vw; }
+.fact svg { width: 2.7vw; height: 2.7vw; margin-right: 1vw; stroke: #f6d899; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.fact small { font-size: 1.15vw; display: block; color: #d4decf; letter-spacing: .025em; }
+.fact b { font-size: 1.65vw; font-weight: 500; display: block; max-width: 25vw; overflow-wrap: break-word; }
+.neutral { display: none; }
+.safe .neutral { display: inline; }
+#connection { z-index: 5; }
+@media (max-aspect-ratio: 1/1) {
+  .wordmark { width: 25vw; }
+  .place, #clock { font-size: 3.5vw; }
+  .salute { width: 90%; top: 29%; }
+  .salute h1 { font-size: 10vw; }
+  .salute p { font-size: 3.9vw; max-width: 80vw; }
+  .home { font-size: 2.6vw; max-width: 83vw; }
+  .trip { bottom: 6%; }
+  .fact svg { width: 6vw; height: 6vw; }
+  .fact small { font-size: 2.7vw; }
+  .fact b { font-size: 3.2vw; max-width: 34vw; }
+  .pair strong,.pair p,#connection { font-size: 3.5vw; }
+  .pair h1 { font-size: 8vw; }
+  [data-pairing-code] { font-size: 10vw; }
+}
+.scan { position: absolute; right: 6.25%; width: 21vw; top: 51%; transform: translateY(-50%); z-index: 2; text-align: center; background: #fffaf0; padding: 1.35vw 1.4vw 1.6vw; color: #153a2f; border-radius: 1.65vw; text-decoration: none; box-shadow: 0 1.2vw 3vw rgba(9,30,20,.18); }
+.guide-code { display: block; background: #fff; width: 100%; border-radius: .9vw; }
+.scan b { display: block; margin: 1vw 0 .35vw; font-size: 1.65vw; line-height: 1.22; }
+.scan span { font-size: 1.25vw; line-height: 1.28; display: block; }
+@media (max-aspect-ratio: 1/1) {
+  .scan { top: 61%; left: 6.25%; width: 42vw; max-width: 35vh; padding: 2vw; border-radius: 3vw; }
+  .scan b { font-size: 3vw; }
+  .scan span { font-size: 2.55vw; }
+}

@@ -1,96 +1,79 @@
-<% content_for :title, "Dashboard" %>
+<% content_for :title, "Resumen" %>
+<% today = @agenda.today %>
+<div class="host-home">
+  <header class="host-heading">
+    <div>
+      <p class="host-overline"><%= l(@today, format: :long) %> · Encarnación</p>
+      <h1>Hola, <%= Current.user.name.split.first %></h1>
+    </div>
+    <%= link_to admin_calendar_path, class: "host-action" do %>
+      <%= icon :calendar, klass: "size-4" %> Ver calendario
+    <% end %>
+  </header>
 
-<h1 class="text-2xl font-semibold text-sand-900">Hola, <%= Current.user.name.split.first %></h1>
-<p class="text-sand-500">Resumen de hoy, <%= l Date.current, format: :long %>.</p>
+  <section class="host-today" aria-label="Resumen de Airbnb para hoy">
+    <p>Hoy en tus alojamientos</p>
+    <dl>
+      <div><dt>Llegadas</dt><dd><%= today.fetch(:arrival, "—") %></dd></div>
+      <div><dt>Salidas</dt><dd><%= today.fetch(:departure, "—") %></dd></div>
+      <div><dt>Ocupados esta noche</dt><dd><%= today.fetch(:occupied, "—") %></dd></div>
+    </dl>
+    <% if @agenda.synced < @properties.size || @properties.empty? %>
+      <p class="host-caveat"><%= icon :info, klass: "size-4 shrink-0" %> <%= @agenda.synced.zero? ? "Sin calendarios de Airbnb al día" : "Solo se cuentan los calendarios actualizados" %></p>
+    <% end %>
+  </section>
 
-<%# --- Sync alerts (critical) --- %>
-<% if @sync_alerts.any? %>
-  <div class="mt-5 rounded-xl bg-rose-50 border border-rose-200 p-4">
-    <h2 class="font-semibold text-rose-800">⚠️ Alertas de sincronización</h2>
-    <ul class="mt-2 text-sm text-rose-700 space-y-1">
-      <% @sync_alerts.each do |source| %>
-        <li><%= source.property.name %> — <%= source.name %>: <%= source.last_status %></li>
+  <div class="host-overview">
+    <section class="host-sheet" id="agenda">
+      <div class="host-row-heading">
+        <h2>Próximos 7 días</h2>
+        <span><%= l(@today, format: :short) %> – <%= l(@today + 6, format: :short) %></span>
+      </div>
+      <% if @agenda.movements.empty? %>
+        <div class="host-empty">
+          <%= icon :calendar, klass: "size-7" %>
+          <% if @agenda.synced.zero? %>
+            <h3>Conectá tu calendario de Airbnb</h3>
+            <p>Acá vas a ver las llegadas y salidas de cada alojamiento.</p>
+            <%= link_to "Configurar calendarios", admin_integrations_path, class: "host-link" %>
+          <% else %>
+            <h3>Sin llegadas ni salidas esta semana</h3>
+            <p>Los calendarios conectados no tienen movimientos para estas fechas.</p>
+          <% end %>
+        </div>
+      <% else %>
+        <%= render "admin/calendar/movements", movements: @agenda.movements %>
       <% end %>
-    </ul>
-  </div>
-<% end %>
+    </section>
 
-<%# --- Stat tiles --- %>
-<div class="mt-5 grid grid-cols-2 lg:grid-cols-5 gap-4">
-  <div class="rounded-xl bg-white border border-sand-200 p-4">
-    <p class="text-3xl font-bold text-sand-900"><%= @pending.size %></p>
-    <p class="text-sm text-sand-500">Pendientes de confirmar</p>
+    <div class="host-aside">
+      <section class="host-sheet">
+        <div class="host-row-heading"><h2>Conexiones</h2><%= link_to "Gestionar", admin_integrations_path, class: "host-link" %></div>
+        <ul class="host-connect">
+          <% [
+            [ :home, "Anuncios en la web", "#{@linked_count} de #{@properties.size}", @linked_count == @properties.size, admin_properties_path ],
+            [ :calendar, "Calendarios al día", "#{@agenda.synced} de #{@properties.size}", @agenda.synced == @properties.size, admin_integrations_path ],
+            [ :envelope, "Gmail", @mail_fresh ? "Al día" : (@mail_connected ? "Revisar" : "Conectar"), @mail_fresh, admin_integrations_path ],
+            [ :tv, "TV en línea", @screens.empty? ? "Vincular" : "#{@screens.count(&:online?)} de #{@screens.size}", @screens.any? && @screens.all?(&:online?), admin_screens_path ]
+          ].each do |symbol, label, status, ok, path| %>
+            <li><%= link_to path do %>
+              <%= icon symbol, klass: "size-5" %>
+              <span><%= label %></span><b class="<%= ok ? "ready" : "attention" %>"><%= status %></b>
+              <%= icon :chevron_right, klass: "size-4" %>
+            <% end %></li>
+          <% end %>
+        </ul>
+      </section>
+      <%= render "turnovers", turnovers: @agenda.turnovers if @agenda.turnovers.any? %>
+    </div>
   </div>
-  <div class="rounded-xl bg-white border border-sand-200 p-4">
-    <p class="text-3xl font-bold text-sand-900"><%= @arrivals.size %></p>
-    <p class="text-sm text-sand-500">Llegadas (7 días)</p>
-  </div>
-  <div class="rounded-xl bg-white border border-sand-200 p-4">
-    <p class="text-3xl font-bold text-sand-900"><%= @departures.size %></p>
-    <p class="text-sm text-sand-500">Salidas (7 días)</p>
-  </div>
-  <div class="rounded-xl bg-white border border-sand-200 p-4">
-    <p class="text-3xl font-bold text-sand-900"><%= @occupancy %>%</p>
-    <p class="text-sm text-sand-500">Ocupación del mes</p>
-  </div>
-  <%= link_to admin_subscribers_path(status: "confirmed"), class: "rounded-xl bg-white border border-sand-200 p-4 hover:bg-sand-50" do %>
-    <p class="text-3xl font-bold text-sand-900"><%= @confirmed_subscribers %></p>
-    <p class="text-sm text-sand-500">Suscriptores</p>
-  <% end %>
-</div>
 
-<div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-  <%# Pending %>
-  <section class="rounded-xl bg-white border border-sand-200 overflow-hidden">
-    <h2 class="px-4 py-3 border-b border-sand-100 font-semibold text-sand-900">Pendientes de confirmar</h2>
-    <% if @pending.empty? %>
-      <p class="p-4 text-sm text-sand-400">Nada pendiente. 🎉</p>
+  <section class="host-sheet">
+    <div class="host-row-heading"><h2>Mis alojamientos</h2><%= link_to "Ver todos", admin_properties_path, class: "host-link" %></div>
+    <% if @properties.empty? %>
+      <p class="p-6"><%= link_to "Agregar propiedad", new_admin_property_path, class: "host-link" %></p>
     <% else %>
-      <ul class="divide-y divide-sand-100">
-        <% @pending.each do |booking| %>
-          <li><%= link_to admin_booking_path(booking), class: "flex items-center justify-between px-4 py-3 hover:bg-sand-50" do %>
-            <div>
-              <p class="text-sm font-medium text-sand-900"><%= booking.guest_name %></p>
-              <p class="text-xs text-sand-500"><%= booking.property.name %> · <%= l booking.check_in, format: :short %>→<%= l booking.check_out, format: :short %></p>
-            </div>
-            <span class="text-xs font-mono text-sand-400"><%= booking.code %></span>
-          <% end %></li>
-        <% end %>
-      </ul>
-    <% end %>
-  </section>
-
-  <%# Arrivals %>
-  <section class="rounded-xl bg-white border border-sand-200 overflow-hidden">
-    <h2 class="px-4 py-3 border-b border-sand-100 font-semibold text-sand-900">Próximas llegadas</h2>
-    <% if @arrivals.empty? %>
-      <p class="p-4 text-sm text-sand-400">Sin llegadas esta semana.</p>
-    <% else %>
-      <ul class="divide-y divide-sand-100">
-        <% @arrivals.each do |booking| %>
-          <li class="px-4 py-3 flex items-center justify-between">
-            <div><p class="text-sm font-medium text-sand-900"><%= booking.property.name %></p><p class="text-xs text-sand-500"><%= booking.guest_name %></p></div>
-            <span class="text-sm text-brand-700 font-medium"><%= l booking.check_in, format: :short %></span>
-          </li>
-        <% end %>
-      </ul>
-    <% end %>
-  </section>
-
-  <%# Departures %>
-  <section class="rounded-xl bg-white border border-sand-200 overflow-hidden">
-    <h2 class="px-4 py-3 border-b border-sand-100 font-semibold text-sand-900">Próximas salidas</h2>
-    <% if @departures.empty? %>
-      <p class="p-4 text-sm text-sand-400">Sin salidas esta semana.</p>
-    <% else %>
-      <ul class="divide-y divide-sand-100">
-        <% @departures.each do |booking| %>
-          <li class="px-4 py-3 flex items-center justify-between">
-            <div><p class="text-sm font-medium text-sand-900"><%= booking.property.name %></p><p class="text-xs text-sand-500"><%= booking.guest_name %></p></div>
-            <span class="text-sm text-sand-600 font-medium"><%= l booking.check_out, format: :short %></span>
-          </li>
-        <% end %>
-      </ul>
+      <%= render partial: "admin/properties/host_row", collection: @properties, as: :home %>
     <% end %>
   </section>
 </div>

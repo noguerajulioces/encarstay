@@ -4,25 +4,44 @@
 <div class="flex items-start justify-between flex-wrap gap-3">
   <div>
     <h1 class="text-2xl font-semibold text-sand-900"><%= @property.name %></h1>
-    <p class="text-sand-500"><%= @property.address_area %> · <%= money(@property.base_price_cents, @property.currency) %>/noche · <%= @property.active? ? "activa" : "inactiva" %></p>
+    <p class="text-sand-500"><%= @property.address_area %> · <%= guests_label(@property.capacity) %> · <%= @property.active? ? "activa" : "inactiva" %></p>
   </div>
-  <div class="flex gap-2">
+  <div class="flex flex-wrap gap-2">
+    <%= link_to "Manual de la casa", admin_property_stay_sections_path(@property), class: "rounded-lg bg-brand-500 text-white text-sm font-medium px-4 py-2" %>
     <%= link_to "Editar", edit_admin_property_path(@property), class: "rounded-lg border border-sand-300 text-sand-700 text-sm px-4 py-2 hover:bg-sand-50" %>
     <%= link_to "Reseñas (#{@property.reviews_count})", admin_property_reviews_path(@property), class: "rounded-lg border border-sand-300 text-sand-700 text-sm px-4 py-2 hover:bg-sand-50" %>
-    <%= link_to "Ver en el sitio ↗", property_path(@property), target: "_blank", rel: "noopener", class: "rounded-lg border border-sand-300 text-sand-700 text-sm px-4 py-2 hover:bg-sand-50" %>
+    <% if @property.active? && @property.airbnb_url %>
+      <%= link_to "Ver en el sitio ↗", property_path(@property), target: "_blank", rel: "noopener", class: "rounded-lg border border-sand-300 text-sand-700 text-sm px-4 py-2 hover:bg-sand-50" %>
+    <% end %>
   </div>
 </div>
 
-<%# --- Outgoing iCal feed --- %>
-<div class="mt-5 rounded-xl bg-white border border-sand-200 p-5">
-  <h2 class="font-semibold text-sand-900">Feed iCal de salida</h2>
-  <p class="text-sm text-sand-500 mt-1">Pegá esta URL en Airbnb → “Importar calendario” del anuncio.</p>
-  <div class="mt-2 flex gap-2" data-controller="clipboard">
-    <input readonly data-clipboard-target="source" value="<%= calendar_feed_url(calendar_token: @property.calendar_token, slug: @property.slug) %>"
-           class="flex-1 rounded-lg border-sand-300 border px-3 py-2 text-sm bg-sand-50 font-mono" />
-    <button data-action="clipboard#copy" class="rounded-lg bg-sand-900 text-white text-sm px-4 py-2 cursor-pointer">Copiar</button>
+<section id="tv" class="mt-5 rounded-xl bg-white border border-sand-200 p-5 flex flex-wrap gap-4 items-center">
+  <%= image_tag tv_background(@property, thumbnail: true) || "parana.svg", alt: "Fondo actual de la TV", class: "w-40 aspect-video object-cover rounded-lg" %>
+  <div class="flex-1 min-w-48">
+    <h2 class="font-semibold text-sand-900">Bienvenida en TV</h2>
+    <p class="text-sm text-sand-600 mt-1">
+      <% if @property.selected_welcome_photo %>
+        Foto fija de la galería
+      <% elsif @property.current_airbnb_cover %>
+        Portada automática de Airbnb
+      <% elsif @property.cover_listing_id %>
+        Se usa el fondo de respaldo hasta importar la portada.
+      <% else %>
+        Vinculá un anuncio para usar su portada.
+      <% end %>
+    </p>
+    <%= link_to "Cambiar fondo", edit_admin_property_path(@property, anchor: "welcome"), class: "text-sm text-brand-700 underline" %>
   </div>
-</div>
+  <div class="flex flex-wrap gap-2">
+    <% if @property.active? && @property.cover_listing_id && !@property.selected_welcome_photo %>
+      <%= button_to "Actualizar desde Airbnb", admin_property_airbnb_cover_path(@property),
+            data: { turbo_submits_with: "Consultando…" }, class: "rounded-lg border border-sand-300 text-sm px-4 py-2 cursor-pointer hover:bg-sand-50" %>
+    <% end %>
+    <%= link_to "Ver en TV ↗", admin_property_airbnb_cover_path(@property), target: "_blank", rel: "noopener",
+          class: "rounded-lg bg-brand-500 text-white text-sm font-medium px-4 py-2" %>
+  </div>
+</section>
 
 <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
   <%# --- Photos --- %>
@@ -45,38 +64,24 @@
     <% end %>
   </section>
 
-  <%# --- Seasonal rates --- %>
   <section class="rounded-xl bg-white border border-sand-200 p-5">
-    <h2 class="font-semibold text-sand-900 mb-3">Tarifas por temporada</h2>
-    <% if @property.seasonal_rates.any? %>
-      <ul class="divide-y divide-sand-100 mb-3">
-        <% @property.seasonal_rates.order(:starts_on).each do |rate| %>
-          <li class="py-2 flex items-center justify-between text-sm">
-            <div>
-              <p class="font-medium text-sand-900"><%= rate.name %></p>
-              <p class="text-sand-500"><%= l rate.starts_on, format: :short %> → <%= l rate.ends_on, format: :short %> · <%= money(rate.price_per_night_cents, @property.currency) %>/noche<%= " · mín #{rate.min_nights}n" if rate.min_nights %></p>
-            </div>
-            <%= button_to "✕", admin_property_seasonal_rate_path(@property, rate), method: :delete, class: "text-sand-400 hover:text-rose-600 cursor-pointer" %>
-          </li>
-        <% end %>
-      </ul>
+    <h2 class="font-semibold text-sand-900 mb-3">Anuncio en Airbnb</h2>
+    <% if @property.airbnb_url %>
+      <p class="text-sm text-sand-600 mb-3"><%= @property.active? ? "Visible en la web" : "Alojamiento inactivo" %> · Anuncio <%= @property.cover_listing_id %></p>
+      <%= admin_airbnb_link(@property, "Abrir anuncio en Airbnb", class: "host-action") %>
+    <% elsif @property.cover_listing_ids.many? %>
+      <p class="text-sm text-amber-800">Encontramos distintos números de anuncio. Revisá el enlace público y los calendarios antes de publicar.</p>
+    <% else %>
+      <p class="text-sm text-sand-600">Vinculá el anuncio de Airbnb para que aparezca en la web.</p>
     <% end %>
-
-    <%= form_with url: admin_property_seasonal_rates_path(@property), method: :post, class: "grid grid-cols-2 gap-2 text-sm border-t border-sand-100 pt-3" do |form| %>
-      <%= form.text_field :name, placeholder: "Temporada alta", required: true, class: "col-span-2 rounded-lg border-sand-300 border px-3 py-2" %>
-      <%= form.date_field :starts_on, required: true, class: "rounded-lg border-sand-300 border px-3 py-2" %>
-      <%= form.date_field :ends_on, required: true, class: "rounded-lg border-sand-300 border px-3 py-2" %>
-      <%= form.number_field :price_per_night, placeholder: "Precio/noche", required: true, class: "rounded-lg border-sand-300 border px-3 py-2" %>
-      <%= form.number_field :min_nights, placeholder: "Mín. noches", min: 1, class: "rounded-lg border-sand-300 border px-3 py-2" %>
-      <%= form.submit "Agregar tarifa", class: "col-span-2 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-medium px-4 py-2 cursor-pointer" %>
-    <% end %>
+    <p class="mt-4"><%= link_to "Editar enlace del anuncio", edit_admin_property_path(@property, anchor: "airbnb"), class: "host-link underline" %></p>
   </section>
 </div>
 
 <%# --- Calendar sources (Airbnb import) --- %>
-<section class="mt-6 rounded-xl bg-white border border-sand-200 p-5">
-  <h2 class="font-semibold text-sand-900 mb-1">Calendarios que importamos</h2>
-  <p class="text-sm text-sand-500 mb-3">La URL iCal del anuncio de Airbnb (u otro canal). Se importa cada 30 min.</p>
+<section id="calendarios" class="mt-6 scroll-mt-5 rounded-xl bg-white border border-sand-200 p-5">
+  <h2 class="font-semibold text-sand-900 mb-1">Calendario de Airbnb</h2>
+  <p class="text-sm text-sand-500 mb-3">Pegá el enlace privado iCal que exporta Airbnb para este alojamiento. Se importa al guardar y cada 30 minutos en producción.</p>
 
   <% @property.calendar_sources.each do |source| %>
     <div class="border border-sand-200 rounded-lg p-3 mb-3">
@@ -84,29 +89,48 @@
         <div class="min-w-0">
           <p class="font-medium text-sand-900"><%= source.name %>
             <span class="text-xs font-medium px-2 py-0.5 rounded-full <%= source.last_status == 'ok' ? 'bg-brand-100 text-sand-900' : (source.last_status ? 'bg-rose-100 text-rose-700' : 'bg-sand-100 text-sand-500') %>">
-              <%= source.last_status || "sin sincronizar" %>
+              <%= source.active? ? (source.last_status || "sin sincronizar") : "inactivo" %>
             </span>
           </p>
-          <p class="text-xs text-sand-500 truncate max-w-md font-mono"><%= source.ical_url %></p>
+          <p class="text-xs text-sand-500 truncate max-w-md"><%= source.ical_url.to_s[ %r{\Ahttps?://([a-zA-Z0-9.-]+)(?:[/:?#]|\z)}, 1 ] || "Calendario externo" %> · Enlace privado</p>
           <p class="text-xs text-sand-400"><%= source.external_events.count %> eventos · última: <%= source.last_synced_at ? l(source.last_synced_at, format: :short) : "nunca" %></p>
         </div>
         <div class="flex gap-2 shrink-0">
-          <%= button_to "Sincronizar ahora", admin_property_calendar_source_sync_path(@property, source), method: :post, class: "rounded-lg bg-sand-900 text-white text-xs px-3 py-2 cursor-pointer" %>
-          <%= button_to "✕", admin_property_calendar_source_path(@property, source), method: :delete, data: { turbo_confirm: "¿Eliminar esta fuente y sus eventos?" }, class: "rounded-lg border border-sand-300 text-sand-500 text-xs px-3 py-2 cursor-pointer" %>
+          <% if source.active? && source.airbnb_id %>
+            <%= button_to "Sincronizar ahora", admin_property_calendar_source_sync_path(@property, source), method: :post, class: "rounded-lg bg-sand-900 text-white text-xs px-3 py-2 cursor-pointer" %>
+          <% else %>
+            <span class="text-xs text-amber-800 py-2">Revisar enlace</span>
+          <% end %>
+          <%= button_to "✕", admin_property_calendar_source_path(@property, source), method: :delete, aria: { label: "Eliminar calendario" }, data: { turbo_confirm: "¿Eliminar esta fuente y sus eventos?" }, class: "rounded-lg border border-sand-300 text-sand-500 text-xs px-3 py-2 cursor-pointer" %>
         </div>
       </div>
     </div>
   <% end %>
 
   <%= form_with url: admin_property_calendar_sources_path(@property), method: :post, class: "flex gap-2 flex-wrap sm:flex-nowrap" do |form| %>
-    <%= form.text_field :name, value: "Airbnb", class: "w-full sm:w-32 rounded-lg border-sand-300 border px-3 py-2 text-sm" %>
-    <%= form.url_field :ical_url, placeholder: "https://www.airbnb.com/calendar/ical/...", required: true, class: "flex-1 rounded-lg border-sand-300 border px-3 py-2 text-sm" %>
+    <%= form.text_field :name, aria: { label: "Nombre del calendario" }, value: "Airbnb", class: "w-full sm:w-32 rounded-lg border-sand-300 border px-3 py-2 text-sm" %>
+    <%= form.url_field :ical_url, placeholder: "https://www.airbnb.com/calendar/ical/...", required: true, aria: { label: "Enlace privado iCal" }, class: "flex-1 min-w-0 rounded-lg border-sand-300 border px-3 py-2 text-sm" %>
     <%= form.submit "Agregar", class: "rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium px-4 py-2 cursor-pointer" %>
   <% end %>
 </section>
 
+<%# --- Outgoing iCal feed --- %>
+<details class="mt-5 rounded-xl bg-white border border-sand-200 p-5">
+  <summary class="font-medium cursor-pointer">Exportar bloqueos de uso propio y reservas anteriores</summary>
+  <p class="text-sm text-sand-500 mt-1">Este enlace privado sirve para importar esos bloqueos en Airbnb. Mantenelo fuera del sitio público.</p>
+  <div class="mt-2 flex gap-2" data-controller="clipboard">
+    <input readonly data-clipboard-target="source" value="<%= calendar_feed_url(calendar_token: @property.calendar_token, slug: @property.slug) %>"
+           class="flex-1 min-w-0 rounded-lg border-sand-300 border px-3 py-2 text-sm bg-sand-50 font-mono" />
+    <button data-action="clipboard#copy" class="rounded-lg bg-sand-900 text-white text-sm px-4 py-2 cursor-pointer">Copiar</button>
+  </div>
+</details>
+
 <div class="mt-6">
-  <%= button_to "Eliminar propiedad", admin_property_path(@property), method: :delete,
-        data: { turbo_confirm: "¿Eliminar #{@property.name}? Se borran sus reservas y datos." },
-        class: "text-sm text-rose-600 hover:underline cursor-pointer bg-transparent" %>
+  <% if @property.bookings.exists? %>
+    <p class="text-sm text-sand-600">Esta propiedad conserva un historial de reservas. Podés desactivarla en Editar.</p>
+  <% else %>
+    <%= button_to "Eliminar propiedad", admin_property_path(@property), method: :delete,
+          data: { turbo_confirm: "¿Eliminar #{@property.name} y sus datos?" },
+          class: "text-sm text-rose-600 hover:underline cursor-pointer bg-transparent" %>
+  <% end %>
 </div>

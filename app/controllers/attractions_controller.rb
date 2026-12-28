@@ -9,7 +9,7 @@ class AttractionsController < ApplicationController
 
   def show
     @attraction = GuideEntry.attractions.published.find_by!(slug: params[:slug])
-    @properties = @attraction.properties_to_promote.limit(3)
+    @properties = @attraction.properties_to_promote.first(3)
     @related = GuideEntry.attractions.published.ordered.where.not(id: @attraction.id).limit(3)
   end
 

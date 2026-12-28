@@ -93,10 +93,6 @@ properties.each do |attributes|
     rate.min_nights = 3
   end
 
-  property.calendar_sources.find_or_create_by!(name: "Airbnb") do |source|
-    source.ical_url = "https://www.airbnb.com/calendar/ical/#{property.slug}.ics"
-  end
-
   amenity_keys = {
     "quinta-privada-con-entorno-natural" => %w[wifi kitchen pool free_parking tv air_conditioning smoke_alarm self_checkin],
     "cabana-amplia-con-piscina" => %w[wifi kitchen pool free_parking smoke_alarm self_checkin],

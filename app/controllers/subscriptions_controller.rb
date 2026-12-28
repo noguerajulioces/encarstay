@@ -17,8 +17,7 @@ class SubscriptionsController < ApplicationController
     respond_invalid
   end
 
-  # Double opt-in landing. Idempotent so link scanners / repeat clicks don't
-  # re-issue the welcome discount.
+  # Repeated clicks must never resend the welcome email.
   def confirm
     @subscriber = Subscriber.find_by(confirmation_token: params[:token])
     return render :invalid_token, status: :not_found unless @subscriber

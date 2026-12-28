@@ -13,7 +13,7 @@ class Review < ApplicationRecord
   # Keep the property's cached rating/count in step with its reviews. Runs after
   # commit so the aggregate reflects committed state, not a half-open transaction.
   after_save_commit    { property.recalculate_reviews! }
-  after_destroy_commit { property.recalculate_reviews! }
+  after_destroy_commit { property.recalculate_reviews! unless property.destroyed? }
 
   def approved?
     approved_at.present?

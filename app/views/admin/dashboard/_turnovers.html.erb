@@ -1,0 +1,22 @@
+<%# locals: (turnovers:) %>
+<section class="host-sheet" id="turnovers">
+  <div class="host-row-heading">
+    <h2>Tiempo para limpieza</h2>
+    <%= icon :clock, klass: "size-5" %>
+  </div>
+  <p>Salidas y llegadas el mismo día en los próximos 7 días.</p>
+  <ul>
+    <% turnovers.each do |item| %>
+      <li>
+        <%= link_to item.property.name, admin_property_path(item.property) %>
+        <div>
+          <span><%= agenda_day(item.day) %></span>
+          <strong><%= item.departure %> – <%= item.arrival %></strong>
+        </div>
+        <% if item.departure >= item.arrival %>
+          <strong class="text-amber-800">Revisar horarios en Airbnb</strong>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

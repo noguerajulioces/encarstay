@@ -1,0 +1,16 @@
+{
+  "id": "/tv",
+  "name": "Encar Stays TV",
+  "short_name": "Encar TV",
+  "lang": "es",
+  "start_url": "/tv",
+  "scope": "/tv",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#102e23",
+  "theme_color": "#102e23",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

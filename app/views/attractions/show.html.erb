@@ -68,7 +68,7 @@
       <div class="max-w-none whitespace-pre-line text-lg leading-relaxed text-sand-700"><%= @attraction.description %></div>
     <% end %>
 
-    <% if @attraction.external_url.present? %>
+    <% if guide_link?(@attraction.external_url) %>
       <%= render "shared/external_link", url: @attraction.external_url %>
     <% end %>
 
@@ -79,7 +79,7 @@
   </div>
 
   <aside class="lg:col-span-1">
-    <%= render "shared/guide_sidebar", entry: @attraction, properties: @properties %>
+    <%= render "shared/guide_sidebar", properties: @properties %>
   </aside>
 </div>
 

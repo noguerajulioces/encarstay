@@ -36,7 +36,7 @@
           <th class="px-4 py-3 font-medium">Estado</th>
           <th class="px-4 py-3 font-medium">Origen</th>
           <th class="px-4 py-3 font-medium">Idioma</th>
-          <th class="px-4 py-3 font-medium">Código</th>
+          <th class="px-4 py-3 font-medium">Código anterior</th>
           <th class="px-4 py-3 font-medium">Alta</th>
           <th class="px-4 py-3"></th>
         </tr>
@@ -62,11 +62,6 @@
             </td>
             <td class="px-4 py-3 text-sand-500"><%= l subscriber.created_at.to_date, format: :short %></td>
             <td class="px-4 py-3 text-right whitespace-nowrap">
-              <% if subscriber.discount_code %>
-                <%= button_to (subscriber.discount_redeemed_at ? "Marcar sin usar" : "Marcar usado"),
-                      redeem_admin_subscriber_path(subscriber, status: params[:status]), method: :patch,
-                      class: "text-xs text-brand-700 hover:underline cursor-pointer" %>
-              <% end %>
               <%= button_to "Eliminar", admin_subscriber_path(subscriber, status: params[:status]), method: :delete,
                     form: { data: { turbo_confirm: "¿Eliminar este suscriptor?" } },
                     class: "ml-2 text-xs text-rose-600 hover:underline cursor-pointer" %>

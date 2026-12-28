@@ -1,8 +1,4 @@
-# A marketing-list contact captured from the footer form or the site popup.
-# Double opt-in: a subscriber is created `pending` and only becomes `confirmed`
-# after clicking the link in the confirmation email, at which point they earn a
-# one-off welcome discount code. Every marketing email carries an unsubscribe
-# link. Sending campaigns is a later phase — this model just owns the list.
+# Double opt-in marketing contact. Historical codes remain in the archive.
 class Subscriber < ApplicationRecord
   normalizes :email, with: ->(email) { email.to_s.strip.downcase }
 
@@ -17,11 +13,9 @@ class Subscriber < ApplicationRecord
 
   scope :chronologically, -> { order(created_at: :desc) }
 
-  # Turn a pending opt-in into a confirmed subscriber and mint their welcome
-  # discount code. Idempotent so link scanners / double clicks don't re-issue.
   def confirm!
     return if confirmed?
-    update!(status: :confirmed, confirmed_at: Time.current, discount_code: generate_discount_code)
+    update!(status: :confirmed, confirmed_at: Time.current)
   end
 
   def unsubscribe!
@@ -63,12 +57,4 @@ class Subscriber < ApplicationRecord
       end
     end
   end
-
-  private
-    def generate_discount_code
-      loop do
-        candidate = "ENCAR-#{SecureRandom.alphanumeric(6).upcase}"
-        break candidate unless Subscriber.exists?(discount_code: candidate)
-      end
-    end
 end

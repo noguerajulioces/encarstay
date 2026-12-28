@@ -22,17 +22,16 @@ class SubscriberTest < ActiveSupport::TestCase
     assert subscriber.unsubscribe_token.present?
   end
 
-  test "confirm! sets confirmed_at, mints a discount code, and is idempotent" do
+  test "confirm! records consent without creating a local coupon and is idempotent" do
     subscriber = subscribers(:pending)
     subscriber.confirm!
 
     assert subscriber.confirmed?
     assert subscriber.confirmed_at.present?
-    code = subscriber.discount_code
-    assert code.present?
-
-    subscriber.confirm! # must not re-issue
-    assert_equal code, subscriber.reload.discount_code
+    assert_nil subscriber.discount_code
+    timestamp = subscriber.confirmed_at
+    subscriber.confirm!
+    assert_equal timestamp, subscriber.reload.confirmed_at
   end
 
   test "unsubscribe! marks the record unsubscribed" do
