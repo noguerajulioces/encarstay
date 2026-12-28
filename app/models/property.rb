@@ -18,6 +18,7 @@ class Property < ApplicationRecord
 
   has_secure_token :calendar_token
 
+  has_many :screens, dependent: :destroy
   has_many :photos, -> { ordered }, dependent: :destroy
   has_many :seasonal_rates, dependent: :destroy
   has_many :bookings, dependent: :destroy

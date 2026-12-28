@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_000002) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -313,6 +313,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
     t.index ["property_id"], name: "index_reviews_on_property_id"
   end
 
+  create_table "screens", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "label", limit: 60
+    t.datetime "last_seen_at"
+    t.string "pairing_code"
+    t.integer "property_id"
+    t.datetime "reload_requested_at"
+    t.string "token_digest", null: false
+    t.datetime "updated_at", null: false
+    t.index ["pairing_code"], name: "index_screens_on_pairing_code", unique: true
+    t.index ["property_id"], name: "index_screens_on_property_id"
+    t.index ["token_digest"], name: "index_screens_on_token_digest", unique: true
+  end
+
   create_table "seasonal_rates", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.date "ends_on", null: false
@@ -376,5 +390,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
   add_foreign_key "property_recommendations", "properties"
   add_foreign_key "reviews", "bookings"
   add_foreign_key "reviews", "properties"
+  add_foreign_key "screens", "properties"
   add_foreign_key "seasonal_rates", "properties"
 end

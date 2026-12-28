@@ -1,0 +1,9 @@
+* { box-sizing: border-box; }
+body { min-height: 100vh; background: #102e23; color: #fff9ea; margin: 0; font: 2vw/1.45 "Trebuchet MS", sans-serif; }
+.pair { text-align: center; width: 100%; position: absolute; top: 50%; transform: translateY(-50%); }
+.pair strong { letter-spacing: .24em; font-size: 1.4vw; color: #c7dec4; }
+.pair h1 { font: 4.8vw/1.1 Georgia, serif; margin: .55em auto; }
+.pair p { font-size: 1.7vw; margin: 1em auto; }
+[data-pairing-code] { display: inline-block; padding: .6vw 3vw; border-radius: 1.5vw; font: bold 6vw/1.3 monospace; letter-spacing: .07em; background: #fbefcf; color: #123e2e; }
+#connection { position: fixed; bottom: 1vw; right: 2vw; margin: 0; font-size: 1.3vw; background: #102e23; color: white; }
+#connection:not(:empty) { padding: .45em 1em; border-radius: .6em; }

@@ -3,6 +3,9 @@ Rails.application.routes.draw do
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
+  get "tv", to: "tvs#show", as: :tv
+  get "tv/status", to: "tvs#status", as: :tv_status
+
   # --- Public site ---
   # Spanish (the default) lives at the root; English and Portuguese are prefixed
   # (/en, /pt). The optional (:locale) segment is constrained so only those two
@@ -42,6 +45,9 @@ Rails.application.routes.draw do
   # --- Admin panel ---
   namespace :admin do
     root "dashboard#show"
+    resources :screens, only: %i[ index show create update destroy ] do
+      resource :refresh, only: :create
+    end
     resources :integrations, only: :index
     resource :gmail, only: %i[ create destroy ], controller: "gmail_connections"
     get "gmail/callback", to: "gmail_connections#callback", as: :gmail_callback
