@@ -30,7 +30,13 @@ La cuenta administradora se usa en el celular. **Nunca inicies sesión como admi
 
 ## Elegir cómo se enciende
 
-Buscá **Ajustes → Acerca de**. La marca JBL por sí sola no identifica el sistema.
+### Identificar el televisor JVC
+
+[JVC Latinoamérica](https://www.jvcelectronics.com/post/jvc-paraguay-oficial-distribuidores) menciona equipos con Android TV y Google TV en Paraguay. Comprobá qué sistema trae la unidad antes de instalar el APK.
+
+1. En el televisor, buscá **Ajustes → Sistema → Acerca de** o **Información**. En algunos modelos, buscá **Preferencias del dispositivo** dentro de Ajustes. Los nombres pueden variar. [Ayuda de Google TV](https://support.google.com/googletv/answer/12364331?hl=es-419).
+2. Anotá el modelo y la versión del sistema. También podés leer el modelo en la etiqueta trasera. Si mandás una foto, alcanza con esos dos datos. Ocultá el número de serie, las cuentas y cualquier código QR.
+3. Cuando la web esté publicada, probá primero una sola unidad. Si tiene Android TV o Google TV y permite instalar el APK, verificá por separado qué pasa al volver del reposo y al reiniciar por completo. Si los televisores son de distintos modelos, repetí la prueba en uno de cada modelo.
 
 | Lo que permite el equipo | Configuración que conviene probar |
 |---|---|
