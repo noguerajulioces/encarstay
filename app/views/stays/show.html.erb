@@ -33,7 +33,7 @@
         <details>
           <summary><%= section.title %></summary>
           <p><%= section.body %></p>
-          <% if section.link_url.present? %>
+          <% if guide_link?(section.link_url) %>
             <%= link_to "#{t("stay.visit")} ↗", section.link_url, class: "external", target: "_blank", rel: "noreferrer noopener" %>
           <% end %>
         </details>
@@ -61,7 +61,5 @@
     <%= link_to attractions_path do %><%= icon(:compass) %><%= t("stay.places") %><%= icon(:arrow) %><% end %>
     <%= link_to events_path do %><%= icon(:ticket) %><%= t("stay.events") %><%= icon(:arrow) %><% end %>
   </section>
-  <% if @contact.present? %>
-    <%= link_to t("stay.help"), whatsapp_url, class: "help", target: "_blank", rel: "noreferrer noopener" %>
-  <% end %>
+  <%= link_to t("stay.help"), "https://www.airbnb.com/trips", class: "help", target: "_blank", rel: "noreferrer noopener" %>
 </main>

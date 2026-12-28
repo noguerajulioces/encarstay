@@ -10,39 +10,39 @@ class WelcomeTest < ActiveSupport::TestCase
     GmailConnection.create!(refresh_token: "test", synced_at: Time.current)
   end
 
-  test "only a confirmed stay greets by first name, from the configured lead to checkout in local time" do
-    reservation = book(status: :pending, locale: "pt")
+  test "historical direct reservations never appear on a TV or override a real Airbnb stay" do
+    booking = @property.book!(check_in: @day, check_out: @day + 2, guest_name: "Ana", guest_email: "sample@example.com",
+      guests_count: 1, status: :confirmed)
     assert_neutral welcome
-    reservation.confirm!
-    assert_neutral welcome("12:29")
-    greeting = welcome("12:30")
-    assert_equal "Ana", greeting.first_name
-    assert_equal "pt", greeting.locale
-    assert_equal :direct, greeting.source
-    assert_equal Time.zone.local(2027, 1, 26, 10), greeting.departure
-    refute_nil greeting.identity
-    assert_equal greeting.identity, welcome("09:59", @day + 2).identity
-    assert_neutral welcome("10:00", @day + 2)
-    reservation.cancel!
+    calendar_event
+    assert_neutral welcome
+    airbnb
+    assert_equal "Lúcia", welcome.first_name
+    assert booking.reload.confirmed?
+    @source.update!(active: false)
     assert_neutral welcome
   end
 
-  test "local midnight bounds the lead and a UTC clock still follows Paraguay dates" do
+  test "the local clock limits the lead to the day of arrival and removes a guest at checkout" do
     @property.update!(arrival_time: "00:30", welcome_lead_minutes: 90)
-    book(source: :manual)
+    calendar_event
+    airbnb(arrival_time: nil, departure_time: nil)
     assert_neutral Welcome.for(@property, now: Time.utc(2027, 1, 24, 2, 59))
-    assert_equal :manual, Welcome.for(@property, now: Time.utc(2027, 1, 24, 3)).source
+    assert_equal :airbnb, Welcome.for(@property, now: Time.utc(2027, 1, 24, 3)).source
     @property.update!(welcome_lead_minutes: 0)
     assert_neutral welcome("00:29")
-    assert_equal "Ana", welcome("00:30").first_name
+    assert_equal "Lúcia", welcome("00:30").first_name
+    assert_equal welcome("00:30").identity, welcome("09:59", @day + 2).identity
+    assert_neutral welcome("10:00", @day + 2)
   end
 
   test "a late checkout cannot reveal the incoming guest and corrections cannot follow another stay" do
-    @property.update!(departure_time: "13:00")
-    book(check_in: @day - 2, check_out: @day)
-    book(guest_name: "João Silva")
+    calendar_event(uid: "before", starts_on: @day - 2, ends_on: @day)
+    airbnb(starts_on: @day - 2, ends_on: @day, departure_time: "13:00")
+    calendar_event
+    airbnb(code: "HMTEST5678", first_name: "João", arrival_time: "14:00")
     old = welcome("12:29")
-    assert_equal "Ana", old.first_name
+    assert_equal "Lúcia", old.first_name
     assert_neutral welcome("12:30")
     incoming = welcome("13:00")
     assert_equal "João", incoming.first_name
@@ -82,22 +82,22 @@ class WelcomeTest < ActiveSupport::TestCase
     assert_neutral welcome
   end
 
-  test "a mirrored block does not hide a direct stay but unknown or conflicting guests do" do
-    booking = book
+  test "blocks, conflicting listings and duplicate stays cannot identify guests" do
     event = calendar_event(summary: "Airbnb (Not available)")
-    assert_equal "Ana", welcome.first_name
-    event.update!(summary: "Reserved")
-    assert_neutral welcome
     airbnb
     assert_neutral welcome
-    booking.cancel!
+    event.update!(summary: "Reserved")
     assert_equal "Lúcia", welcome.first_name
+    @property.update!(airbnb_public_url: "https://www.airbnb.com.py/rooms/9900")
+    assert_neutral welcome
+    @property.update!(airbnb_public_url: nil)
     calendar_event(uid: "another")
     assert_neutral welcome
   end
 
   test "other properties, maintenance and inactive properties never identify a guest" do
-    book
+    calendar_event
+    airbnb
     assert_neutral Welcome.for(properties(:bosque), now: @day.in_time_zone.change(hour: 16))
     @property.blocks.create!(starts_on: @day, ends_on: @day + 1, reason: "Mantenimiento")
     assert_neutral welcome
@@ -106,31 +106,27 @@ class WelcomeTest < ActiveSupport::TestCase
   end
 
   test "never render an email as a first name or more than 32 characters" do
-    stay = book(guest_name: "private@example.com")
+    calendar_event
+    stay = airbnb(first_name: "private@example.com")
     assert_neutral welcome
     [ "––", "12345", "<script>", "..." ].each do |invalid|
-      stay.update!(guest_name: invalid)
+      stay.update!(first_name: invalid)
       assert_neutral welcome
     end
-    stay.update!(guest_name: "Ángela Gómez")
+    stay.update!(first_name: "Ángela Gómez")
     assert_equal "Ángela", welcome.first_name
-    stay.update!(guest_name: "A" * 40)
+    stay.update!(first_name: "A" * 40)
     assert_equal "A" * 32, welcome.first_name
   end
 
   private
-    def book(**attrs)
-      @property.book!({ check_in: @day, check_out: @day + 2, guest_name: " Ana María López ", guest_email: "sample@example.com",
-        guests_count: 1, status: :confirmed }.merge(attrs))
-    end
-
     def calendar_event(**attrs)
       @source.external_events.create!({ starts_on: @day, ends_on: @day + 2, summary: "Reserved", uid: "event" }.merge(attrs))
     end
 
-    def airbnb
-      AirbnbReservation.create!(listing_id: "4521", code: "HM1234ABCD", starts_on: @day, ends_on: @day + 2,
-        first_name: "Lúcia", arrival_time: "16:00", departure_time: "11:30", confirmed_at: 1.day.ago)
+    def airbnb(**attrs)
+      AirbnbReservation.create!({ listing_id: "4521", code: "HM1234ABCD", starts_on: @day, ends_on: @day + 2,
+        first_name: "Lúcia", arrival_time: "16:00", departure_time: "11:30", confirmed_at: 1.day.ago }.merge(attrs))
     end
 
     def welcome(clock = "16:00", date = @day)

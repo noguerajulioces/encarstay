@@ -1,6 +1,6 @@
 <% content_for :title, @booking.code %>
 
-<nav class="text-sm text-sand-500 mb-4"><%= link_to "← Reservas", admin_bookings_path, class: "hover:text-brand-700" %></nav>
+<nav class="text-sm text-sand-500 mb-4"><%= link_to "← Historial", admin_bookings_path, class: "hover:text-brand-700" %></nav>
 
 <div class="flex items-start justify-between flex-wrap gap-3">
   <div>
@@ -28,7 +28,7 @@
         <p><span class="text-sand-500">Email:</span> <%= mail_to @booking.guest_email, class: "text-brand-700" %></p>
         <% if @booking.guest_phone.present? %>
           <p><span class="text-sand-500">Teléfono:</span>
-            <%= link_to @booking.guest_phone, "https://wa.me/#{@booking.guest_phone.gsub(/\D/, '')}", class: "text-brand-700", target: "_blank", rel: "noopener" %>
+            <%= @booking.guest_phone %>
           </p>
         <% end %>
         <% if @booking.notes.present? %><p class="text-sand-600 italic mt-2">"<%= @booking.notes %>"</p><% end %>
@@ -50,24 +50,6 @@
       </div>
     </section>
 
-    <% unless @booking.cancelled? || @booking.completed? %>
-      <section class="rounded-xl bg-white border border-sand-200 p-5 space-y-3">
-        <h2 class="font-semibold text-sand-900">Acciones</h2>
-
-        <% if @booking.property.airbnb_listing_url.present? && @booking.pending? %>
-          <%= link_to "Bloquear fechas en Airbnb ↗", @booking.property.airbnb_listing_url, target: "_blank", rel: "noopener",
-                class: "block text-center rounded-lg bg-amber-100 text-amber-800 font-medium px-4 py-2.5 hover:bg-amber-200" %>
-        <% end %>
-
-        <% if @booking.pending? %>
-          <%= button_to "Confirmar reserva", admin_booking_confirmation_path(@booking), method: :post,
-                class: "w-full rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-medium px-4 py-2.5 cursor-pointer" %>
-        <% end %>
-
-        <%= button_to "Cancelar reserva", admin_booking_cancellation_path(@booking), method: :post,
-              data: { turbo_confirm: "¿Cancelar esta reserva? Las fechas quedarán libres." },
-              class: "w-full rounded-lg border border-rose-300 text-rose-700 font-medium px-4 py-2.5 hover:bg-rose-50 cursor-pointer" %>
-      </section>
-    <% end %>
+    <p class="text-sm text-sand-500">Registro histórico de Encar Stays. Solo lectura.</p>
   </div>
 </div>

@@ -76,6 +76,8 @@ export default class extends Controller {
 
   clear(event) {
     event.preventDefault()
+    event.stopPropagation()
+    this.close()
     this.checkIn = null
     this.checkOut = null
     this.hoverDate = null
@@ -106,6 +108,7 @@ export default class extends Controller {
   writeInputs() {
     this.checkInTarget.value = this.checkIn || ""
     this.checkOutTarget.value = this.checkOut || ""
+    this.dispatch("change")
     if (this.hasClearTarget) this.clearTarget.hidden = !this.checkIn
   }
 

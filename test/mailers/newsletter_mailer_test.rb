@@ -11,10 +11,15 @@ class NewsletterMailerTest < ActionMailer::TestCase
     assert_match "Contenido especial", mail.html_part.body.decoded
   end
 
-  test "welcome email carries the discount code and unsubscribe link" do
+  test "welcome email points to the catalog and preserves opt-out without offering a local discount" do
     subscriber = subscribers(:confirmed)
     mail = NewsletterMailer.with(subscriber: subscriber).welcome
-    assert_match subscriber.discount_code, mail.html_part.body.decoded
+    [ mail.html_part, mail.text_part ].each do |part|
+      refute_includes part.body.decoded, subscriber.discount_code
+      assert_includes part.body.decoded, "/properties"
+      assert_includes part.body.decoded, "Airbnb"
+    end
+    refute_match(/5%/, mail.subject)
     assert_includes mail.html_part.body.decoded, "/newsletter/unsubscribe/"
   end
 end

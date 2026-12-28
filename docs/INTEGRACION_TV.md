@@ -1,6 +1,25 @@
-# Activar Airbnb, Gmail y las pantallas en Encar Stays
+# Encar Stays con reservas en Airbnb
 
 La integración usa la aplicación Rails, la base SQLite y los trabajos de Solid Queue del sitio. El sitio sirve la pantalla, el panel y la guía. El APK opcional abre la misma pantalla. No se necesita D1 ni un servicio de cartelería.
+
+## Publicar un alojamiento
+
+1. Abrí **Propiedades** y elegí **Vincular anuncio** o **Editar enlace del anuncio**. En **Enlace público para reservar**, pegá la dirección que contiene `/rooms/` y el número de la propiedad. Guardá la ficha activa.
+2. Comprobá **Abrir anuncio en Airbnb** desde una ventana sin sesión de anfitrión. Revisá la foto, el nombre y la ubicación. Los enlaces antiguos al editor se convierten en enlaces para huéspedes. Los parámetros privados se descartan.
+3. En **Ver sitio web**, buscá el alojamiento. Elegí fechas y adultos. El botón **Reservar en Airbnb** abre ese anuncio en una pestaña nueva. El precio final, el pago, la confirmación y los cambios de estadía se hacen en Airbnb.
+4. Si falta el enlace o hay distintos números de anuncio para la misma propiedad, la ficha queda fuera del catálogo. Revisá el anuncio y sus calendarios. Un calendario numérico o la dirección individual del anfitrión pueden identificar la unidad. Un iCal con clave opaca necesita también el número del anuncio.
+
+El enlace público permite reservar aunque Gmail y el calendario sigan desconectados. Para sacar un alojamiento de la web, desmarcá **Activa** y guardá. Esto también suspende la bienvenida personalizada de esa propiedad.
+
+## Leer el panel
+
+- **Resumen** muestra las llegadas, salidas y alojamientos ocupados esta noche en los calendarios actualizados. El guion indica que faltan datos. La agenda incluye hoy y los seis días siguientes. Si hay una salida y una entrada el mismo día en una propiedad, **Tiempo para limpieza** muestra el intervalo o avisa si se superponen.
+- **Calendario** separa noches de estadía, bloqueos de Airbnb y uso propio. El día de salida queda libre de la estadía anterior. Las fechas sin eventos registrados no garantizan disponibilidad en Airbnb. Un bloqueo de uso propio se refleja allí solo si Airbnb importa el calendario de salida de esta web.
+- **Mis alojamientos** da acceso al anuncio público, la vista previa de TV y el manual de la casa. **Guía de la ciudad** permite editar los lugares y eventos recomendados.
+- **Integraciones** permite revisar los calendarios privados, el estado de Gmail y las confirmaciones importadas. **Pantallas** permite vincular una TV o retirar su acceso.
+- En **Más opciones → Historial local** se pueden consultar las reservas anteriores. No se crean ni se modifican reservas desde el sitio. Si había compromisos pendientes, revisalos antes de publicar el cambio. El historial no se transfiere automáticamente a Airbnb.
+
+Los formularios anteriores descartan nombre, teléfono, correo y notas. Los enlaces de una reserva nueva envían al anuncio o, si falta uno válido, al catálogo. Los enlaces antiguos de consulta abren [Mis viajes de Airbnb](https://www.airbnb.com/trips). Ahí solo figuran las reservas hechas en Airbnb.
 
 ## Probar en una copia local
 
@@ -17,11 +36,11 @@ bin/rails server -b 127.0.0.1 -p 4389
 
 1. Abrí [la TV local](http://127.0.0.1:4389/tv) en una ventana de la Mac. Dejala abierta.
 2. En otra ventana, abrí [el panel local](http://127.0.0.1:4389/admin/screens). En desarrollo, los datos de ejemplo usan `admin@reservas.test` y `password`. Nunca uses esas credenciales en producción.
-3. Ingresá el código y elegí **Depto. con Balcón y Vista al Río**. La TV mostrará **¡Hola, Sofía!** mientras esté vigente la reserva de prueba.
+3. Ingresá el código y elegí la propiedad. Sin una coincidencia de Airbnb se muestra el saludo sin nombre. Para revisar una bienvenida personalizada, abrí **Resumen → Mis alojamientos → Ver TV**. Ahí se usa el nombre ficticio Valentina.
 4. En la Mac, hacé clic en el QR. Para abrir la guía desde un teléfono necesitás una dirección accesible para ese teléfono. No expongas el servidor de desarrollo a internet.
 5. Para retirar el acceso, elegí **Administrar pantalla → Desvincular**.
 
-El script de ejemplo crea cinco estadías ficticias en desarrollo sobre las cuatro propiedades de prueba del proyecto y un estudio adicional. No lo ejecutes sobre reservas operativas. Para volver a comprobar el flujo, usá una copia de desarrollo vacía.
+El script prepara cinco alojamientos y sus manuales en desarrollo. No crea reservas locales. En una instalación nueva, el catálogo queda vacío hasta identificar cada anuncio de Airbnb. Los datos privados y las asociaciones de la Mac no se distribuyen con el código.
 
 ## Probar una confirmación real en la Mac
 
@@ -46,7 +65,7 @@ El archivo local se usa únicamente para probar el formato. Los encabezados de u
 1. Revisá el cambio en una rama. Este repositorio despliega automáticamente cuando un cambio en `main` pasa el flujo de CI. La publicación debe coordinarse con la persona responsable del sitio.
 2. Respaldá el volumen persistente de SQLite y los archivos de la aplicación. Comprobá la recuperación en una copia. Conservá la clave de Rails que cifra las credenciales. Revisá que no existan cuentas de ejemplo habilitadas en producción.
 3. Confirmá `APP_HOST=encarstays.com` y HTTPS. El QR usa el dominio de la solicitud de la TV. Todos los equipos deben usar la misma dirección. Evitá caché compartida en `/tv`, `/tv/status`, `/stay/*`, `/pt/stay/*`, `/en/stay/*` y `/admin/*`.
-4. Prepará las credenciales de Google antes de activar la conexión. La integración puede permanecer desconectada mientras se prueba la TV con reservas directas.
+4. Prepará las credenciales de Google antes de activar la conexión. Podés comprobar el catálogo y la vista previa de la TV antes de conectar Gmail.
 5. En el despliegue autorizado, ejecutá las migraciones y compilá los recursos por el flujo habitual del repositorio. El contenedor del proyecto ya incluye la preparación de la base y compilación de recursos. No cargues las semillas de desarrollo en producción.
 6. Revisá que esté funcionando Solid Queue con el proceso recurrente en producción. El proyecto usa `SOLID_QUEUE_IN_PUMA=true` y `config/recurring.yml`.
 7. Antes de conectar el resto de las pantallas, verificá la ruta `/tv`, el panel y la lectura del QR en un teléfono con datos móviles.
@@ -67,8 +86,8 @@ La aplicación comprueba el remitente y el dictamen DKIM de Gmail para Airbnb. G
 
 1. En Airbnb, elegí un anuncio y obtené su URL privada de exportación según la [guía de sincronización de Airbnb](https://www.airbnb.com/help/article/99).
 2. En **Propiedades → Editar**, registrá la URL del calendario individual del anfitrión, con ruta `/multicalendar/123456`, o la del anuncio público, con ruta `/rooms/123456`. Sustituí el ejemplo por el número de tu anuncio. Si completás ambas, deben corresponder a la misma unidad. El enlace público se muestra a los huéspedes. Nunca pegues allí el enlace iCal privado.
-3. En la ficha de esa misma unidad, en **Calendarios que importamos**, pegá la URL privada de exportación de Airbnb. Usá una sola fuente activa por anuncio. El calendario de salida de Encar Stays sirve para el sentido inverso.
-4. Pulsá **Sincronizar ahora** en esa fuente. En **Integraciones**, comprobá que el número de anuncio y la propiedad correspondan. Repetí el proceso con las demás unidades. Evitá enviar URLs iCal privadas por chat.
+3. En la ficha de esa misma unidad, en **Calendario de Airbnb**, pegá la URL privada de exportación de Airbnb. Usá una sola fuente activa por anuncio. El calendario de salida de Encar Stays sirve para el sentido inverso.
+4. Al guardar, se inicia la primera lectura. Podés repetirla con **Sincronizar ahora**. En **Integraciones**, comprobá que el número de anuncio y la propiedad correspondan. Repetí el proceso con las demás unidades. Evitá enviar URLs iCal privadas por chat.
 5. Confirmá que aparezcan las próximas reservas. Se aceptan enlaces de Airbnb en los dominios `.com` y `.com.py`. Algunos usan la ruta `/calendar/ical/123456.ics` y otros `/calendar/ical/t/CLAVE_PRIVADA.ics`. En el segundo caso, la aplicación necesita el número del anuncio del paso 2 y exige el código de confirmación en el evento antes de mostrar un nombre.
 
 ## Traer la portada de Airbnb a la TV
@@ -85,7 +104,7 @@ La importación depende de que Airbnb siga ofreciendo los metadatos públicos de
 
 | Condición | Comportamiento |
 |---|---|
-| Reserva directa confirmada | Usa el primer nombre y el idioma de la reserva. |
+| Registro local anterior | Se conserva en el historial y no activa la TV. |
 | Airbnb | El calendario aporta la ocupación. El correo aporta el primer nombre y los horarios. Se usa el idioma base del alojamiento. |
 | Coincidencia sin código | Solo se admite en enlaces iCal que incluyen el número del anuncio. Se exige un evento **Reserved** sin enlace de reserva, con anuncio y fechas exactos, una única confirmación y un calendario leído después de esa confirmación. |
 | Cambio comunicado por Airbnb | Se requiere el código exacto en un calendario actualizado después del cambio. Si la fecha se modifica, la salida sigue la nueva fecha del calendario. |

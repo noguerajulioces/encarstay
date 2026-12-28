@@ -8,3 +8,29 @@
  *
  * Consider organizing styles into separate files for maintainability.
  */
+
+/* The only reservation action, shared by the catalog and listing pages. */
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 2.4rem 1.6rem;
+}
+.airbnb-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: .8rem 1rem;
+  border-radius: .85rem;
+  background: #c72b4b;
+  color: #fff;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  transition: background-color .18s;
+}
+.airbnb-button[hidden] { display: none; }
+.airbnb-button:hover { background: #a91f3c; }
+.airbnb-button:focus-visible { outline: 3px solid #173528; outline-offset: 3px; }

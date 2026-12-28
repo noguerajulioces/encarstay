@@ -12,7 +12,7 @@ class EventsController < ApplicationController
 
   def show
     @event = GuideEntry.events.published.find_by!(slug: params[:slug])
-    @properties = @event.properties_to_promote.limit(3)
+    @properties = @event.properties_to_promote.first(3)
     @related = GuideEntry.events.published.upcoming.where.not(id: @event.id).limit(3)
   end
 

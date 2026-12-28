@@ -10,6 +10,5 @@ class StaysController < ApplicationController
     places = @property.guide_entries.published
     @recommendations = places.attractions.or(places.events.upcoming.unscope(:order))
       .order("property_recommendations.position", :title_es).with_attached_cover_image
-    @contact = Setting.current.whatsapp_number.presence || ENV["WHATSAPP_NUMBER"]
   end
 end

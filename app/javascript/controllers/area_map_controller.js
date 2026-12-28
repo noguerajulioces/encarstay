@@ -52,6 +52,7 @@ export default class extends Controller {
         })
         const link = document.createElement("a")
         link.href = stay.url
+        link.dataset.tripLinksTarget = "detail"
         link.textContent = stay.name
         L.marker([stay.latitude, stay.longitude], { icon }).addTo(this.map).bindPopup(link)
         bounds.push([stay.latitude, stay.longitude])

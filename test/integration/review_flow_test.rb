@@ -5,6 +5,7 @@ class ReviewFlowTest < ActionDispatch::IntegrationTest
 
   setup do
     @property = properties(:lago)
+    @property.update!(airbnb_public_url: "https://www.airbnb.com.py/rooms/4101")
     @booking = past_stay
   end
 

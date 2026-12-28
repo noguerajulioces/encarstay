@@ -1,0 +1,18 @@
+<%# locals: (movements:) %>
+<div class="host-movements">
+  <% movements.group_by(&:day).each do |day, entries| %>
+    <h3><%= agenda_day(day) %></h3>
+    <ul>
+      <% entries.each do |item| %>
+        <li data-movement="<%= item.direction %>">
+          <time datetime="<%= day.iso8601 %>T<%= item.time %>"><%= item.time %></time>
+          <span><%= item.direction == :arrival ? "Llegada" : "Salida" %></span>
+          <div>
+            <%= link_to item.property.name, admin_property_path(item.property) %>
+            <small><%= item.first_name.presence || "Huésped de Airbnb" %><%= " · Revisar sincronización" if item.stale %></small>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

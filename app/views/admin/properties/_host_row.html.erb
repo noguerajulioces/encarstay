@@ -1,0 +1,24 @@
+<article class="host-property">
+  <%= link_to admin_property_path(home), class: "host-property-main" do %>
+    <%= image_tag home.catalog_image(:card_small) || "parana.svg", alt: "", loading: "lazy" %>
+    <span><strong><%= home.name %></strong>
+      <small>
+        <%= home.address_area.presence || "Encarnación" %> · <%= guests_label(home.capacity) %>
+        <%= " · Inactivo" unless home.active? %>
+      </small>
+    </span>
+  <% end %>
+  <div class="host-tools">
+    <% if home.airbnb_url %>
+      <%= admin_airbnb_link(home) %>
+    <% else %>
+      <%= link_to "Vincular anuncio", edit_admin_property_path(home, anchor: "airbnb"), class: "missing" %>
+    <% end %>
+    <%= link_to admin_property_airbnb_cover_path(home), target: "_blank", rel: "noopener" do %>
+      <%= icon :tv, klass: "size-4" %> Ver TV
+    <% end %>
+    <%= link_to admin_property_stay_sections_path(home) do %>
+      <%= icon :compass, klass: "size-4" %> Guía
+    <% end %>
+  </div>
+</article>

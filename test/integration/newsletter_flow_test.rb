@@ -39,7 +39,7 @@ class NewsletterFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "confirming an opt-in marks it confirmed, mints a code and sends the welcome email" do
+  test "confirming an opt-in marks it confirmed and sends the welcome email" do
     subscriber = subscribers(:pending)
 
     assert_enqueued_emails 1 do
@@ -49,8 +49,9 @@ class NewsletterFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     subscriber.reload
     assert subscriber.confirmed?
-    assert subscriber.discount_code.present?
-    assert_match subscriber.discount_code, response.body
+    assert_nil subscriber.discount_code
+    refute_match(/5%|código de bienvenida/i, response.body)
+    assert_select "a[href=?]", properties_path
   end
 
   test "confirming twice does not re-send the welcome email" do
@@ -93,7 +94,7 @@ class NewsletterFlowTest < ActionDispatch::IntegrationTest
     assert subscriber.reload.pending?
   end
 
-  test "an invitation join link subscribes and confirms the guest with a code" do
+  test "an invitation join link subscribes and confirms the guest without a local discount" do
     token = Rails.application.message_verifier(:newsletter_invite).generate("newguest@example.com")
 
     assert_difference "Subscriber.count", 1 do
@@ -104,8 +105,9 @@ class NewsletterFlowTest < ActionDispatch::IntegrationTest
     subscriber = Subscriber.find_by(email: "newguest@example.com")
     assert subscriber.confirmed?
     assert_equal "invitation", subscriber.source
-    assert subscriber.discount_code.present?
-    assert_match subscriber.discount_code, response.body
+    assert_nil subscriber.discount_code
+    refute_match(/5%|código de bienvenida/i, response.body)
+    assert_select "a[href=?]", properties_path
   end
 
   test "a tampered invitation token is rejected" do

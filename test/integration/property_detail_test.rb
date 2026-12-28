@@ -1,15 +1,19 @@
 require "test_helper"
 
 class PropertyDetailTest < ActionDispatch::IntegrationTest
-  setup { @property = properties(:lago) }
+  setup do
+    @property = properties(:lago)
+    @property.update!(airbnb_public_url: "https://www.airbnb.com.py/rooms/4101")
+    properties(:bosque).update!(airbnb_public_url: "https://www.airbnb.com.py/rooms/4102")
+  end
 
   test "detail page renders amenities and reviews sections" do
     get property_path(@property)
     assert_response :success
 
-    # Title untouched, booking hook intact.
+    # Local information and the outbound booking action coexist.
     assert_select "h1", @property.name
-    assert_select "turbo-frame#quote", 1
+    assert_select "a[href='https://www.airbnb.com.py/rooms/4101']"
 
     # New sections.
     assert_match I18n.t("property.amenities_title"), response.body

@@ -20,13 +20,13 @@ Rails.application.routes.draw do
     resources :attractions, only: %i[ index show ], param: :slug, path: "things-to-do"
     resources :posts,       only: %i[ index show ], param: :slug, path: "blog"
     resources :bookings, only: %i[ new create show ], param: :code
-    get "my-booking", to: "bookings#lookup", as: :booking_lookup
+    get "my-booking", to: "bookings#show", as: :booking_lookup
 
     # Post-stay rating. The token is the signed per-booking link mailed to the guest.
     get  "review/:token", to: "reviews#new",    as: :new_review
     post "review/:token", to: "reviews#create", as: :review
 
-    # Newsletter / email capture (footer form + popup). Double opt-in: the token
+    # Newsletter. Double opt-in: the token
     # links land back here in the subscriber's language.
     resource :subscription, only: :create
     get "newsletter/confirm/:token",     to: "subscriptions#confirm",     as: :newsletter_confirm
@@ -60,16 +60,12 @@ Rails.application.routes.draw do
     resource :gmail_sync, only: :create
     resource :session, only: %i[ new create destroy ]
 
-    resources :bookings, only: %i[ index show new create ] do
-      resource :confirmation, only: :create
-      resource :cancellation, only: :create
-    end
+    resources :bookings, only: %i[ index show ], constraints: { id: /\d+/ }
 
     resources :properties do
       resource :airbnb_cover, only: %i[ show create ]
       resources :stay_sections, except: :show
       resource :guide_link, only: :create
-      resources :seasonal_rates, only: %i[ create destroy ]
       resources :photos, only: :destroy
       resources :reviews, except: :show do
         resource :approval, only: :create, module: :reviews
@@ -88,15 +84,13 @@ Rails.application.routes.draw do
     resources :blocks, only: %i[ create destroy ]
     resource :calendar, only: :show, controller: "calendar"
 
-    resources :subscribers, only: %i[ index destroy ] do
-      patch :redeem, on: :member
-    end
+    resources :subscribers, only: %i[ index destroy ]
     resource :guest_invitations, only: :create
     resources :campaigns do
       post :deliver, on: :member
     end
     resources :users, except: :show
-    resource :settings, only: %i[ edit update ]
+    get "settings/edit", to: redirect("/admin/integrations")
   end
 
   # Preview emails sent in development at /letter_opener (gem is development-only).

@@ -1,6 +1,6 @@
 <% content_for :title, "Integraciones" %>
 <h1 class="text-2xl font-bold">Airbnb y Gmail</h1>
-<p class="mt-1 text-sm text-sand-600">El calendario controla la disponibilidad. El correo aporta el primer nombre y los horarios.</p>
+<p class="mt-1 text-sm text-sand-600">El calendario de Airbnb trae las fechas. Los correos que coinciden con una estadía aportan el primer nombre y los horarios.</p>
 <% if Rails.env.development? && request.local? && AirbnbPreview.current %>
   <%= link_to "Ver prueba privada de Airbnb →", admin_airbnb_preview_path, class: "inline-block mt-4 font-medium text-brand-600 underline", data: { turbo: false } %>
 <% end %>
@@ -37,17 +37,13 @@
 <div class="divide-y divide-sand-200 rounded-2xl bg-white border border-sand-200 mb-6">
   <% @properties.each do |property| %>
     <div class="flex flex-wrap justify-between items-center gap-2 p-4 text-sm">
-      <%= link_to property.name, admin_property_path(property), class: "font-semibold underline" %>
-      <% sources = property.calendar_sources.select { |source| source.active? && source.airbnb_id } %>
-      <% if sources.empty? %>
-        <% if property.calendar_sources.any? { |source| source.active? && source.tokenized_airbnb? } %>
-          <%= link_to "Revisá la URL pública o la del calendario del anuncio en Airbnb", edit_admin_property_path(property), class: "text-brand-600 underline" %>
-        <% else %>
-          <span>Revisá el enlace iCal y el anuncio de Airbnb</span>
-        <% end %>
-      <% end %>
-      <% sources.each do |source| %>
+      <%= link_to property.name, admin_property_path(property, anchor: "calendarios"), class: "font-semibold underline" %>
+      <% if (source = property.airbnb_source) %>
         <span>Anuncio <%= source.airbnb_id %> · <%= source.current_for_display? ? "Actualizado" : "Sin sincronización reciente" %></span>
+      <% elsif !property.airbnb_url %>
+        <%= link_to "Revisar URL pública del anuncio", edit_admin_property_path(property, anchor: "airbnb"), class: "host-link underline" %>
+      <% else %>
+        <%= link_to "Configurar calendario iCal", admin_property_path(property, anchor: "calendarios"), class: "host-link underline" %>
       <% end %>
     </div>
   <% end %>

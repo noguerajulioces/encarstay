@@ -1,10 +1,9 @@
-# Documentation — Encar Stays (Bookings)
+# Original booking system reference
 
-A **direct-booking** system for short-term rentals. A multilingual public catalogue
-where guests search by date — as a list or on an interactive map — request a quote,
-and book without intermediaries, plus an admin panel to manage properties, pricing,
-calendars, bookings, the local guide, and a blog. It syncs availability with Airbnb
-over iCal in both directions.
+This document describes the earlier implementation and its stored records.
+Local checkout, direct booking management and local pricing have been retired.
+Use [the current guide](INTEGRACION_TV.md) for the public Airbnb links, host
+dashboard, calendar, Gmail, TV and guest guide flows.
 
 - **Stack:** Ruby 4.0.3 · Rails 8.1 · SQLite · Hotwire (Turbo + Stimulus) · Tailwind · Propshaft · Solid Queue/Cache/Cable
 - **Languages:** Spanish (default, no prefix), English (`/en`), Portuguese (`/pt`)

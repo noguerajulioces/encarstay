@@ -1,21 +1,16 @@
 <% content_for :title, @property.name %>
 <% content_for :description, @property.description.to_s.truncate(150) %>
-<% content_for :og_type, "product" %>
-<% content_for(:og_image, rails_blob_url(@property.cover_photo.image)) if @property.cover_photo %>
+<% cover = @property.cover_photo&.image || @property.current_airbnb_cover %>
+<% content_for(:og_image, rails_blob_url(cover)) if cover %>
 <% content_for :seo do %>
   <%= json_ld({
     "@context" => "https://schema.org",
-    "@type" => "Product",
+    "@type" => "Accommodation",
     "name" => @property.name,
     "description" => strip_tags(@property.description.to_s).squish.presence,
-    "image" => (@property.cover_photo ? rails_blob_url(@property.cover_photo.image) : nil),
-    "offers" => {
-      "@type" => "Offer",
-      "price" => (@property.base_price_cents / 100).to_s,
-      "priceCurrency" => @property.currency,
-      "availability" => "https://schema.org/InStock",
-      "url" => property_url(@property)
-    }
+    "image" => (rails_blob_url(cover) if cover),
+    "url" => property_url(@property),
+    "sameAs" => @property.airbnb_url
   }.compact) %>
   <%= json_ld({
     "@context" => "https://schema.org",
@@ -29,7 +24,7 @@
 
 <div class="mx-auto max-w-6xl px-5 pt-6">
   <nav class="mb-4 flex items-center gap-1.5 text-base text-sand-500">
-    <%= link_to t("layout.nav_properties"), properties_path, class: "hover:text-brand-700" %>
+    <%= link_to t("layout.nav_properties"), properties_path(search: @search.trip_params.presence), class: "hover:text-brand-700" %>
     <span class="text-sand-300">/</span>
     <span class="text-sand-700"><%= @property.name %></span>
   </nav>
@@ -105,26 +100,11 @@
       </div>
     </div>
   <% else %>
-    <div class="flex h-64 items-center justify-center rounded-3xl bg-gradient-to-br from-sand-100 to-sand-200 font-display text-6xl font-semibold text-sand-400 sm:h-80">
-      <%= @property.name.first %>
-    </div>
+    <%= image_tag cover || "parana.svg", alt: @property.name, class: "w-full rounded-3xl object-cover aspect-[4/3] md:aspect-[5/2]" %>
   <% end %>
 </div>
 
-<div class="mx-auto mt-10 grid max-w-6xl grid-cols-1 gap-10 px-5 pb-6 lg:grid-cols-3"
-     data-controller="date-range"
-     data-date-range-occupied-value="<%= @occupied_dates.map(&:iso8601).to_json %>"
-     data-date-range-min-nights-value="<%= @property.min_nights %>"
-     data-date-range-min-nights-overrides-value="<%= @min_nights_overrides.to_json %>"
-     data-date-range-locale-value="<%= I18n.locale %>"
-     data-date-range-labels-value="<%= {
-       nightWord: t('calendar.night_word'),
-       nightsWord: t('calendar.nights_word'),
-       chooseExit: t('calendar.choose_exit'),
-       chooseExitMin: t('calendar.choose_exit_min', count: '%{count}'),
-       noFreeNights: t('calendar.no_free_nights', count: '%{count}')
-     }.to_json %>">
-  <%# --- Details --- %>
+<div class="mx-auto mt-7 grid max-w-6xl grid-cols-1 gap-8 px-5 pb-6 lg:mt-10 lg:grid-cols-3 lg:gap-10">
   <div class="lg:col-span-2">
     <% if @property.property_type.present? %>
       <p class="kicker text-brand-700"><%= t("property_types.#{@property.property_type}") %></p>
@@ -152,7 +132,6 @@
       <span class="<%= chip %>"><span class="text-sand-700"><%= icon :home, klass: "h-4 w-4" %></span><strong class="font-semibold text-sand-900"><%= @property.bedrooms %></strong> <%= t("property.bedrooms") %></span>
       <span class="<%= chip %>"><span class="text-sand-700"><%= icon :bed, klass: "h-4 w-4" %></span><strong class="font-semibold text-sand-900"><%= @property.beds %></strong> <%= t("property.beds") %></span>
       <span class="<%= chip %>"><span class="text-sand-700"><%= icon :bath, klass: "h-4 w-4" %></span><strong class="font-semibold text-sand-900"><%= bathrooms_display(@property.bathrooms) %></strong> <%= t("property.bathrooms") %></span>
-      <span class="<%= chip %>"><span class="text-sand-700"><%= icon :calendar, klass: "h-4 w-4" %></span><%= t("property.min_stay") %> <strong class="font-semibold text-sand-900"><%= @property.min_nights %></strong> <%= t("property.min_stay_nights") %></span>
     </div>
 
     <% if @property.description.present? %>
@@ -192,18 +171,6 @@
         <% end %>
       </div>
     <% end %>
-
-    <div class="mt-10">
-      <h2 class="font-display text-xl font-semibold text-sand-900"><%= t("property.availability") %></h2>
-      <p class="mt-1 mb-4 text-base text-sand-500"><%= t("property.calendar_help") %></p>
-      <div class="rounded-2xl border border-sand-200 bg-white p-5">
-        <%= render "shared/calendar", property: @property, occupied: @occupied_dates, months: 2, selectable: true %>
-        <div class="mt-3 flex items-center gap-3 text-base" data-date-range-target="controls" hidden>
-          <span class="font-medium text-sand-700" data-date-range-target="summary"></span>
-          <button type="button" data-action="date-range#clear" class="cursor-pointer text-sand-500 underline underline-offset-2 hover:text-sand-700"><%= t("property.clear") %></button>
-        </div>
-      </div>
-    </div>
 
     <%# --- Evaluaciones / reviews --- %>
     <% if @property.rated? %>
@@ -301,67 +268,25 @@
     <% end %>
   </div>
 
-  <%# --- Booking box (sticky) --- %>
-  <div class="lg:col-span-1">
-    <div class="rounded-2xl border border-sand-200 bg-white p-6 shadow-[0_18px_44px_-28px_rgba(0,0,0,0.55)] lg:sticky lg:top-24">
-      <p class="flex items-baseline gap-1.5 text-sand-900">
-        <span class="font-display text-3xl font-semibold"><%= money(@property.base_price_cents, @property.currency) %></span>
-        <span class="text-base text-sand-500"><%= t("units.per_night") %></span>
-      </p>
-      <% if @property.rated? %>
-        <p class="mt-1 flex items-center gap-1 text-base text-sand-900">
-          <%= icon :star, klass: "h-4 w-4", filled: true %><%= rating_display(@property) %>
-          <span class="text-sand-300">·</span>
-          <span class="text-sand-500"><%= t("property.reviews_count", count: @property.reviews_count) %></span>
+  <aside class="order-first self-start lg:sticky lg:top-28 lg:order-last">
+    <div class="rounded-2xl border border-sand-200 bg-white p-5 sm:p-6">
+      <h2 class="font-display text-xl font-semibold text-sand-900"><%= t("property.booking_title") %></h2>
+      <p class="mt-2 text-base leading-relaxed text-sand-600"><%= t("property.reserve_note") %></p>
+      <% if @search.valid_range? && @search.check_in >= Date.current %>
+        <p class="mt-4 flex items-center gap-2 text-sm font-medium">
+          <%= icon :calendar, klass: "h-4 w-4" %>
+          <%= l(@search.check_in, format: :short) %> – <%= l(@search.check_out, format: :short) %>
+          <% if @search.guests.to_i.positive? %> · <%= guests_label(@search.guests) %><% end %>
         </p>
       <% end %>
-
-      <%= form_with url: property_path(@property), method: :get, data: { turbo_frame: "quote", turbo_action: "advance", date_range_target: "form" }, class: "mt-5 space-y-3" do |form| %>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <%= form.label :check_in, t("property.arrival"), class: "kicker mb-1 block text-sand-500" %>
-            <%= form.date_field :check_in, value: @check_in, min: Date.current, data: { date_range_target: "checkIn", action: "change->date-range#syncFromInputs" }, class: "w-full rounded-xl border border-sand-200 px-3 py-2 text-base focus:border-brand-500 focus:ring-1 focus:ring-brand-500" %>
-          </div>
-          <div>
-            <%= form.label :check_out, t("property.departure"), class: "kicker mb-1 block text-sand-500" %>
-            <%= form.date_field :check_out, value: @check_out, min: Date.current + 1, data: { date_range_target: "checkOut", action: "change->date-range#syncFromInputs" }, class: "w-full rounded-xl border border-sand-200 px-3 py-2 text-base focus:border-brand-500 focus:ring-1 focus:ring-brand-500" %>
-          </div>
-        </div>
-        <div>
-          <%= form.label :guests, t("property.guests_label"), class: "kicker mb-1 block text-sand-500" %>
-          <%= form.number_field :guests, value: @guests, min: 1, max: @property.capacity, data: { action: "change->date-range#refresh" }, class: "w-full rounded-xl border border-sand-200 px-3 py-2 text-base focus:border-brand-500 focus:ring-1 focus:ring-brand-500" %>
-        </div>
-      <% end %>
-
-      <%= turbo_frame_tag "quote" do %>
-        <% if @quote.valid? %>
-          <div class="mt-5 border-t border-sand-200 pt-5">
-            <%= render "shared/price_breakdown", quote: @quote %>
-            <% if @available %>
-              <%= link_to new_booking_path(property_slug: @property.slug, check_in: @check_in, check_out: @check_out, guests: @guests),
-                    data: { turbo_frame: "_top" },
-                    class: btn_classes(:primary, "mt-4 w-full") do %>
-                <%= t("property.book") %> <%= icon :arrow, klass: "h-4 w-4" %>
-              <% end %>
-            <% else %>
-              <p class="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-center text-base text-rose-700">
-                <%= t("property.not_available") %>
-              </p>
-            <% end %>
-          </div>
+      <div class="mt-5">
+        <% if @search.fits?(@property) %>
+          <%= render "shared/airbnb_cta", property: @property, trip: @search %>
         <% else %>
-          <p class="mt-5 border-t border-sand-200 pt-5 text-base text-sand-500">
-            <%= t("property.pick_dates") %>
-          </p>
+          <p class="rounded-lg bg-sand-100 p-3 text-center text-sm font-medium"><%= t("compare.fits_up_to", count: @property.capacity) %></p>
+          <%= link_to t("home.choose_cta"), properties_path(search: @search.trip_params), class: "mt-3 block text-center text-brand-700 underline" %>
         <% end %>
-      <% end %>
-
-      <p class="mt-4 flex items-start gap-2 text-base leading-relaxed text-sand-500">
-        <span class="mt-0.5 text-sand-700"><%= icon :check, klass: "h-4 w-4" %></span>
-        <%= t("property.reserve_note") %>
-      </p>
-
-      <%= render "shared/airbnb_cta", property: @property %>
+      </div>
     </div>
-  </div>
+  </aside>
 </div>

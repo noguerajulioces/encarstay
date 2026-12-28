@@ -11,6 +11,10 @@ class ExternalEvent < ApplicationRecord
     AirbnbReservation.for_event(self) if confirmable?
   end
 
+  def airbnb_stay?
+    confirmable? && (airbnb_code.present? || summary.to_s.strip.match?(/\A(?:Reserved|Reservad[oa]|Réservé)\z/i))
+  end
+
   def confirmable?
     !blocked? && !raw_payload.to_s.match?(/^STATUS(?:;[^:\r\n]*)?:(?!CONFIRMED\r?$)/i)
   end

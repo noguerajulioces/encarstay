@@ -1,46 +1,31 @@
 class BookingsController < ApplicationController
+  before_action :protect_redirect
+
   def new
-    @property = Property.active.find_by!(slug: params[:property_slug])
-    @booking = @property.bookings.build(
-      check_in: parse_date(params[:check_in]),
-      check_out: parse_date(params[:check_out]),
-      guests_count: params[:guests].presence || 2
-    )
-    @quote = @property.quote(@booking.check_in, @booking.check_out)
+    property = Property.active.find_by(slug: params[:property_slug].to_s)
+    continue_to_airbnb(property, params.permit(:check_in, :check_out, :guests))
   end
 
+  # A cached form may still submit. Use a GET on the destination and discard
+  # all personal data. There is no local booking or notification.
   def create
-    @property = Property.active.find(booking_params[:property_id])
-    return redirect_to(root_path) if spam?
-
-    # Remember the language the guest booked in so their emails match it later.
-    @booking = @property.book!(booking_params.except(:property_id).merge(locale: I18n.locale))
-    BookingMailer.with(booking: @booking).guest_requested.deliver_later
-    BookingMailer.with(booking: @booking).admin_requested.deliver_later
-    redirect_to booking_path(@booking.code), notice: t("booking.flash_received")
-  rescue ActiveRecord::RecordInvalid => error
-    @booking = error.record
-    @quote = @property.quote(@booking.check_in, @booking.check_out)
-    render :new, status: :unprocessable_entity
+    details = params.expect(booking: [ :property_id, :check_in, :check_out, :guests_count ])
+    property = Property.active.find_by(id: details[:property_id])
+    continue_to_airbnb(property, details.slice(:check_in, :check_out).merge(guests: details[:guests_count]))
   end
 
   def show
-    @booking = Booking.find_by(code: params[:code].to_s.strip.upcase)
-    redirect_to booking_lookup_path, alert: t("booking.not_found") unless @booking
-  end
-
-  # Dedicated "look up my reservation" page.
-  def lookup
+    redirect_to "https://www.airbnb.com/trips", allow_other_host: true, status: :see_other
   end
 
   private
-    def booking_params
-      params.require(:booking).permit(:property_id, :check_in, :check_out, :guests_count,
-        :guest_name, :guest_email, :guest_phone, :notes, :applied_discount_code)
+    def protect_redirect
+      no_store
+      response.headers["Referrer-Policy"] = "no-referrer"
     end
 
-    # Honeypot: a hidden field real guests never fill. Bots do.
-    def spam?
-      params[:company].present?
+    def continue_to_airbnb(property, attributes)
+      destination = property&.airbnb_url(Search.new(attributes))
+      redirect_to destination || properties_path, allow_other_host: true, status: :see_other
     end
 end

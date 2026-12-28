@@ -7,10 +7,10 @@ La dirección de la TV es `https://encarstays.com/tv`. Primero hay que publicar 
 ## Preparar la propiedad una sola vez
 
 1. En el panel, abrí **Propiedades**, elegí el alojamiento y entrá a **Editar**.
-2. Para usar la foto del anuncio, pegá su enlace completo de Airbnb con `/rooms/` y el número de anuncio en **URL pública del anuncio en Airbnb**. Si ya está identificado por el calendario individual, podés omitir este paso. En **Bienvenida en TV**, dejá marcada **Portada automática de Airbnb**, elegí idioma, horarios, anticipación, texto y nombre del wifi y guardá. La hora es la de Paraguay.
+2. Para usar la foto del anuncio, pegá su enlace completo de Airbnb con `/rooms/` y el número de anuncio en **Enlace público para reservar**. Si ya está identificado por el calendario individual, podés omitir este paso. En **Bienvenida en TV**, dejá marcada **Portada automática de Airbnb**, elegí idioma, horarios, anticipación, texto y nombre del wifi y guardá. La hora es la de Paraguay.
 3. En la ficha de la propiedad, abrí **Manual de la casa**. Agregá las normas, cómo usar los equipos y qué hacer antes de salir. Podés traducir cada sección a portugués e inglés. Cuando falta una traducción se usa el español.
-4. En **Guía**, asociá a esa propiedad los lugares y eventos que quieras recomendar. Publicá las entradas y revisá **Ver guía** desde un celular.
-5. Seguí la [configuración de calendarios y Gmail](INTEGRACION_TV.md) para recibir los datos de Airbnb. Las reservas directas confirmadas funcionan sin Gmail.
+4. En **Guía de la ciudad**, asociá a esa propiedad los lugares y eventos que quieras recomendar. Publicá las entradas y revisá **Ver guía** desde un celular.
+5. Seguí la [configuración de calendarios y Gmail](INTEGRACION_TV.md) para recibir los datos de Airbnb. El historial local queda fuera del saludo. Cuando falta una coincidencia vigente, la TV muestra una bienvenida sin nombre.
 
 En la ficha de la propiedad, tocá **Ver en TV**. Esta vista usa un nombre y una salida de ejemplo, incluso cuando la casa está desocupada. La TV de los huéspedes toma los datos de la reserva vigente.
 

@@ -11,7 +11,7 @@ es:
     explore: "Explorá Encarnación"
     places: "Lugares para visitar"
     events: "Agenda de eventos"
-    help: "Escribinos por WhatsApp"
+    help: "Mis viajes en Airbnb"
     language: "Idioma"
 pt:
   stay:
@@ -26,7 +26,7 @@ pt:
     explore: "Explore Encarnación"
     places: "Lugares para visitar"
     events: "Agenda de eventos"
-    help: "Fale conosco pelo WhatsApp"
+    help: "Minhas viagens no Airbnb"
     language: "Idioma"
 en:
   stay:
@@ -41,5 +41,5 @@ en:
     explore: "Explore Encarnación"
     places: "Places to visit"
     events: "Upcoming events"
-    help: "Contact us on WhatsApp"
+    help: "My Airbnb trips"
     language: "Language"

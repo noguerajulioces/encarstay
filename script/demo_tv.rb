@@ -1,11 +1,11 @@
 abort "Solo se puede usar en desarrollo con las propiedades de ejemplo." unless Rails.env.development? && User.exists?(email: "admin@reservas.test")
 
 homes = [
-  [ "quinta-privada-con-entorno-natural", "Valentina", "es" ],
-  [ "cabana-amplia-con-piscina", "João", "pt" ],
-  [ "depto-con-balcon-y-vista-al-rio", "Sofía", "es" ],
-  [ "loft-con-piscina-privada", "Alex", "en" ],
-  [ "estudio-costanera-demo", "María", "es" ]
+  "quinta-privada-con-entorno-natural",
+  "cabana-amplia-con-piscina",
+  "depto-con-balcon-y-vista-al-rio",
+  "loft-con-piscina-privada",
+  "estudio-costanera-demo"
 ]
 
 sections = [
@@ -36,13 +36,9 @@ Property.transaction do
       base_price_cents: 25_000_000, currency: "PYG", active: true, address_area: "Encarnación")
   end
 
-  homes.each_with_index do |(slug, guest, language), index|
+  homes.each do |slug|
     home = Property.find_by!(slug:)
     home.update!(wifi_name: "Encar Stays") if home.wifi_name.blank?
-    if home.available?(Date.yesterday, Date.current + 3)
-      home.book!(check_in: Date.yesterday, check_out: Date.current + 3, guest_name: guest,
-        guest_email: "tv-#{index}@example.test", guests_count: 2, locale: language).confirm!
-    end
     sections.each_with_index do |section, position|
       entry = home.stay_sections.find_or_initialize_by(title_es: section[:title_es])
       entry.position = position if entry.new_record?

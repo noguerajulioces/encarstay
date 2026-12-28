@@ -24,12 +24,12 @@ class Property < ApplicationRecord
   validates :welcome_text, length: { maximum: 120 }
   validates :wifi_name, length: { maximum: 40 }
 
+  has_many :bookings, dependent: :restrict_with_error
   has_many :stay_sections, dependent: :destroy
   has_many :screens, dependent: :destroy
   has_many :photos, -> { ordered }, dependent: :destroy
   has_one_attached :airbnb_cover
   has_many :seasonal_rates, dependent: :destroy
-  has_many :bookings, dependent: :destroy
   has_many :blocks, dependent: :destroy
   has_many :calendar_sources, dependent: :destroy
   has_many :external_events, through: :calendar_sources
@@ -45,6 +45,7 @@ class Property < ApplicationRecord
   scope :with_attached_photos, -> { preload(photos: { image_attachment: :blob }) }
 
   before_validation :set_slug, on: :create
+  before_validation :normalize_public_listing, if: :will_save_change_to_airbnb_public_url?
   after_save_commit :sync_airbnb_cover_later, if: :airbnb_cover_settings_changed?
 
   validates :name, presence: true
@@ -97,11 +98,29 @@ class Property < ApplicationRecord
     end
   end
 
+  # The public catalog only promotes stays with one unambiguous destination.
+  # Keep incomplete and inactive units editable in the host panel.
+  def self.for_guests
+    active.with_attached_photos.with_attached_airbnb_cover.includes(:calendar_sources).select(&:airbnb_url)
+  end
+
+  def catalog_image(size = :card)
+    cover_photo&.image&.variant(size) || current_airbnb_cover
+  end
+
+  # Some older properties were saved with the host's editor URL. Only the
+  # listing number is usable by guests. Never forward query strings or tokens.
   def airbnb_listing_ids
-    [
-      airbnb_public_url.to_s[%r{#{CalendarSource::AIRBNB_ORIGIN}rooms/(\d{1,24})(?:[/?#]|\z)}, 1],
-      airbnb_listing_url.to_s[%r{#{CalendarSource::AIRBNB_ORIGIN}multicalendar/(\d{1,24})(?:[/?#]|\z)}, 1]
-    ].compact.uniq
+    [ airbnb_public_url, airbnb_listing_url ].filter_map { |url| listing_number(url) }.uniq
+  end
+
+  def airbnb_url(trip = nil)
+    listing = cover_listing_id
+    return unless listing
+
+    url = "https://www.airbnb.com.py/rooms/#{listing}"
+    query = trip&.airbnb_params(capacity)
+    query.present? ? "#{url}?#{URI.encode_www_form(query)}" : url
   end
 
   def cover_listing_ids
@@ -112,6 +131,13 @@ class Property < ApplicationRecord
   def cover_listing_id
     ids = cover_listing_ids
     ids.first if ids.one?
+  end
+
+  def airbnb_source
+    listing = cover_listing_id
+    return unless listing
+    sources = calendar_sources.select { |source| source.active? && source.airbnb_id == listing }
+    sources.first if sources.one?
   end
 
   def current_airbnb_cover
@@ -211,6 +237,20 @@ class Property < ApplicationRecord
   end
 
   private
+    def listing_number(url)
+      url.to_s.strip[%r{#{CalendarSource::AIRBNB_ORIGIN}(?:rooms|hosting/listings/editor|multicalendar)/(\d{1,24})(?:[/?#]|\z)}, 1]
+    end
+
+    def normalize_public_listing
+      return if airbnb_public_url.blank?
+
+      if (listing = listing_number(airbnb_public_url))
+        self.airbnb_public_url = "https://www.airbnb.com.py/rooms/#{listing}"
+      else
+        errors.add(:base, "Usá el enlace de Airbnb con /rooms/ y el número del anuncio.")
+      end
+    end
+
     def airbnb_cover_settings_changed?
       saved_change_to_airbnb_public_url? || saved_change_to_airbnb_listing_url? ||
         saved_change_to_welcome_photo_id? || saved_change_to_active?

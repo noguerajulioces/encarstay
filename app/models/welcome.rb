@@ -7,33 +7,29 @@ class Welcome < Data.define(:first_name, :departure, :locale, :source, :identity
     return neutral unless property.active?
     return neutral if property.blocks.overlapping(date, date + 1).exists?
 
-    stays = property.bookings.confirmed.where(check_in: ..date, check_out: date..).filter_map do |booking|
-      build(property, now, booking.check_in, booking.check_out, booking, booking.source.to_sym)
-    end
+    source = property.airbnb_source
+    return neutral unless source&.current_for_display?
 
-    events = property.external_events.merge(CalendarSource.active).where(starts_on: ..date, ends_on: date..)
-    events.preload(:calendar_source).each do |event|
+    stays = source.external_events.where(starts_on: ..date, ends_on: date..).filter_map do |event|
       next if event.blocked?
-      stay = build(property, now, event.starts_on, event.ends_on, event.airbnb_reservation, :airbnb)
-      stays << stay if stay
+      build(property, now, event)
     end
-
     stays.one? && stays.first.first_name ? stays.first : neutral
   end
 
   class << self
     private
-      def build(property, now, from, to, reservation, source)
-        airbnb = source == :airbnb
-        arrival = local_time(from, (airbnb && reservation&.arrival_time) || property.arrival_time)
-        departure = local_time(to, (airbnb && reservation&.departure_time) || property.departure_time)
+      def build(property, now, event)
+        reservation = event.airbnb_reservation if event.airbnb_stay?
+        arrival = local_time(event.starts_on, reservation&.arrival_time || property.arrival_time)
+        departure = local_time(event.ends_on, reservation&.departure_time || property.departure_time)
         return unless now >= arrival - property.welcome_lead_minutes.minutes && now < departure
 
-        name = airbnb ? reservation&.first_name : reservation.guest_name
-        first = name.to_s.split(/[[:space:]]+/).find(&:present?)
+        # Count an unidentified stay too, so an overlap can never expose a name.
+        first = reservation&.first_name.to_s.split(/[[:space:]]+/).find(&:present?)
         first = nil unless first&.match?(FIRST_NAME)
-        locale = airbnb ? property.welcome_locale : reservation.locale
-        new(first&.first(32), departure, locale, source, [ source, reservation&.id, from, to ].join("/"))
+        identity = [ :airbnb, reservation&.id, event.starts_on, event.ends_on ].join("/")
+        new(first&.first(32), departure, property.welcome_locale, :airbnb, identity)
       end
 
       def local_time(date, clock)

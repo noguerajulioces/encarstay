@@ -20,7 +20,7 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     @property.seasonal_rates.create!(name: "Alta", starts_on: Date.new(2026, 12, 15), ends_on: Date.new(2027, 2, 28), price_per_night_cents: 60_000_000)
     @property.blocks.create!(starts_on: Date.current + 2, ends_on: Date.current + 4, reason: "Mantenimiento")
 
-    [ admin_root_path, admin_calendar_path, admin_bookings_path, new_admin_booking_path,
+    [ admin_root_path, admin_calendar_path, admin_bookings_path,
       admin_booking_path(booking), admin_properties_path, new_admin_property_path,
       admin_property_path(@property), edit_admin_property_path(@property),
       admin_property_reviews_path(@property), new_admin_property_review_path(@property),
@@ -157,47 +157,63 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     assert_select "h1", /Hola/
   end
 
-  test "confirming a booking marks it confirmed and emails the guest" do
+  test "earlier local stays are read only and retired endpoints cannot create or change them" do
     sign_in
     booking = create_booking
-
-    assert_enqueued_emails 1 do
-      post admin_booking_confirmation_path(booking)
+    get admin_bookings_path
+    assert_response :success
+    assert_select "h1", /Historial/
+    assert_select "a[href='/admin/bookings/new']", count: 0
+    get admin_booking_path(booking)
+    assert_response :success
+    assert_includes response.body, booking.code
+    refute_match(/wa\.me|whatsapp|Confirmar reserva|Cancelar reserva/i, response.body)
+    get "/admin/bookings/new"
+    assert_response :not_found
+    assert_no_enqueued_emails do
+      assert_no_difference "Booking.count" do
+        post "/admin/bookings", params: { booking: { property_id: @property.id, guest_name: "Ana",
+          check_in: @check_out, check_out: @check_out + 3, guests_count: 2, guest_email: "guest@example.org" } }
+        assert_response :not_found
+        %w[confirmation cancellation].each do |action|
+          post "/admin/bookings/#{booking.id}/#{action}"
+          assert_response :not_found
+        end
+      end
     end
-    assert booking.reload.confirmed?
+    assert booking.reload.pending?
   end
 
-  test "cancelling a booking frees the dates" do
-    sign_in
-    booking = create_booking
-    post admin_booking_cancellation_path(booking)
-    assert booking.reload.cancelled?
-    assert @property.available?(@check_in, @check_out)
-  end
-
-  test "creating a manual booking" do
-    sign_in
-    assert_difference "Booking.count", 1 do
-      post admin_bookings_path, params: { booking: {
-        property_id: @property.id, check_in: @check_in, check_out: @check_out,
-        guests_count: 2, guest_name: "Teléfono Juan", guest_email: "juan@example.com"
-      } }
-    end
-    assert Booking.last.manual?
-  end
-
-  test "managing seasonal rates and calendar sources on a property" do
+  test "the host manages calendars while old local pricing endpoints stay closed" do
     sign_in
 
-    assert_difference "@property.seasonal_rates.count", 1 do
-      post admin_property_seasonal_rates_path(@property), params: {
+    assert_no_difference "@property.seasonal_rates.count" do
+      post "/admin/properties/#{@property.slug}/seasonal_rates", params: {
         name: "Alta", starts_on: "2026-12-15", ends_on: "2027-02-28", price_per_night: "600000", min_nights: 3
       }
+      assert_response :not_found
     end
 
-    assert_difference "@property.calendar_sources.count", 1 do
-      post admin_property_calendar_sources_path(@property), params: { name: "Airbnb", ical_url: "https://airbnb.com/x.ics" }
+    @property.update!(airbnb_public_url: "https://www.airbnb.com/rooms/4101")
+    post_source = ->(url) { post admin_property_calendar_sources_path(@property), params: { name: "Airbnb", ical_url: url } }
+    assert_no_enqueued_jobs only: ImportCalendarJob do
+      assert_no_difference "CalendarSource.count" do
+        post_source.call("https://www.airbnb.com/rooms/4101")
+        post_source.call("https://www.airbnb.com/calendar/ical/5102.ics")
+      end
     end
+    feed = "https://www.airbnb.com/calendar/ical/4101.ics?s=mock-credential"
+    assert_enqueued_with job: ImportCalendarJob do
+      assert_difference "@property.calendar_sources.count", 1 do
+        post_source.call(feed)
+      end
+    end
+    assert_redirected_to admin_property_path(@property, anchor: "calendarios")
+    assert_no_difference "CalendarSource.count" do
+      post_source.call(feed)
+    end
+    follow_redirect!
+    refute_includes response.body, feed
   end
 
   test "triggering a manual sync enqueues an import job" do
@@ -221,17 +237,39 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "admin can change a property's nightly price and cleaning fee" do
+  test "the owner links a guest listing without changing historical pricing" do
     sign_in
-
+    get edit_admin_property_path(@property)
+    assert_select "#airbnb input[name='property[airbnb_public_url]']"
+    assert_select "input[name='property[base_price]'],input[name='property[cleaning_fee]']", count: 0
+    old_prices = @property.slice(:base_price_cents, :cleaning_fee_cents, :min_nights)
     patch admin_property_path(@property), params: { property: {
-      name: @property.name, base_price: "4200", cleaning_fee: "700"
+      name: @property.name, base_price: "4200", cleaning_fee: "700", min_nights: 99,
+      airbnb_public_url: "https://www.airbnb.com/hosting/listings/editor/4587/?private=remove"
     } }
 
     assert_redirected_to admin_property_path(@property)
-    @property.reload
-    assert_equal 420_000, @property.base_price_cents
-    assert_equal 70_000, @property.cleaning_fee_cents
+    assert_equal old_prices, @property.reload.slice(:base_price_cents, :cleaning_fee_cents, :min_nights)
+    assert_equal "https://www.airbnb.com.py/rooms/4587", @property.airbnb_public_url
+    follow_redirect!
+    assert_select "a[href=?]", @property.airbnb_url
+    assert_select "#calendarios"
+    refute_match(/Tarifas por temporada|Precio.noche|private=remove/, response.body)
+    patch admin_property_path(@property), params: { property: {
+      airbnb_public_url: "https://airbnb.com.example/rooms/123"
+    } }
+    assert_response :unprocessable_entity
+    assert_equal "https://www.airbnb.com.py/rooms/4587", @property.reload.airbnb_public_url
+  end
+
+  test "a property with historical bookings cannot be deleted by a stale form" do
+    sign_in
+    booking = create_booking
+    assert_no_difference [ "Booking.count", "Property.count" ] do
+      delete admin_property_path(@property)
+    end
+    assert_redirected_to admin_property_path(@property)
+    assert booking.reload
   end
 
   test "the public iCal feed serves calendar data for a valid token" do

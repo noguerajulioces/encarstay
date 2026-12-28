@@ -12,6 +12,7 @@ class CalendarSource < ApplicationRecord
 
   validates :name, presence: true
   validates :ical_url, presence: true
+  validate :one_airbnb_calendar, on: :airbnb_setup, if: :active?
   before_update :reset_sync, if: -> { ical_url_changed? || active_changed? }
   after_commit :update_cover_source, if: :airbnb_source_changed?
 
@@ -77,6 +78,21 @@ class CalendarSource < ApplicationRecord
   end
 
   private
+    def one_airbnb_calendar
+      unless AIRBNB_FEED.match?(ical_url.to_s)
+        return errors.add(:base, "Pegá el enlace privado de exportación iCal de Airbnb que termina en .ics.")
+      end
+      unless airbnb_id
+        return errors.add(:base, "Revisá que el enlace público y el calendario correspondan al mismo anuncio de Airbnb.")
+      end
+
+      other = CalendarSource.active.where.not(id: id).includes(:property).find do |source|
+        next unless AIRBNB_FEED.match?(source.ical_url.to_s)
+        source.property_id == property_id || source.ical_url == ical_url || source.airbnb_id == airbnb_id
+      end
+      errors.add(:base, "Ya hay un calendario conectado para este alojamiento o anuncio. Revisá las conexiones.") if other
+    end
+
     def airbnb_source_changed?
       return false if destroyed_by_association
       return false unless destroyed? || saved_change_to_ical_url? || saved_change_to_active?

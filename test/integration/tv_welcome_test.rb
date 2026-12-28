@@ -3,15 +3,19 @@ require "test_helper"
 class TvWelcomeTest < ActionDispatch::IntegrationTest
   setup do
     @property = properties(:lago)
-    @property.update!(wifi_name: "Lago wifi")
+    @property.update!(wifi_name: "Lago wifi", welcome_locale: "pt")
     @admin = open_session
     @admin.post admin_session_path, params: { email: "admin@example.com", password: "secret123" }
     get tv_path
     @screen = Screen.pair!(code: Screen.sole.pairing_code, property: @property, label: "Sala")
     @arrival = Time.zone.local(2027, 2, 19, 14)
-    @booking = @property.book!(check_in: @arrival.to_date, check_out: @arrival.to_date + 2,
-      guest_name: "João Nascimento", guest_email: "joao@example.com", guests_count: 2, locale: "pt")
-    @booking.confirm!
+    @source = calendar_sources(:lago_airbnb)
+    @source.update!(ical_url: "https://www.airbnb.com/calendar/ical/4521.ics")
+    @source.update!(last_synced_at: @arrival, last_status: "ok")
+    GmailConnection.create!(refresh_token: "sample", synced_at: @arrival)
+    @source.external_events.create!(uid: "arrival", starts_on: @arrival.to_date, ends_on: @arrival.to_date + 2, summary: "Reserved")
+    @booking = AirbnbReservation.create!(code: "HMTEST1234", listing_id: "4521", first_name: "João",
+      starts_on: @arrival.to_date, ends_on: @arrival.to_date + 2, confirmed_at: @arrival - 1.day)
   end
 
   test "on check-in the TV changes revision, shows only a first name and clears it on checkout" do
@@ -44,11 +48,11 @@ class TvWelcomeTest < ActionDispatch::IntegrationTest
     @admin.patch admin_screen_path(@screen), params: { corrected_name: "Jo", welcome_key: key }
     get tv_path
     assert_select "h1", /Jo!/
-    @booking.cancel!
+    @booking.update!(cancelled_at: Time.current)
     get tv_path
     refute_includes response.body, "Jo!"
-    @property.book!(check_in: @arrival.to_date, check_out: @arrival.to_date + 2,
-      guest_name: "Emilia", guest_email: "demo@example.com", guests_count: 2).confirm!
+    AirbnbReservation.create!(code: "HMTEST5678", listing_id: "4521", first_name: "Emilia",
+      starts_on: @arrival.to_date, ends_on: @arrival.to_date + 2, confirmed_at: @arrival - 1.minute)
     @admin.get admin_screens_path
     assert_empty @admin.css_select("input[name=corrected_name]").first["value"].to_s
     @admin.patch admin_screen_path(@screen), params: { corrected_name: "Antiguo", welcome_key: key }
@@ -86,6 +90,7 @@ class TvWelcomeTest < ActionDispatch::IntegrationTest
     get tv_path
     refute_includes response.body, "João"
     travel 1.hour
+    GmailConnection.sole.update!(synced_at: Time.current)
     get tv_path
     assert_select "h1", /João/
     assert_includes response.body, "&lt;script&gt;"

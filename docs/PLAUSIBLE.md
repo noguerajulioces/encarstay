@@ -89,8 +89,7 @@ The site comes up at `http://2.25.149.103`. Verify:
 - Visit the site, then check the dashboard at `:8000` — the visit should appear
   in real time.
 
-In the dashboard, add goals for **Outbound Link: Click** to count clicks out to
-Airbnb and WhatsApp.
+In the dashboard, use **Outbound Link: Click** to count departures to public Airbnb listings. A click does not confirm a reservation.
 
 ## When the domain arrives
 

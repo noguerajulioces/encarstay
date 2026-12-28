@@ -1,7 +1,10 @@
 require "test_helper"
 
 class SeoTest < ActionDispatch::IntegrationTest
-  setup { @property = properties(:lago) }
+  setup do
+    @property = properties(:lago)
+    @property.update!(airbnb_public_url: "https://www.airbnb.com/rooms/4101")
+  end
 
   test "sitemap lists home and property urls as xml" do
     get sitemap_path
@@ -19,11 +22,12 @@ class SeoTest < ActionDispatch::IntegrationTest
     assert_match '"@type":"Organization"', response.body
   end
 
-  test "property page exposes Product structured data and og:image type" do
+  test "property metadata points to the public listing without a local offer" do
     get property_path(@property)
-    assert_select "meta[property='og:type'][content=product]"
-    assert_match '"@type":"Product"', response.body
-    assert_match '"priceCurrency":"PYG"', response.body
+    assert_select "meta[property='og:type'][content=website]"
+    assert_match '"@type":"Accommodation"', response.body
+    assert_match '"sameAs":"https://www.airbnb.com.py/rooms/4101"', response.body
+    refute_match '"offers"', response.body
     assert_match '"@type":"BreadcrumbList"', response.body
   end
 
