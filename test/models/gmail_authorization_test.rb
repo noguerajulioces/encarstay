@@ -24,14 +24,13 @@ class GmailAuthorizationTest < ActiveSupport::TestCase
   end
 
   test "offline access requests read only permission and sends the secret only on token exchange" do
-    uri = URI(@oauth.consent_url(state: "nonce", redirect_uri: @callback))
-    assert_equal "accounts.google.com", uri.host
-    params = URI.decode_www_form(uri.query).to_h
+    query = @oauth.consent_query(state: "nonce", redirect_uri: @callback)
+    params = URI.decode_www_form(query).to_h
     assert_equal "offline", params["access_type"]
     assert_equal "https://www.googleapis.com/auth/gmail.readonly", params["scope"]
     assert_equal @callback, params["redirect_uri"]
     assert_equal "nonce", params["state"]
-    assert_not_includes uri.to_s, "private-value"
+    assert_not_includes query, "private-value"
     @google.response = { scope: params["scope"], refresh_token: "renew" }
     assert_equal "renew", @oauth.exchange(code: "once", redirect_uri: @callback)
     assert_equal "private-value", @google.params["client_secret"]

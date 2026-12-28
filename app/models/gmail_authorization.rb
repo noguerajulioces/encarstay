@@ -13,10 +13,9 @@ class GmailAuthorization
     @client_id.present? && @client_secret.present?
   end
 
-  def consent_url(state:, redirect_uri:)
-    query = URI.encode_www_form(client_id: @client_id, redirect_uri:, response_type: "code",
+  def consent_query(state:, redirect_uri:)
+    URI.encode_www_form(client_id: @client_id, redirect_uri:, response_type: "code",
       scope: SCOPE, state:, access_type: "offline", prompt: "consent select_account")
-    "https://accounts.google.com/o/oauth2/v2/auth?#{query}"
   end
 
   def exchange(code:, redirect_uri:)

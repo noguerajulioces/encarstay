@@ -7,7 +7,9 @@ class Admin::GmailConnectionsController < Admin::BaseController
 
     state = SecureRandom.urlsafe_base64(32)
     session[:gmail_auth] = { "state" => state, "expires" => 10.minutes.from_now.to_i }
-    redirect_to auth.consent_url(state:, redirect_uri: admin_gmail_callback_url), allow_other_host: true, status: :see_other
+    query = auth.consent_query(state:, redirect_uri: admin_gmail_callback_url)
+    consent = URI::HTTPS.build(host: "accounts.google.com", path: "/o/oauth2/v2/auth", query:)
+    redirect_to consent.to_s, allow_other_host: true, status: :see_other
   end
 
   def callback
