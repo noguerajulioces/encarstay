@@ -26,7 +26,7 @@ body { min-height: 100vh; background: #102e23; color: #fff9ea; margin: 0; font: 
 .fact svg { width: 2.7vw; height: 2.7vw; margin-right: 1vw; stroke: #f6d899; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .fact small { font-size: 1.15vw; display: block; color: #d4decf; letter-spacing: .025em; }
 .fact b { font-size: 1.65vw; font-weight: 500; display: block; max-width: 25vw; overflow-wrap: break-word; }
-.neutral, .safe [data-private], .safe .long[data-private] { display: none; }
+.neutral { display: none; }
 .safe .neutral { display: inline; }
 #connection { z-index: 5; }
 @media (max-aspect-ratio: 1/1) {

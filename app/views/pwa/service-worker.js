@@ -31,6 +31,13 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return
 
   if (request.mode === "navigate") {
+    if (url.pathname === "/tv") {
+      event.respondWith(fetch(request).then(response => {
+        if (response.status >= 500 || response.status === 429) return retryTV()
+        return response
+      }).catch(retryTV))
+      return
+    }
     event.respondWith(
       fetch(request).catch(() => caches.match("/offline.html"))
     )
@@ -41,6 +48,17 @@ self.addEventListener("fetch", event => {
     event.respondWith(cacheStaticAsset(request))
   }
 })
+
+function retryTV() {
+  return new Response(`<!doctype html><html lang="es">
+    <meta charset="utf-8"><meta http-equiv="refresh" content="12;url=/tv">
+    <title>Encar Stays TV</title>
+    <body data-tv-retry style="background:#102e23;color:#fff9ea;text-align:center;padding-top:30vh;font:2vw sans-serif">
+      <h1>Encar Stays</h1>Esperando conexión. La pantalla se actualizará sola.
+    </body></html>`, {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+  })
+}
 
 async function cacheStaticAsset(request) {
   const cachedResponse = await caches.match(request)
