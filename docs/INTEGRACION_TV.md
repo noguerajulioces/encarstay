@@ -36,7 +36,7 @@ Esta comprobación puntual sirve antes de autorizar la sincronización continua.
 
 3. Abrí [la prueba local](http://127.0.0.1:4389/admin/airbnb_preview) y verificá el primer nombre, el anuncio, la entrada y la salida. La hora corresponde a Paraguay.
 4. En el calendario individual del anuncio, elegí **Disponibilidad → Vinculá los calendarios → Vincular con otro sitio web**. Usá el enlace de exportación de Airbnb en **Comprobar una vez**. No completes el formulario para importar en Airbnb.
-5. Si coincide una única reserva por código y fechas, elegí la guía de ejemplo y pulsá **Ver como en la TV**. El QR apunta al servidor local. En la Mac, hacé clic en él. La pantalla representa una comprobación puntual y no detecta cambios posteriores hasta que se repita la prueba.
+5. Si coincide una única reserva por código y fechas, pulsá **Ver como en la TV**. Cuando la propiedad está vinculada al anuncio, la aplicación ofrece su propia guía y fondo. Si todavía no se vinculó, podés elegir una guía de ejemplo sin anuncio. El QR apunta al servidor local. En la Mac, hacé clic en él. La pantalla representa una comprobación puntual y no detecta cambios posteriores hasta que se repita la prueba.
 6. Usá **Borrar prueba** al terminar y eliminá tu copia descargada si ya no la necesitás. La aplicación conserva temporalmente un resumen cifrado en `tmp` con el primer nombre, título, número del anuncio, fechas, horarios, huella del código y resultado. Vence a las seis horas o a la salida, lo que ocurra antes. Al consultar el panel después del vencimiento, el archivo se retira. Esta comprobación no conserva el enlace iCal, el mensaje completo ni el código original.
 
 El archivo local se usa únicamente para probar el formato. Los encabezados de un archivo descargado pueden editarse. La operación continua requiere el acceso directo autorizado a Gmail y su calendario correspondiente.
@@ -70,6 +70,16 @@ La aplicación comprueba el remitente y el dictamen DKIM de Gmail para Airbnb. G
 3. En la ficha de esa misma unidad, en **Calendarios que importamos**, pegá la URL privada de exportación de Airbnb. Usá una sola fuente activa por anuncio. El calendario de salida de Encar Stays sirve para el sentido inverso.
 4. Pulsá **Sincronizar ahora** en esa fuente. En **Integraciones**, comprobá que el número de anuncio y la propiedad correspondan. Repetí el proceso con las demás unidades. Evitá enviar URLs iCal privadas por chat.
 5. Confirmá que aparezcan las próximas reservas. Se aceptan enlaces de Airbnb en los dominios `.com` y `.com.py`. Algunos usan la ruta `/calendar/ical/123456.ics` y otros `/calendar/ical/t/CLAVE_PRIVADA.ics`. En el segundo caso, la aplicación necesita el número del anuncio del paso 2 y exige el código de confirmación en el evento antes de mostrar un nombre.
+
+## Traer la portada de Airbnb a la TV
+
+En **Propiedades → Editar → Bienvenida en TV**, dejá seleccionada **Portada automática de Airbnb**. Guardá el enlace del anuncio con `/rooms/123456` o el calendario individual con `/multicalendar/123456`. Reemplazá el número por el de la unidad. También funciona un iCal de Airbnb ya conectado con número de anuncio. Un enlace privado que solo contiene una clave necesita uno de los otros dos campos. Si hay dos números distintos en la misma ficha, corregí la asociación antes de importar.
+
+La aplicación consulta la página pública al guardar el vínculo y cuando volvés al modo automático. En producción, Solid Queue ejecuta `SyncAirbnbCoverJob` una vez al día para las propiedades activas. En desarrollo podés comprobarlo con **Actualizar desde Airbnb** en la ficha de la propiedad. **Ver en TV** usa los ajustes guardados, un nombre y una fecha de salida de ejemplo. El personal de limpieza no tiene que actualizar la foto.
+
+La aplicación lee la imagen pública que el anuncio ofrece para compartir y busca una versión de la misma foto en alta resolución. El servidor guarda un JPEG de 1920 × 1080, recortado al centro. La foto queda separada de la galería y la guía. El televisor la recibe de Encar Stays. La consulta a Airbnb usa el número público del anuncio y se hace sin enviar los datos del huésped, las cookies ni el enlace iCal.
+
+La importación depende de que Airbnb siga ofreciendo los metadatos públicos de la portada. Un bloqueo, una página distinta o una imagen inválida conservan la última foto válida del mismo anuncio. Al cambiar de anuncio, la TV descarta el fondo anterior. Si todavía no hay portada, muestra la primera foto de la propiedad o la ilustración del Paraná. Elegir una foto fija de la galería pausa la actualización automática.
 
 ## Entender una bienvenida general
 

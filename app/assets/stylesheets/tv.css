@@ -10,7 +10,13 @@ body { min-height: 100vh; background: #102e23; color: #fff9ea; margin: 0; font: 
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #11352d url("parana.svg") center / cover no-repeat; }
 .scene-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 .scene:after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg,rgba(6,33,29,.54),transparent 63%), linear-gradient(0deg,rgba(3,22,18,.65),transparent 34%,transparent 78%,rgba(10,33,27,.25)); }
-.scene-photo:after { background: linear-gradient(90deg,rgba(1,24,20,.89),rgba(5,22,20,.37) 63%,rgba(0,12,6,.24)),linear-gradient(0deg,rgba(5,20,18,.85),transparent 42%,rgba(0,0,0,.32)); }
+.scene-photo:after {
+  background:
+    radial-gradient(ellipse 59% 33% at 23% 47%, rgba(1,20,17,.52) 28%, rgba(2,21,19,.38) 58%, transparent 98%),
+    linear-gradient(90deg, rgba(2,25,20,.73), rgba(5,22,20,.33) 48%, rgba(0,12,6,.10) 76%),
+    linear-gradient(0deg, rgba(3,20,16,.84), transparent 27%, transparent 75%, rgba(0,12,10,.6));
+}
+.scene-photo .salute,.scene-photo .place,.scene-photo .trip { text-shadow: 0 .07em .32em rgba(0,14,8,.55); }
 .mast,.salute,.trip { position: absolute; left: 6.25%; z-index: 1; }
 .mast { top: 7.5%; right: 6.25%; display: flex; align-items: center; justify-content: space-between; }
 .wordmark { width: 13vw; filter: brightness(0) invert(1); }

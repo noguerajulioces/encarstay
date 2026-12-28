@@ -66,6 +66,7 @@ Rails.application.routes.draw do
     end
 
     resources :properties do
+      resource :airbnb_cover, only: %i[ show create ]
       resources :stay_sections, except: :show
       resource :guide_link, only: :create
       resources :seasonal_rates, only: %i[ create destroy ]

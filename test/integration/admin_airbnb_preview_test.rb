@@ -75,6 +75,31 @@ class AdminAirbnbPreviewTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a matched listing uses its own cover and restricts the preview to the right guide" do
+    trial = AirbnbPreview.prepare!(gmail_payload)
+    AirbnbPreview.save(trial.with(result: "matched", checked_at: "16:00"))
+    home = properties(:bosque)
+    home.update!(airbnb_public_url: "https://www.airbnb.com/rooms/4532")
+    home.airbnb_cover.attach(io: StringIO.new(Vips::Image.black(960, 540).jpegsave_buffer),
+      filename: "portada-tv.jpg", content_type: "image/jpeg", identify: false,
+      metadata: { "listing_id" => "4532", "picture" => "/im/pictures/test.jpeg" })
+    login
+    get admin_airbnb_preview_path
+    assert_response :success
+    assert_select "img[src*='portada-tv.jpg']"
+    assert_select "select[name=guide] option", count: 1
+    assert_select "select[name=guide] option[value=?]", home.slug
+    get tv_admin_airbnb_preview_path(guide: properties(:lago).slug)
+    assert_response :not_found
+    get tv_admin_airbnb_preview_path(guide: home.slug)
+    assert_response :success
+    assert_select "img.scene-bg[src*='portada-tv.jpg']"
+    assert_select "a.scan[href=?]", stay_path(token: home.guide_token)
+    home.update!(airbnb_public_url: "https://www.airbnb.com/rooms/999")
+    get tv_admin_airbnb_preview_path(guide: home.slug)
+    assert_response :not_found
+  end
+
   test "a one-off check rejects the wrong property and keeps the private link off screen" do
     AirbnbPreview.prepare!(gmail_payload)
     login

@@ -4,13 +4,15 @@ class Admin::AirbnbPreviewsController < Admin::BaseController
   def show
     @trial = AirbnbPreview.current
     @result = @trial&.result&.to_sym
+    @guides = guides_for_trial if @result == :matched
   end
 
   def tv
     @trial = AirbnbPreview.current
     return head :not_found unless @trial&.result == "matched"
 
-    sample = Property.active.find_by!(slug: params[:guide].to_s)
+    sample = guides_for_trial.find { |home| home.slug == params[:guide].to_s }
+    return head :not_found unless sample
     sample.name = @trial.title
     @screen = Screen.new(property: sample)
     @stay = Welcome.new(@trial.first_name, @trial.departure, "es", :airbnb, nil)
@@ -33,6 +35,14 @@ class Admin::AirbnbPreviewsController < Admin::BaseController
   end
 
   private
+    # An unlinked example guide is useful before setup. Never superimpose a
+    # confirmed guest's name on the photo of another linked listing.
+    def guides_for_trial
+      homes = Property.active.includes(:calendar_sources).order(:id)
+      matches = homes.select { |home| home.cover_listing_id == @trial.listing_id }
+      matches.presence || homes.select { |home| home.cover_listing_ids.empty? }
+    end
+
     def local_only
       no_store
       response.headers["Referrer-Policy"] = "no-referrer"

@@ -7,10 +7,14 @@ La dirección de la TV es `https://encarstays.com/tv`. Primero hay que publicar 
 ## Preparar la propiedad una sola vez
 
 1. En el panel, abrí **Propiedades**, elegí el alojamiento y entrá a **Editar**.
-2. En **Bienvenida en TV**, elegí la foto, el idioma, los horarios, los minutos de anticipación, el texto y el nombre del wifi. La hora es la de Paraguay. Si no hay fotos, se muestra la ilustración del río Paraná.
+2. Para usar la foto del anuncio, pegá su enlace completo de Airbnb con `/rooms/` y el número de anuncio en **URL pública del anuncio en Airbnb**. Si ya está identificado por el calendario individual, podés omitir este paso. En **Bienvenida en TV**, dejá marcada **Portada automática de Airbnb**, elegí idioma, horarios, anticipación, texto y nombre del wifi y guardá. La hora es la de Paraguay.
 3. En la ficha de la propiedad, abrí **Manual de la casa**. Agregá las normas, cómo usar los equipos y qué hacer antes de salir. Podés traducir cada sección a portugués e inglés. Cuando falta una traducción se usa el español.
 4. En **Guía**, asociá a esa propiedad los lugares y eventos que quieras recomendar. Publicá las entradas y revisá **Ver guía** desde un celular.
 5. Seguí la [configuración de calendarios y Gmail](INTEGRACION_TV.md) para recibir los datos de Airbnb. Las reservas directas confirmadas funcionan sin Gmail.
+
+En la ficha de la propiedad, tocá **Ver en TV**. Esta vista usa un nombre y una salida de ejemplo, incluso cuando la casa está desocupada. La TV de los huéspedes toma los datos de la reserva vigente.
+
+En producción se revisa la portada una vez al día. Para verla antes, tocá **Actualizar desde Airbnb**. Si el anuncio no responde, se mantiene la última foto de esa unidad. Si todavía no se importó ninguna, se muestra la primera de la galería o la ilustración del Paraná. Para fijar otra foto, elegila en **Cambiar fondo** y guardá los cambios. Volvé a seleccionar la opción automática para reanudar las actualizaciones.
 
 **Quien guarde el enlace puede volver a abrir el manual.** Evitá incluir claves, documentos, teléfonos privados, contraseñas o códigos de acceso. En **Cambiar el enlace de la guía → Generar otro enlace** podés invalidar los QR anteriores sin cambiar la vinculación de la TV.
 

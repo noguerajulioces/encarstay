@@ -27,6 +27,7 @@ class Property < ApplicationRecord
   has_many :stay_sections, dependent: :destroy
   has_many :screens, dependent: :destroy
   has_many :photos, -> { ordered }, dependent: :destroy
+  has_one_attached :airbnb_cover
   has_many :seasonal_rates, dependent: :destroy
   has_many :bookings, dependent: :destroy
   has_many :blocks, dependent: :destroy
@@ -44,6 +45,7 @@ class Property < ApplicationRecord
   scope :with_attached_photos, -> { preload(photos: { image_attachment: :blob }) }
 
   before_validation :set_slug, on: :create
+  after_save_commit :sync_airbnb_cover_later, if: :airbnb_cover_settings_changed?
 
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true
@@ -95,8 +97,43 @@ class Property < ApplicationRecord
     end
   end
 
+  def airbnb_listing_ids
+    [
+      airbnb_public_url.to_s[%r{#{CalendarSource::AIRBNB_ORIGIN}rooms/(\d{1,24})(?:[/?#]|\z)}, 1],
+      airbnb_listing_url.to_s[%r{#{CalendarSource::AIRBNB_ORIGIN}multicalendar/(\d{1,24})(?:[/?#]|\z)}, 1]
+    ].compact.uniq
+  end
+
+  def cover_listing_ids
+    feeds = calendar_sources.select(&:active?).filter_map(&:numeric_airbnb_id)
+    (airbnb_listing_ids + feeds).uniq
+  end
+
+  def cover_listing_id
+    ids = cover_listing_ids
+    ids.first if ids.one?
+  end
+
+  def current_airbnb_cover
+    return unless airbnb_cover.attached?
+    listing = cover_listing_id
+    airbnb_cover if listing && airbnb_cover.blob.metadata["listing_id"] == listing
+  end
+
+  def sync_airbnb_cover_later
+    SyncAirbnbCoverJob.perform_later(id) if active? && !selected_welcome_photo && cover_listing_id
+  end
+
+  def selected_welcome_photo
+    photos.detect { |photo| photo.id == welcome_photo_id && photo.image.attached? } if welcome_photo_id
+  end
+
   def welcome_photo
-    photos.detect { |photo| photo.id == welcome_photo_id && photo.image.attached? } || cover_photo
+    selected_welcome_photo || cover_photo
+  end
+
+  def welcome_image
+    selected_welcome_photo&.image || current_airbnb_cover || cover_photo&.image
   end
 
   def cover_photo
@@ -174,6 +211,11 @@ class Property < ApplicationRecord
   end
 
   private
+    def airbnb_cover_settings_changed?
+      saved_change_to_airbnb_public_url? || saved_change_to_airbnb_listing_url? ||
+        saved_change_to_welcome_photo_id? || saved_change_to_active?
+    end
+
     def set_slug
       self.slug = name.parameterize if slug.blank? && name.present?
     end

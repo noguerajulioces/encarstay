@@ -10,6 +10,9 @@
 #     schedule: at 5am every day
 
 production:
+  sync_airbnb_covers:
+    class: SyncAirbnbCoverJob
+    schedule: every day at 5am
   sync_airbnb_emails:
     class: SyncAirbnbEmailsJob
     schedule: every 5 minutes

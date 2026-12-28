@@ -1,4 +1,12 @@
 module TvsHelper
+  def tv_background(property, thumbnail: false)
+    image = property.welcome_image
+    return image if !image || image == property.airbnb_cover
+    return image.variant(:card) if thumbnail
+
+    image.variant(resize_to_fill: [ 1920, 1080 ], format: :jpg, saver: { quality: 82 })
+  end
+
   def guide_qr(property, locale)
     options = { token: property.guide_token, locale: locale.to_s == "es" ? nil : locale }
     url = stay_url(**options)

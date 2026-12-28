@@ -13,14 +13,17 @@ class CalendarSource < ApplicationRecord
   validates :name, presence: true
   validates :ical_url, presence: true
   before_update :reset_sync, if: -> { ical_url_changed? || active_changed? }
+  after_commit :update_cover_source, if: :airbnb_source_changed?
 
   def airbnb_id
     feed = AIRBNB_FEED.match(ical_url.to_s)
     return unless feed
-    public_id = property.airbnb_public_url.to_s[%r{#{AIRBNB_ORIGIN}rooms/(\d{1,24})(?:[/?#]|\z)}, 1]
-    host_id = property.airbnb_listing_url.to_s[%r{#{AIRBNB_ORIGIN}multicalendar/(\d{1,24})(?:[/?#]|\z)}, 1]
-    ids = [ feed[:listing], public_id, host_id ].compact.uniq
+    ids = (property.airbnb_listing_ids + [ feed[:listing] ]).compact.uniq
     ids.first if ids.one?
+  end
+
+  def numeric_airbnb_id
+    AIRBNB_FEED.match(ical_url.to_s)&.[](:listing)
   end
 
   def tokenized_airbnb?
@@ -74,6 +77,19 @@ class CalendarSource < ApplicationRecord
   end
 
   private
+    def airbnb_source_changed?
+      return false if destroyed_by_association
+      return false unless destroyed? || saved_change_to_ical_url? || saved_change_to_active?
+      numeric_airbnb_id || AIRBNB_FEED.match(ical_url_before_last_save.to_s)&.[](:listing)
+    end
+
+    def update_cover_source
+      home = Property.find_by(id: property_id)
+      return unless home
+      home.touch if home.airbnb_cover.attached?
+      home.sync_airbnb_cover_later
+    end
+
     def reset_sync
       self.last_status = self.last_synced_at = nil
     end

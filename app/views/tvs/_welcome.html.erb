@@ -1,8 +1,8 @@
 <% property = screen.property %>
-<% photo = property.welcome_photo %>
-<main class="scene <%= "scene-photo" if photo %>">
-  <% if photo %>
-    <%= image_tag photo.image.variant(resize_to_fill: [1920, 1080], format: :jpg, saver: { quality: 82 }), class: "scene-bg", alt: "" %>
+<% background = tv_background(property) %>
+<main class="scene <%= "scene-photo" if background %>">
+  <% if background %>
+    <%= image_tag background, class: "scene-bg", alt: "" %>
   <% end %>
   <header class="mast">
     <%= image_tag "encar-stays-lockup-green.png", alt: "Encar Stays", class: "wordmark" %>
