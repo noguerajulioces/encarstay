@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_000001) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -47,6 +47,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "airbnb_reservations", force: :cascade do |t|
+    t.string "arrival_time"
+    t.datetime "cancelled_at"
+    t.datetime "changed_at"
+    t.string "code", null: false
+    t.datetime "confirmed_at"
+    t.datetime "created_at", null: false
+    t.string "departure_time"
+    t.date "ends_on"
+    t.string "first_name"
+    t.string "listing_id"
+    t.date "starts_on"
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_airbnb_reservations_on_code", unique: true
+    t.index ["listing_id", "starts_on", "ends_on"], name: "idx_on_listing_id_starts_on_ends_on_21fa11f768"
   end
 
   create_table "amenities", force: :cascade do |t|
@@ -145,6 +162,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_06_163432) do
     t.index ["calendar_source_id", "starts_on", "ends_on"], name: "idx_on_calendar_source_id_starts_on_ends_on_cbd0cf827a"
     t.index ["calendar_source_id", "uid"], name: "index_external_events_on_calendar_source_id_and_uid", unique: true
     t.index ["calendar_source_id"], name: "index_external_events_on_calendar_source_id"
+  end
+
+  create_table "gmail_connections", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "encrypted_refresh_token", null: false
+    t.datetime "failed_at"
+    t.string "mailbox", default: "airbnb", null: false
+    t.text "page_token"
+    t.datetime "started_at"
+    t.datetime "synced_at"
+    t.integer "unrecognized", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["mailbox"], name: "index_gmail_connections_on_mailbox", unique: true
   end
 
   create_table "guide_entries", force: :cascade do |t|

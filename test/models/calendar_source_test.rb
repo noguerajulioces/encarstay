@@ -56,6 +56,14 @@ class CalendarSourceTest < ActiveSupport::TestCase
     end
   end
 
+  test "an incomplete feed cannot replace the last good snapshot" do
+    @source.import_from(ical([ [ "e1", "20260810", "20260814" ] ]))
+    assert_raises(ArgumentError) { @source.import_from(ical([ [ "e2", "20260811", "20260815" ] ]).sub("UID:e2", "UID:")) }
+    assert_equal "e1", @source.external_events.sole.uid
+    @source.import_from(ical([]))
+    assert_empty @source.external_events
+  end
+
   private
     def ical(events)
       lines = [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN" ]

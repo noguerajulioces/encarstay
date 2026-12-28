@@ -42,6 +42,10 @@ Rails.application.routes.draw do
   # --- Admin panel ---
   namespace :admin do
     root "dashboard#show"
+    resources :integrations, only: :index
+    resource :gmail, only: %i[ create destroy ], controller: "gmail_connections"
+    get "gmail/callback", to: "gmail_connections#callback", as: :gmail_callback
+    resource :gmail_sync, only: :create
     resource :session, only: %i[ new create destroy ]
 
     resources :bookings, only: %i[ index show new create ] do

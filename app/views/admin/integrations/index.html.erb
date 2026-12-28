@@ -1,0 +1,51 @@
+<% content_for :title, "Integraciones" %>
+<h1 class="text-2xl font-bold">Airbnb y Gmail</h1>
+<p class="mt-1 text-sm text-sand-600">El calendario controla la disponibilidad. El correo aporta el primer nombre y los horarios.</p>
+<section class="my-6 rounded-2xl border border-sand-200 bg-white p-5 space-y-3">
+  <h2 class="font-semibold">Correos de Airbnb</h2>
+  <% if @gmail %>
+    <% if @gmail.failed_at %>
+      <p class="text-rose-800">Falló la lectura de Gmail. Si se repite, revisá la autorización de Google.</p>
+    <% elsif @gmail.started_at || !@gmail.synced_at %>
+      <p>Importación en curso. Las pantallas esperan a que termine.</p>
+    <% elsif GmailConnection.fresh? %>
+      <p class="text-emerald-800">Conectado · Se revisa cada 5 minutos.</p>
+    <% else %>
+      <p class="text-amber-900">La sincronización está atrasada. Revisá la cola de trabajos.</p>
+    <% end %>
+    <p class="text-sm">Última lectura completa · <%= @gmail.synced_at&.strftime("%d/%m/%Y %H:%M") || "pendiente" %></p>
+    <% if @gmail.unrecognized.positive? %>
+      <p class="text-amber-900">Avisos sin interpretar en el último lote · <%= @gmail.unrecognized %>. Revisá los cambios en Airbnb.</p>
+    <% end %>
+    <div class="flex flex-wrap gap-4 items-center">
+      <%= button_to "Sincronizar ahora", admin_gmail_sync_path, class: "rounded-lg bg-sand-900 text-white px-4 py-2 cursor-pointer" %>
+      <%= button_to "Desconectar Gmail", admin_gmail_path, method: :delete, class: "text-rose-800 cursor-pointer",
+        data: { turbo_confirm: "Se borrarán la conexión y los nombres importados. Las fechas del calendario se conservan. ¿Continuar?" } %>
+    </div>
+  <% elsif @configured %>
+    <p class="text-sm">Google autoriza la lectura de todo el buzón. Solo consultamos avisos de reservas de Airbnb en español. No guardamos los mensajes. La primera lectura cubre un año.</p>
+    <%= button_to "Conectar Gmail", admin_gmail_path, form: { data: { turbo: false } }, class: "rounded-lg bg-sand-900 text-white px-4 py-2 cursor-pointer" %>
+  <% else %>
+    <p class="text-sm">Gmail está desconectado. Configurá las credenciales de Google en el servidor y registrá esta dirección de retorno.</p>
+    <code class="break-all text-sm"><%= admin_gmail_callback_url %></code>
+  <% end %>
+</section>
+<h2 class="font-semibold mb-3">Calendarios por propiedad</h2>
+<div class="divide-y divide-sand-200 rounded-2xl bg-white border border-sand-200 mb-6">
+  <% @properties.each do |property| %>
+    <div class="flex flex-wrap justify-between items-center gap-2 p-4 text-sm">
+      <%= link_to property.name, admin_property_path(property), class: "font-semibold underline" %>
+      <% sources = property.calendar_sources.select { |source| source.active? && source.airbnb_id } %>
+      <% if sources.empty? %><span>Revisá el enlace iCal y el anuncio de Airbnb</span><% end %>
+      <% sources.each do |source| %>
+        <span>Anuncio <%= source.airbnb_id %> · <%= source.current_for_display? ? "Actualizado" : "Sin sincronización reciente" %></span>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+<h2 class="font-semibold">Confirmaciones importadas</h2>
+<p class="text-sm text-sand-600 mb-3">Las fechas de los correos son las originales. Para mostrar un nombre se exige una coincidencia única con el calendario vigente.</p>
+<% if @reservations.empty? %><p class="text-sm">Todavía no hay confirmaciones vigentes.</p><% end %>
+<% @reservations.each do |stay| %>
+  <p class="border-b border-sand-200 py-3 text-sm"><strong><%= stay.first_name %></strong> · Anuncio <%= stay.listing_id %> · <%= stay.starts_on.strftime("%d/%m/%Y") %> a <%= stay.ends_on.strftime("%d/%m/%Y") %> <%= "· Cambio comunicado" if stay.changed_at %></p>
+<% end %>

@@ -10,6 +10,17 @@ class CalendarSource < ApplicationRecord
   validates :name, presence: true
   validates :ical_url, presence: true
 
+  def airbnb_id
+    path = ical_url.to_s[%r{\Ahttps://(?:www\.)?airbnb\.com(?:\.py)?/calendar/ical/(\d+)\.ics(?:\?|\z)}i, 1]
+    return unless path
+    public_id = property.airbnb_public_url.to_s[%r{\Ahttps://(?:www\.)?airbnb\.com(?:\.py)?/rooms/(\d+)(?:[/?#]|\z)}i, 1]
+    path if public_id.nil? || public_id == path
+  end
+
+  def current_for_display?
+    active? && last_status == "ok" && last_synced_at && last_synced_at >= 75.minutes.ago
+  end
+
   # Downloads the .ics and imports it, recording sync status. Any error is captured
   # in last_status (and re-raised so the job can retry).
   def import!
@@ -25,7 +36,11 @@ class CalendarSource < ApplicationRecord
   # a direct booking. Separated from the HTTP fetch so it can be tested directly.
   def import_from(ical_string)
     calendars = Icalendar::Calendar.parse(ical_string)
-    alert_collisions(sync_events(calendars.flat_map(&:events)))
+    raise ArgumentError, "Calendario no reconocido" if calendars.empty?
+    events = calendars.flat_map(&:events)
+    raise ArgumentError, "Evento incompleto" if events.any? { |e| e.uid.blank? || !e.dtstart || !e.dtend }
+    changed = transaction { sync_events(events) }
+    alert_collisions(changed)
   end
 
   private
@@ -46,10 +61,9 @@ class CalendarSource < ApplicationRecord
       changed = []
 
       events.each do |event|
-        uid = event.uid.to_s.presence or next
-        starts_on = event.dtstart&.to_date
-        ends_on = event.dtend&.to_date
-        next unless starts_on && ends_on
+        uid = event.uid.to_s
+        starts_on = event.dtstart.to_date
+        ends_on = event.dtend.to_date
 
         record = external_events.find_or_initialize_by(uid: uid)
         record.assign_attributes(starts_on: starts_on, ends_on: ends_on,
@@ -59,8 +73,8 @@ class CalendarSource < ApplicationRecord
         seen_uids << uid
       end
 
-      external_events.where.not(uid: seen_uids).destroy_all if seen_uids.any?
-      external_events.destroy_all if seen_uids.empty?
+      external_events.where.not(uid: seen_uids).destroy_all
+      external_events.reset
       changed
     end
 
