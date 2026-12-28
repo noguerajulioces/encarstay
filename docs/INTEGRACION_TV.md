@@ -23,7 +23,7 @@ Los formularios anteriores descartan nombre, teléfono, correo y notas. Los enla
 
 ## Probar en una copia local
 
-Usá una copia de desarrollo sin datos reales. El archivo `.ruby-version` del proyecto marca Ruby 4.0.3. También hacen falta Bundler, SQLite y libvips. Desde la raíz del repositorio, ejecutá los siguientes comandos.
+Usá una copia de desarrollo sin datos reales. El archivo `.ruby-version` del proyecto marca Ruby 4.0.10. También hacen falta Bundler, SQLite y libvips. Desde la raíz del repositorio, ejecutá los siguientes comandos.
 
 ```bash
 bundle install

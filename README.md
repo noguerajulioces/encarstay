@@ -1,7 +1,7 @@
 # Encar Stays
 
 [![CI](https://github.com/noguerajulioces/encarstay/actions/workflows/ci.yml/badge.svg)](https://github.com/noguerajulioces/encarstay/actions/workflows/ci.yml)
-![Ruby](https://img.shields.io/badge/Ruby-4.0.3-CC342D?logo=ruby&logoColor=white)
+![Ruby](https://img.shields.io/badge/Ruby-4.0.10-CC342D?logo=ruby&logoColor=white)
 ![Rails](https://img.shields.io/badge/Rails-8.1-CC0000?logo=rubyonrails&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)
 ![Hotwire](https://img.shields.io/badge/Hotwire-Turbo%20%2B%20Stimulus-5CD8E5?logoColor=black)
@@ -22,12 +22,12 @@ See [the catalog, host panel and integrations](docs/INTEGRACION_TV.md) and
 
 ## Stack
 
-Ruby 4.0.3 · Rails 8.1 · SQLite · Hotwire (Turbo + Stimulus) · Tailwind ·
+Ruby 4.0.10 · Rails 8.1 · SQLite · Hotwire (Turbo + Stimulus) · Tailwind ·
 Propshaft · Solid Queue/Cache/Cable · Kamal for deployment.
 
 ## Getting started
 
-Requirements: **Ruby 4.0.3** (see `.ruby-version`) and SQLite.
+Requirements: **Ruby 4.0.10** (see `.ruby-version`) and SQLite.
 
 ```bash
 bin/setup      # installs gems, prepares the database, and boots the app
