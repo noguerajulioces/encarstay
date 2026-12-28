@@ -75,6 +75,11 @@ class AirbnbNoticeTest < ActiveSupport::TestCase
     assert_nil parse(SUBJECT, BODY.sub("2:00 p.m.", "25:00"))
   end
 
+  def test_ambiguous_yearless_stays_that_already_ended_are_ignored
+    body = BODY.sub("23 de ene de 2027", "16 de dic").sub("25 de ene de 2027", "18 de dic")
+    assert_nil parse(SUBJECT.sub("23 ene", "16 dic"), body)
+  end
+
   private
     def parse(subject = SUBJECT, body = BODY)
       AirbnbNotice.parse(subject: subject, body: body, received_at: Time.new(2026, 12, 20, 9, 0, 0, "-03:00"))

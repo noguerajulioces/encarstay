@@ -9,6 +9,7 @@ class CalendarSource < ApplicationRecord
 
   validates :name, presence: true
   validates :ical_url, presence: true
+  before_update :reset_sync, if: -> { ical_url_changed? || active_changed? }
 
   def airbnb_id
     path = ical_url.to_s[%r{\Ahttps://(?:www\.)?airbnb\.com(?:\.py)?/calendar/ical/(\d+)\.ics(?:\?|\z)}i, 1]
@@ -24,10 +25,16 @@ class CalendarSource < ApplicationRecord
   # Downloads the .ics and imports it, recording sync status. Any error is captured
   # in last_status (and re-raised so the job can retry).
   def import!
-    import_from(fetch_ical)
-    update!(last_synced_at: Time.current, last_status: "ok")
+    revision = updated_at
+    started = Time.current
+    contents = fetch_ical
+    with_lock do
+      return unless active? && updated_at == revision
+      import_from(contents)
+      update!(last_synced_at: started, last_status: "ok")
+    end
   rescue => error
-    update!(last_synced_at: Time.current, last_status: "error: #{error.message}".truncate(150))
+    self.class.where(id: id, updated_at: revision).update_all(last_status: "error: #{error.class}", updated_at: Time.current)
     raise
   end
 
@@ -35,25 +42,40 @@ class CalendarSource < ApplicationRecord
   # upstream), and raises a collision alert for any new/changed event that overlaps
   # a direct booking. Separated from the HTTP fetch so it can be tested directly.
   def import_from(ical_string)
-    calendars = Icalendar::Calendar.parse(ical_string)
-    raise ArgumentError, "Calendario no reconocido" if calendars.empty?
-    events = calendars.flat_map(&:events)
-    raise ArgumentError, "Evento incompleto" if events.any? { |e| e.uid.blank? || !e.dtstart || !e.dtend }
+    events = read_events(ical_string)
     changed = transaction { sync_events(events) }
     alert_collisions(changed)
   end
 
   private
+    def reset_sync
+      self.last_status = self.last_synced_at = nil
+    end
+
+    def read_events(text)
+      calendars = Icalendar::Calendar.parse(text)
+      events = calendars.flat_map(&:events)
+      if calendars.empty? || calendars.size != text.scan(/^BEGIN:VCALENDAR\r?$/i).size ||
+          calendars.size != text.scan(/^END:VCALENDAR\r?$/i).size ||
+          events.size != text.scan(/^BEGIN:VEVENT\r?$/i).size ||
+          events.size != text.scan(/^END:VEVENT\r?$/i).size ||
+          events.size != text.scan(/^UID(?:;[^:\r\n]*)?:/i).size
+        raise ArgumentError, "Calendario incompleto"
+      end
+      if events.any? { |e| e.uid.blank? || !e.dtstart || !e.dtend || e.dtend.to_date <= e.dtstart.to_date } ||
+          events.map { |e| e.uid.to_s }.uniq.size != events.size
+        raise ArgumentError, "Evento incompleto o duplicado"
+      end
+      events.reject { |event| event.status.to_s.casecmp?("CANCELLED") }
+    end
+
     def fetch_ical
+      uri = URI.parse(ical_url)
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 15) do |http|
         http.get(uri.request_uri)
       end
       response.value # raises unless 2xx
       response.body
-    end
-
-    def uri
-      @uri ||= URI.parse(ical_url)
     end
 
     def sync_events(events)

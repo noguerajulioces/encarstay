@@ -3,7 +3,8 @@ require "test_helper"
 class AirbnbReservationTest < ActiveSupport::TestCase
   setup do
     @source = calendar_sources(:lago_airbnb)
-    @source.update!(ical_url: "https://www.airbnb.com/calendar/ical/4521.ics?s=private", last_synced_at: Time.current, last_status: "ok")
+    @source.update!(ical_url: "https://www.airbnb.com/calendar/ical/4521.ics?s=private")
+    @source.update!(last_synced_at: Time.current, last_status: "ok")
     @event = @source.external_events.create!(starts_on: Date.tomorrow, ends_on: Date.current + 4, uid: "abc", summary: "Reserved")
     @code = "HM1234ABCD"
     @mail = GmailConnection.create!(refresh_token: "fake-token", synced_at: Time.current)
@@ -11,12 +12,41 @@ class AirbnbReservationTest < ActiveSupport::TestCase
 
   test "matches only the same listing and stay and does not duplicate occupancy" do
     assert_no_difference [ "Booking.count", "ExternalEvent.count" ] do
-      2.times { receive(:confirmed) }
+      2.times { receive(:confirmed, at: 2.minutes.ago) }
     end
     assert_equal 1, AirbnbReservation.count
     assert_equal "Lucía", @event.airbnb_reservation.first_name
     @source.update!(ical_url: "https://www.airbnb.com/calendar/ical/9999.ics")
     assert_nil @event.airbnb_reservation
+  end
+
+  test "a new booking cannot borrow a stale calendar entry for the same dates" do
+    receive(:confirmed, at: 15.minutes.ago)
+    @source.update!(last_synced_at: 9.minutes.ago)
+    receive(:cancelled, at: 5.minutes.ago)
+    receive(:confirmed, code: "HMREBOOK12", at: 1.minute.ago)
+    assert_nil @event.airbnb_reservation
+    @source.update!(last_synced_at: Time.current)
+    assert_equal "HMREBOOK12", @event.airbnb_reservation.code
+  end
+
+  test "tentative and legacy cancelled events never provide a name, even with a matching code" do
+    receive(:confirmed, at: 15.minutes.ago)
+    %w[ TENTATIVE CANCELLED ].each do |status|
+      @event.update!(raw_payload: "STATUS:#{status}\r\nDESCRIPTION:https://www.airbnb.com/hosting/reservations/details/#{@code}")
+      assert_nil @event.airbnb_reservation
+    end
+  end
+
+  test "a new URL or a reactivated feed must sync before providing names" do
+    receive(:confirmed, at: 15.minutes.ago)
+    assert_predicate @source, :current_for_display?
+    @source.update!(active: false)
+    @source.update!(active: true)
+    assert_nil @event.airbnb_reservation
+    @source.update!(last_synced_at: Time.current, last_status: "ok")
+    @source.update!(ical_url: "https://www.airbnb.com/calendar/ical/8888.ics")
+    refute_predicate @source, :current_for_display?
   end
 
   test "unavailable nights, duplicate dates and conflicting codes cannot identify a guest" do

@@ -41,6 +41,7 @@ class AirbnbNotice < Data.define(:kind, :code, :listing_id, :first_name, :starts
         return unless fields
         arrival = local_date(*fields[0, 3], received)
         departure = local_date(*fields[3, 3], arrival)
+        return if fields[2].nil? && departure <= received
         return unless departure > arrival && arrival.day == header[2].to_i && arrival.month == month(header[3])
 
         check_in = local_time(*fields[6, 3])

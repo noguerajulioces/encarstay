@@ -5,7 +5,8 @@ class WelcomeTest < ActiveSupport::TestCase
     @property = properties(:lago)
     @day = Date.new(2027, 1, 24)
     @source = calendar_sources(:lago_airbnb)
-    @source.update!(ical_url: "https://www.airbnb.com/calendar/ical/4521.ics", last_synced_at: Time.current, last_status: "ok")
+    @source.update!(ical_url: "https://www.airbnb.com/calendar/ical/4521.ics")
+    @source.update!(last_synced_at: Time.current, last_status: "ok")
     GmailConnection.create!(refresh_token: "test", synced_at: Time.current)
   end
 
