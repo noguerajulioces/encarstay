@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000005) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000006) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -270,7 +270,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000005) do
     t.text "instructions", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "built_in", default: false, null: false
+    t.integer "credential_id"
+    t.string "model_id"
+    t.index ["credential_id"], name: "index_harness_bots_on_credential_id"
+    t.index ["user_id", "role"], name: "one_builtin_per_role", unique: true, where: "built_in = 1"
     t.index ["user_id"], name: "index_harness_bots_on_user_id"
+    t.check_constraint "(credential_id IS NULL) = (model_id IS NULL)", name: "bot_route"
   end
 
   create_table "harness_conversations", force: :cascade do |t|
@@ -279,6 +285,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000005) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_harness_conversations_on_user_id"
+  end
+
+  create_table "harness_credentials", force: :cascade do |t|
+    t.string "provider", null: false
+    t.string "name", null: false
+    t.text "encrypted_api_key"
+    t.datetime "revoked_at"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["provider", "name"], name: "index_harness_credentials_on_provider_and_name", unique: true
+    t.check_constraint "(revoked_at IS NULL) = (encrypted_api_key IS NOT NULL)", name: "active_credential_has_key"
   end
 
   create_table "harness_proposals", force: :cascade do |t|
@@ -307,9 +325,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000005) do
     t.string "error_message"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "credential_id"
+    t.string "model_id"
+    t.integer "credential_version"
     t.index ["conversation_id"], name: "index_harness_turns_on_conversation_id"
     t.index ["conversation_id"], name: "one_active_turn_per_conversation", unique: true, where: "status IN ('queued', 'running')"
+    t.index ["credential_id"], name: "index_harness_turns_on_credential_id"
     t.index ["user_id", "request_id"], name: "index_harness_turns_on_user_id_and_request_id", unique: true
+    t.check_constraint "(credential_id IS NULL) = (model_id IS NULL) AND (credential_id IS NULL) = (credential_version IS NULL)", name: "turn_route"
   end
 
   create_table "photos", force: :cascade do |t|
@@ -511,10 +534,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000005) do
   add_foreign_key "calendar_sources", "properties"
   add_foreign_key "external_events", "calendar_sources"
   add_foreign_key "guide_entries", "categories"
+  add_foreign_key "harness_bots", "harness_credentials", column: "credential_id"
   add_foreign_key "harness_bots", "users", on_delete: :cascade
   add_foreign_key "harness_conversations", "users", on_delete: :cascade
   add_foreign_key "harness_proposals", "harness_turns", column: "turn_id", on_delete: :cascade
   add_foreign_key "harness_turns", "harness_conversations", column: "conversation_id", on_delete: :cascade
+  add_foreign_key "harness_turns", "harness_credentials", column: "credential_id"
   add_foreign_key "harness_turns", "users", on_delete: :cascade
   add_foreign_key "photos", "properties"
   add_foreign_key "posts", "categories"
