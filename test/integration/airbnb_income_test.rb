@@ -56,6 +56,7 @@ class AirbnbIncomeTest < ActionDispatch::IntegrationTest
     assert_equal box.queries.first[:income_before], box.queries.last[:income_before]
     assert_equal "next", box.queries.last[:page_token]
     assert_equal 3, AirbnbIncomeEvent.count
+    assert_equal "Ana", AirbnbGuestName.sole.name
     assert_nil @gmail.income_failed_at
     assert_equal 1, report.payouts.size
     assert_equal "2027-01-04", report.payouts.sole["expected_on"]
@@ -161,6 +162,25 @@ class AirbnbIncomeTest < ActionDispatch::IntegrationTest
     refute_equal 99999, @home.cleaning_fee_cents
     patch admin_income_path, params: { properties: { @home.id => { income_owner: "Otro", cleaning_recipient: "Mamá" } } }
     assert_equal "Julio", @home.reload.income_owner
+  end
+
+  test "income page incorporates imported Gmail notices after the historical CSV exactly once" do
+    AirbnbLedger.create!(starts_on: "2026-12-25", ends_on: "2026-12-25", payments: [
+      { paid: 100, lines: [ { listing: "Anterior", amount: 100, gross: 100, service: 0, cleaning: 0,
+        kind: "Reserva", date: "2026-12-25", code: "OTHER" } ] }
+    ])
+    post admin_session_path, params: { email: "admin@example.com", password: "secret123" }
+    import(@confirm)
+    get admin_income_path(listing: @home.name)
+    assert_select ".income-forecast summary", /164,94/
+    assert_select "article header strong", "0,00"
+    import(@confirm, @payment, @payment)
+    get admin_income_path(listing: @home.name)
+    assert_select ".income-forecast summary", /0,00/
+    assert_select "article header strong", "164,94"
+    assert_select ".income-movements p", count: 1
+    assert_select ".income-unresolved", /Anuncio sin identificar/
+    refute_includes response.body, "checking 1111"
   end
 
   private

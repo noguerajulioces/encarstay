@@ -1,0 +1,145 @@
+<% content_for :title, "Ingresos por propiedad" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<div class="income property-income">
+  <div class="host-heading">
+    <div>
+      <h1>Ingresos</h1>
+      <small>Airbnb · USD · CSV hasta el <%= @ledger.ends_on.strftime("%d/%m/%Y") %></small>
+    </div>
+    <%= form_with url: admin_income_path, method: :get do %>
+      <%= hidden_field_tag :listing, @income.listing, id: nil %>
+      <%= select_tag :year, options_for_select(@income.years.reverse, @income.year), include_blank: "Todo el historial", aria: { label: "Período" }, onchange: "this.form.requestSubmit()" %>
+      <noscript><button>Ver</button></noscript>
+    <% end %>
+  </div>
+  <div class="income-status">
+    <% if Rails.env.development? && ENV["INCOME_DEMO"] == "1" %>
+      <strong>Prueba local · Correos simulados</strong>
+    <% elsif Rails.env.development? && ENV["INCOME_DEMO"] == "snapshot" %>
+      <strong>Copia local de producción · <%= @connection.income_synced_at.strftime("%d/%m/%Y %H:%M") %> · Sin sincronización</strong>
+    <% elsif !@connection %>
+      <%= link_to "Conectá Gmail para recibir nuevos movimientos", admin_integrations_path, class: "host-link" %>
+    <% else %>
+      <% if @connection.income_failed_at %>
+        <strong>Falló la sincronización de Gmail. Los importes pueden estar incompletos.</strong>
+      <% elsif @connection.income_started_at || !@connection.income_synced_at %>
+        Importando avisos de Gmail · Datos parciales
+      <% elsif @connection.income_synced_at < 20.minutes.ago %>
+        <strong>Gmail demorado</strong>
+      <% end %>
+      <% if @connection.income_failed_at || !@connection.income_synced_at || @connection.income_synced_at < 20.minutes.ago %>
+        <%= link_to "Revisar Gmail", admin_integrations_path, class: "host-link" %>
+      <% end %>
+      <% if @connection.income_synced_at %>
+        Última lectura de Gmail · <%= @connection.income_synced_at.strftime("%d/%m/%Y %H:%M") %>
+      <% end %>
+    <% end %>
+  </div>
+  <% if @income.listing %>
+    <div class="property-income-grid">
+      <nav aria-label="Neto por propiedad">
+        <h2>Neto por propiedad · USD</h2>
+        <% peak = @income.totals.values.map(&:abs).max %>
+        <% @income.totals.each do |name, value| %>
+          <%= link_to admin_income_path(listing: name, year: @income.year), aria: { current: ("page" if name == @income.listing) } do %>
+            <span><%= icon :home, klass: "size-5" %><%= name %></span>
+            <strong><%= income_usd(value) %></strong>
+            <%= income_meter(value, peak) %>
+          <% end %>
+        <% end %>
+      </nav>
+      <%= form_with url: admin_income_path, method: :get, class: "property-picker" do %>
+        <%= hidden_field_tag :year, @income.year, id: nil %>
+        <%= select_tag :listing, options_for_select(@income.totals.map { |name, value| ["#{name} · #{income_usd(value)}", name] }, @income.listing), aria: { label: "Propiedad" }, onchange: "this.form.requestSubmit()" %>
+        <noscript><button>Ver</button></noscript>
+      <% end %>
+      <article>
+        <header>
+          <h2><%= @income.listing %></h2>
+          <p>USD <strong><%= income_usd(@income.net) %></strong></p>
+          <span>Ingreso neto · <%= @income.year || "Todo el historial" %></span>
+        </header>
+        <div class="income-upcoming">
+          <details class="income-forecast">
+            <summary>Previsto por cobrar · USD <%= income_usd(@income.expected) %>
+              <small><%= @income.forecasts.size %> <%= @income.forecasts.one? ? "reserva con importe confirmado" : "reservas con importe confirmado" %></small>
+            </summary>
+            <small>Por fecha de llegada. Estos importes aún no se suman al neto.</small>
+            <% @income.forecasts.each do |entry| %>
+              <p><%= Date.iso8601(entry["date"]).strftime("%d/%m/%Y") %> · <%= entry["code"] %> <strong>USD <%= income_usd(entry["amount"]) %></strong>
+                <% if entry["overdue"] %><small>Esperando el aviso de pago de Airbnb</small><% end %>
+              </p>
+            <% end %>
+          </details>
+          <% if @income.pending.any? %>
+            <details class="income-pending">
+              <summary><%= @income.pending.size %> <%= @income.pending.one? ? "reserva modificada pendiente de importe" : "reservas modificadas pendientes de importe" %></summary>
+              <small>Airbnb no informó el nuevo importe. Estas reservas quedan fuera de la previsión hasta que llegue el aviso de pago o una nueva confirmación.</small>
+              <% @income.pending.each do |entry| %>
+                <p><%= entry["starts_on"] ? "Llegada original el #{entry["starts_on"].strftime("%d/%m/%Y")}" : "Sin fecha de llegada" %> · <%= entry["code"] %>
+                  <small>Modificada el <%= entry["changed_on"].strftime("%d/%m/%Y") %></small>
+                </p>
+              <% end %>
+            </details>
+          <% end %>
+        </div>
+        <section>
+          <h3>Cómo se calcula el neto</h3>
+          <dl>
+            <dt>Reservas brutas del historial<small>Incluyen USD <%= income_usd(@income.cleaning) %> de limpieza</small></dt>
+            <dd><%= income_usd(@income.gross) %></dd>
+            <dt>Comisión del historial</dt><dd><%= income_usd(-@income.service) %></dd>
+            <% @income.adjustments.each do |event| %>
+              <dt><%= event["kind"] %><small><%= Date.iso8601(event["date"]).strftime("%d/%m/%Y") %></small></dt>
+              <dd><%= income_usd(event["amount"]) %></dd>
+            <% end %>
+            <% unless @income.difference.zero? %>
+              <dt>Diferencia con el monto de las reservas</dt><dd><%= income_usd(@income.difference) %></dd>
+            <% end %>
+            <% if @income.payments.any? %>
+              <dt>Pagos y ajustes de Gmail<small>Netos de comisión, antes del reparto</small></dt>
+              <dd><%= income_usd(@income.net - @income.history_net) %></dd>
+            <% end %>
+            <dt>Ingreso neto</dt><dd><%= income_usd(@income.net) %></dd>
+          </dl>
+          <% if @income.payments.any? %>
+            <details class="income-movements">
+              <summary>Ver movimientos de Gmail (<%= @income.payments.size %>)</summary>
+              <% @income.payments.each do |entry| %>
+                <p><%= entry["kind"] %> · <%= Date.iso8601(entry["date"]).strftime("%d/%m/%Y") %> · <%= entry["code"] %> <strong>USD <%= income_usd(entry["amount"]) %></strong></p>
+              <% end %>
+            </details>
+          <% end %>
+          <div class="host-heading">
+            <h3>Neto por año · USD</h3>
+            <%= link_to "Ver todo", admin_income_path(listing: @income.listing), class: "host-link" if @income.year %>
+          </div>
+          <div class="property-years">
+            <% peak = @income.annual.values.compact.map(&:abs).max %>
+            <% @income.years.each do |year| %>
+              <% amount = @income.annual[year] %>
+              <% if amount %>
+                <%= link_to admin_income_path(listing: @income.listing, year: year), aria: { current: ("page" if year == @income.year) } do %>
+                  <small><%= year %></small><strong><%= income_usd(amount) %></strong>
+                  <%= income_meter(amount, peak) %>
+                <% end %>
+              <% else %>
+                <div><small><%= year %></small>—</div>
+              <% end %>
+            <% end %>
+          </div>
+        </section>
+      </article>
+    </div>
+  <% else %>
+    <p>No hay ingresos por propiedad en el historial.</p>
+  <% end %>
+  <% if @income.issues.any? %>
+    <details class="income-unresolved">
+      <summary>Otros avisos de Gmail · Todas las propiedades (<%= @income.issues.size %>)</summary>
+      <% @income.issues.each do |issue| %>
+        <p><%= [issue[:date].strftime("%d/%m/%Y"), issue[:code], issue[:reason]].compact.join(" · ") %></p>
+      <% end %>
+    </details>
+  <% end %>
+</div>

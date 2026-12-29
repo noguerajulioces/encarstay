@@ -1,0 +1,69 @@
+<% if rows.empty? %>
+  <p class="stay-empty"><%= show_listing ? "No hay reservas para estos filtros." : "No hay estadías actuales ni próximas registradas." %></p>
+<% else %>
+  <div class="stay-sheet">
+    <table>
+      <thead><tr>
+        <th>Huésped y reserva</th>
+        <% if show_listing %><th>Propiedad</th><% end %>
+        <th>Entrada / Salida</th><th>Noches</th><th>Estado</th><th class="amount">Neto USD</th><th class="amount">Previsto USD</th><th>Airbnb</th>
+      </tr></thead>
+      <tbody>
+        <% rows.each_with_index do |stay, index| %>
+          <tr>
+            <td>
+              <button type="button" aria-haspopup="dialog" onclick="document.getElementById('stay-<%= index %>').showModal()">
+                <strong><%= stay.guest || "Sin nombre" %></strong><small><%= stay.code %></small>
+              </button>
+            </td>
+            <% if show_listing %><td class="stay-title"><%= stay.listing %></td><% end %>
+            <td data-label="Entrada / Salida"><%= stay.arrival&.strftime("%d/%m/%Y") || "—" %><small><%= stay.departure&.strftime("%d/%m/%Y") || "—" %></small></td>
+            <td data-label="Noches"><%= stay.nights || "—" %></td>
+            <td><span class="stay-badge <%= stay.state %>"><%= AirbnbReservationRegister::STATES.fetch(stay.state) %></span></td>
+            <td data-label="Neto USD" class="amount"><strong><%= income_usd(stay.net) %></strong></td>
+            <td data-label="Previsto USD" class="amount"><%= income_usd(stay.expected) %></td>
+            <td>
+              <% if stay.host_url %>
+                <%= link_to "Abrir ↗", stay.host_url, aria: { label: "Abrir #{stay.code} en Airbnb" }, class: "host-link", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } %>
+              <% else %>
+                —
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <% rows.each_with_index do |stay, index| %>
+    <dialog id="stay-<%= index %>" class="stay-detail" aria-labelledby="guest-<%= index %>">
+      <div class="host-heading">
+        <span class="stay-badge <%= stay.state %>"><%= AirbnbReservationRegister::STATES.fetch(stay.state) %></span>
+        <form method="dialog" data-turbo="false"><button aria-label="Cerrar">×</button></form>
+      </div>
+      <h2 id="guest-<%= index %>"><%= stay.guest || "Sin nombre" %></h2>
+      <p><%= stay.listing %></p>
+      <small>Reserva · <%= stay.code %></small>
+      <dl>
+        <dt>Entrada</dt><dd><%= stay.arrival&.strftime("%d/%m/%Y") || "—" %></dd>
+        <dt>Salida</dt><dd><%= stay.departure&.strftime("%d/%m/%Y") || "—" %></dd>
+        <dt>Noches</dt><dd><%= stay.nights || "—" %></dd>
+      </dl>
+      <% if stay.changed_on %>
+        <p class="stay-note">Modificada el <%= stay.changed_on.strftime("%d/%m/%Y") %>. Las fechas son las originales. El nuevo importe queda fuera de la previsión hasta recibir un aviso de Airbnb.</p>
+      <% end %>
+      <h3>Movimientos de Airbnb</h3>
+      <% if stay.lines.empty? %><small>Sin pagos identificados.</small><% end %>
+      <% stay.lines.each do |line| %>
+        <div class="host-heading stay-line">
+          <span><%= line["kind"] %><small><%= Date.iso8601(line["date"]).strftime("%d/%m/%Y") %></small></span>
+          <strong>USD <%= income_usd(line["amount"]) %></strong>
+        </div>
+      <% end %>
+      <dl class="stay-note">
+        <dt>Neto liquidado</dt><dd><%= stay.net ? "USD #{income_usd(stay.net)}" : "—" %></dd>
+        <% if stay.expected %><dt>Previsto por cobrar</dt><dd>USD <%= income_usd(stay.expected) %></dd><% end %>
+      </dl>
+      <%= link_to "Abrir reserva en Airbnb ↗", stay.host_url, class: "host-action", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } if stay.host_url %>
+    </dialog>
+  <% end %>
+<% end %>

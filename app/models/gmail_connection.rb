@@ -13,6 +13,7 @@ class GmailConnection < ApplicationRecord
 
   def disconnect!
     with_lock do
+      AirbnbGuestName.where(source: "gmail").delete_all
       AirbnbReservation.delete_all
       destroy!
     end
@@ -31,6 +32,9 @@ class GmailConnection < ApplicationRecord
         notice = AirbnbNotice.parse(**message.to_h)
         if notice
           AirbnbReservation.receive(notice, at: message.received_at)
+          if notice.kind == :confirmed
+            AirbnbGuestName.remember(notice.code, AirbnbNotice.guest_name(message.subject, notice.first_name), at: message.received_at)
+          end
         else
           self.unrecognized += 1
         end
