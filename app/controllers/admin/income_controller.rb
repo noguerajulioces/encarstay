@@ -6,6 +6,7 @@ class Admin::IncomeController < Admin::BaseController
     @ledger = AirbnbLedger.latest
     if @ledger && params[:tab].blank? && params[:configure].blank? && params[:period].blank? && params[:code].blank?
       @connection = GmailConnection.first
+      @statement_available = AirbnbStatement.exists?
       @income = PropertyIncomeReport.new(@ledger, listing: params[:listing], year: params[:year])
       return render :by_property
     end

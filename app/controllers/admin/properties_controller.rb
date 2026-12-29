@@ -53,7 +53,14 @@ class Admin::PropertiesController < Admin::BaseController
 
     def attach_photos
       Array(params[:photos]).reject(&:blank?).each do |file|
-        @property.photos.create!(image: file, position: @property.photos.count)
+        content_type = Marcel::MimeType.for(file.tempfile) if file.is_a?(ActionDispatch::Http::UploadedFile)
+        unless ActiveStorage.variable_content_types.include?(content_type)
+          flash[:alert] = "Se omitieron los archivos vacíos o de formato no admitido."
+          next
+        end
+
+        image = { io: file.tempfile, filename: file.original_filename, content_type:, identify: false }
+        @property.photos.create!(image:, position: @property.photos.count)
       end
     end
 

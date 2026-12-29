@@ -105,12 +105,7 @@
     </div>
   <% end %>
 
-  <% if property.persisted? %>
-    <div class="host-panel">
-      <%= form.label :photos, "Agregar fotos", class: "host-label" %>
-      <%= file_field_tag "photos[]", id: "property_photos", multiple: true, accept: "image/*", class: "w-full min-w-0 text-sm" %>
-    </div>
-  <% end %>
+  <%= render "admin/properties/photo_dropzone", form: form if property.persisted? %>
 
   <div class="host-actions">
     <%= form.submit property.persisted? ? "Guardar cambios" : "Crear propiedad", class: "host-action" %>

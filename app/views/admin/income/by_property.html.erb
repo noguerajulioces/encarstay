@@ -6,11 +6,16 @@
       <h1>Ingresos</h1>
       <small>Airbnb · USD · CSV hasta el <%= @ledger.ends_on.strftime("%d/%m/%Y") %></small>
     </div>
-    <%= form_with url: admin_income_path, method: :get do %>
-      <%= hidden_field_tag :listing, @income.listing, id: nil %>
-      <%= select_tag :year, options_for_select(@income.years.reverse, @income.year), include_blank: "Todo el historial", aria: { label: "Período" }, onchange: "this.form.requestSubmit()" %>
-      <noscript><button>Ver</button></noscript>
-    <% end %>
+    <div class="host-actions">
+      <% if @statement_available %>
+        <%= link_to "Informe mensual de Airbnb", admin_income_path(tab: "statement", anchor: "mensual"), class: "host-link" %>
+      <% end %>
+      <%= form_with url: admin_income_path, method: :get do %>
+        <%= hidden_field_tag :listing, @income.listing, id: nil %>
+        <%= select_tag :year, options_for_select(@income.years.reverse, @income.year), include_blank: "Todo el historial", aria: { label: "Período" }, onchange: "this.form.requestSubmit()" %>
+        <noscript><button>Ver</button></noscript>
+      <% end %>
+    </div>
   </div>
   <div class="income-status">
     <% if Rails.env.development? && ENV["INCOME_DEMO"] == "1" %>

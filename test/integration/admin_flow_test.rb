@@ -319,6 +319,79 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the owner adds multiple photos in order with the property edit form" do
+    sign_in
+    get new_admin_property_path
+    assert_select 'input[name="photos[]"], script[src*="/photo_dropzone-"]', count: 0
+
+    get edit_admin_property_path(@property)
+    assert_select 'script[type="module"][src*="/photo_dropzone-"]', count: 1
+    assert_select 'form[enctype="multipart/form-data"][action=?]', admin_property_path(@property) do
+      assert_select "label[for=property_photos]", "Agregar fotos"
+      assert_select 'input#property_photos[type=file][name="photos[]"][multiple][accept=?]:not([hidden])', ActiveStorage.variable_content_types.join(",")
+    end
+
+    photos = %w[ icon.png icon-192.png ].map { |name| file_fixture_upload(Rails.public_path.join(name), "image/png") }
+    patch admin_property_path(@property), params: { property: { name: @property.name }, photos: }
+    assert_redirected_to admin_property_path(@property)
+    assert_equal %w[ icon.png icon-192.png ], @property.reload.photos.ordered.map { |photo| photo.image.filename.to_s }
+    follow_redirect!
+    assert_select "#flash [role=alert]", count: 0
+    assert_select 'button[aria-label="Eliminar foto"]', count: 2
+  end
+
+  test "a disguised SVG cannot break the admin or guest gallery when submitted with a PNG" do
+    sign_in
+    @property.update!(airbnb_public_url: "https://www.airbnb.com/rooms/4101")
+    svg = Rack::Test::UploadedFile.new(Rails.public_path.join("icon.svg"), "image/png", original_filename: "room.png")
+    png = file_fixture_upload(Rails.public_path.join("icon.png"), "image/png")
+    blobs = ActiveStorage::Blob.count
+    patch admin_property_path(@property), params: { property: { name: "Casa junto al lago" }, photos: [ svg, png ] }
+    assert_redirected_to admin_property_path(@property)
+    follow_redirect!
+    assert_response :success
+    assert_select "#flash [role=alert]", /Se omitieron/
+    assert_select 'button[aria-label="Eliminar foto"]', count: 1
+    assert_equal "Casa junto al lago", @property.reload.name
+    assert_equal blobs + 1, ActiveStorage::Blob.count
+    image = @property.photos.sole.image
+    assert_equal Rails.public_path.join("icon.png").binread, image.download
+
+    get property_path(@property)
+    assert_response :success
+    assert_select '[data-controller="gallery"]'
+    get edit_admin_property_path(@property)
+    assert_response :success
+    get rails_storage_proxy_path(image.variant(:card_small))
+    assert_response :success
+    assert_equal "image/webp", response.media_type
+  end
+
+  test "unsupported and empty uploads create no blobs and do not undo a valid property update" do
+    sign_in
+    svg = file_fixture_upload(Rails.public_path.join("icon.svg"), "image/svg+xml")
+    invalid = Rack::Test::UploadedFile.new(StringIO.new("not a photo"), "image/jpeg", original_filename: "room.jpg")
+    empty = Rack::Test::UploadedFile.new(StringIO.new, "image/png", original_filename: "empty.png")
+    assert_no_difference [ "Photo.count", "ActiveStorage::Blob.count" ] do
+      patch admin_property_path(@property), params: { property: { capacity: 7 }, photos: [ svg, invalid, empty ] }
+    end
+    assert_redirected_to admin_property_path(@property)
+    assert_equal 7, @property.reload.capacity
+    follow_redirect!
+    assert_select "#flash [role=alert]", /Se omitieron/
+  end
+
+  test "an invalid property edit leaves the gallery unchanged and still offers the photo field" do
+    sign_in
+    photo = file_fixture_upload(Rails.public_path.join("icon.png"), "image/png")
+    assert_no_difference [ "Photo.count", "ActiveStorage::Blob.count" ] do
+      patch admin_property_path(@property), params: { property: { name: "" }, photos: [ photo ] }
+    end
+    assert_response :unprocessable_entity
+    assert_select 'label[for="property_photos"]', "Agregar fotos"
+    assert_select 'input[name="photos[]"][multiple]'
+  end
+
   test "the owner links a guest listing without changing historical pricing" do
     sign_in
     get edit_admin_property_path(@property)

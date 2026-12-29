@@ -1,8 +1,12 @@
 <% data = proposal.data %>
 <article class="proposal" id="<%= dom_id(proposal) %>">
   <% if proposal.kind == "event" %>
-    <% date = Time.zone.rfc3339(data["starts_at"]) %>
-    <time datetime="<%= date.iso8601 %>" class="studio-label v2-badge" data-tone="blue"><%= work_icon :calendar %><%= l(date, format: :long) %></time>
+    <% if (time = local_assigns[:agenda_time]) %>
+      <time datetime="<%= time.iso8601 %>" class="studio-label v2-badge" data-tone="blue"><%= work_icon :clock %><%= time.strftime("%H:%M") %></time>
+    <% else %>
+      <% date = Time.zone.rfc3339(data["starts_at"]) %>
+      <time datetime="<%= date.iso8601 %>" class="studio-label v2-badge" data-tone="blue"><%= work_icon :calendar %><%= l(date, format: :long) %></time>
+    <% end %>
     <h3><%= data["title"] %></h3>
     <p class="venue"><%= icon :pin, klass: "size-4" %> <%= data["address"] %></p>
     <p><%= data["summary"] %></p>

@@ -284,6 +284,51 @@ class HarnessTest < ActionDispatch::IntegrationTest
     assert Post.exists?(draft.id)
   end
 
+  test "the local agenda groups proposals by Paraguay day and keeps each event's actions" do
+    sign_in
+    connect_bots
+    url = "https://agenda.example.org/fin-de-semana"
+    event = { address: "Costanera", summary: "Música en vivo.", description: "Entrada libre.", source_url: url }
+    respond_with({ answer: "Encontré tres eventos.", proposals: [
+      event.merge(title: "Cierre", starts_at: "2027-02-13T21:00:00-03:00"),
+      event.merge(title: "Apertura", starts_at: "2027-02-12T23:55:00-03:00"),
+      event.merge(title: "Concierto", starts_at: "2027-02-13T00:05:00-03:00")
+    ] }, search: [ { type: "web_search_result", url: url, title: "Agenda municipal", encrypted_content: "opaque" } ])
+    ask("research", "¿Qué hay el fin de semana?")
+    turn = Harness::Turn.sole
+    assert_select ".source-note", /Comprobá la fecha y el lugar/
+    assert_select "h2 time", count: 2 do |days|
+      assert_equal %w[2027-02-12 2027-02-13], days.map { |day| day["datetime"] }
+    end
+    assert_select ".event-agenda h2 span", "1 evento"
+    assert_select ".event-agenda h2 span", "2 eventos"
+    assert_select "ol li article h3", count: 3 do |titles|
+      assert_equal %w[Apertura Concierto Cierre], titles.map(&:text)
+    end
+
+    opening = turn.proposals.find { |proposal| proposal.data["title"] == "Apertura" }
+    opening.update!(data: opening.data.merge("starts_at" => "2027-02-13T02:55:00Z"))
+    get harness_turn_path(turn)
+    assert_select "section[aria-labelledby]:has(h2 time[datetime='2027-02-12'])" do
+      assert_select "li", count: 1
+      assert_select "article#harness_proposal_#{opening.id}" do
+        assert_select "time[datetime='2027-02-12T23:55:00-03:00']", "23:55"
+        assert_select "a[href=?][rel='noopener noreferrer']", url, /Agenda municipal/
+        assert_select "form[action=?] button", harness_proposal_draft_path(opening), "Guardar borrador"
+        path = harness_conversation_path(turn.conversation, bot: "writing", proposal_id: opening.id, anchor: "harness_proposal_#{opening.id}")
+        assert_select "a[href=?]", path, "Pasar a Redacción"
+      end
+    end
+    assert_select "section[aria-labelledby]:has(h2 time[datetime='2027-02-13']) li article time", count: 2 do |times|
+      assert_equal %w[00:05 21:00], times.map { |time| time.text.strip }
+    end
+
+    post harness_proposal_draft_path(opening), as: :turbo_stream
+    assert_turbo_stream action: :replace, target: "actions_harness_proposal_#{opening.id}" do
+      assert_select "a[href=?]", edit_admin_guide_entry_path(GuideEntry.events.sole), "Abrir borrador"
+    end
+  end
+
   test "a web result travels through writing and SEO before the host publishes" do
     sign_in
     connect_bots
@@ -298,6 +343,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
     research = Harness::Turn.sole
     assert_equal "web_search", @provider_request.fetch("tools").sole.fetch("name")
     assert_equal 4, @provider_request.fetch("tools").sole.fetch("max_uses")
+    assert_select "article time", "12 de febrero de 2027 a las 19:00"
     assert_select "a[href=?]", url
     assert_select "a", /Pasar a Redacción/
     assert_equal 0, GuideEntry.events.count

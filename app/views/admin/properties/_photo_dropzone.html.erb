@@ -1,0 +1,23 @@
+<%= javascript_include_tag "photo_dropzone", type: "module", preload_links_header: false %>
+<div class="host-panel photo-dropzone" id="<%= dom_id(form.object, :photo_dropzone) %>" data-turbo-permanent data-controller="photo-dropzone">
+  <%= form.label :photos, "Agregar fotos", class: "host-label" %>
+  <div class="photo-drop" data-action="dragover->photo-dropzone#drag dragleave->photo-dropzone#leave drop->photo-dropzone#drop">
+    <div class="photo-prompt" data-photo-dropzone-target="prompt" hidden>
+      <span class="photo-stack"><%= work_icon :send %></span>
+      <span>Arrastrá las fotos acá o <strong>elegilas en tu dispositivo</strong></span>
+      <small id="photo-note">Se suben al guardar los cambios.</small>
+    </div>
+    <%= file_field_tag "photos[]", id: "property_photos", multiple: true, accept: ActiveStorage.variable_content_types.join(","), class: "w-full min-w-0 text-sm",
+          aria: { describedby: "photo-note photo-error" }, data: { photo_dropzone_target: "input", action: "change->photo-dropzone#select" } %>
+  </div>
+  <p id="photo-error" role="alert" data-photo-dropzone-target="error"></p>
+  <output for="property_photos" class="sr-only" data-photo-dropzone-target="status"></output>
+  <ul aria-label="Fotos seleccionadas" data-photo-dropzone-target="list"></ul>
+  <template data-photo-dropzone-target="row">
+    <li>
+      <img alt="" width="40" height="40">
+      <div><strong></strong><small></small></div>
+      <button type="button" class="work-tool" data-action="photo-dropzone#remove"><%= work_icon :x %></button>
+    </li>
+  </template>
+</div>

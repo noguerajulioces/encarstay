@@ -1,0 +1,36 @@
+<% ticks = income_chart_ticks(entries.map { |_, row| row.fetch("total") }) %>
+<% span = [ ticks.last - ticks.first, 1 ].max %>
+<% last_key, last_row = entries.last %>
+<figure class="income-chart" data-controller="income-chart">
+  <figcaption>
+    Total Airbnb · <%= year %>
+    <span class="income-chart-value">USD <strong data-income-chart-target="amount"><%= income_usd(last_row.fetch("total")) %></strong></span>
+    <span data-income-chart-target="month"><%= statement_month_label(@statement, Date.iso8601("#{last_key}-01")) %></span>
+  </figcaption>
+  <div class="income-chart-frame">
+    <div class="income-chart-grid" aria-hidden="true">
+      <% ticks.each do |tick| %>
+        <span class="<%= "income-chart-zero" if tick.zero? %>"></span>
+      <% end %>
+    </div>
+    <div class="income-chart-axis" aria-hidden="true">
+      <% ticks.each do |tick| %>
+        <span><%= income_usd(tick).delete_suffix(",00") %></span>
+      <% end %>
+    </div>
+    <div class="income-chart-bars" style="--baseline: <%= (-ticks.first * 100.0 / span).round(4) %>%">
+      <% entries.each do |key, row| %>
+        <% month = Date.iso8601("#{key}-01") %>
+        <% amount = row.fetch("total") %>
+        <div class="income-chart-bar" aria-hidden="true" data-income-chart-target="bar"
+            data-month="<%= statement_month_label(@statement, month) %>" data-amount="<%= income_usd(amount) %>">
+          <i class="<%= class_names(negative: amount.negative?, zero: amount.zero?) %>" style="height: <%= (amount.abs * 100.0 / span).round(4) %>%"></i>
+          <span><%= l(month, format: "%b").capitalize %></span>
+        </div>
+      <% end %>
+      <input type="range" min="1" max="<%= entries.size %>" value="<%= entries.size %>" hidden
+          aria-label="Total Airbnb por mes de <%= year %>" data-income-chart-target="slider"
+          data-action="input->income-chart#read pointerdown->income-chart#start pointermove->income-chart#move keydown.esc->income-chart#reset">
+    </div>
+  </div>
+</figure>

@@ -1,0 +1,19 @@
+<% events = proposals.map { |proposal| [ Time.zone.rfc3339(proposal.data.fetch("starts_at")), proposal ] } %>
+<% events.sort_by! { |time, proposal| [ time, proposal.id ] } %>
+<div class="event-agenda" role="region" aria-label="Agenda en hora de Paraguay">
+  <% events.group_by { |time, _| time.to_date }.each do |day, entries| %>
+    <% heading = dom_id(turn, "agenda_#{day.iso8601}") %>
+    <section aria-labelledby="<%= heading %>">
+      <h2 id="<%= heading %>">
+        <%= work_icon :calendar %>
+        <time datetime="<%= day.iso8601 %>"><%= l(day, format: "%A %-d de %B de %Y").capitalize %></time>
+        <span><%= pluralize(entries.size, "evento", "eventos") %></span>
+      </h2>
+      <ol role="list">
+        <% entries.each do |time, proposal| %>
+          <li><%= render "harness/turns/proposal", turn: turn, proposal: proposal, agenda_time: time %></li>
+        <% end %>
+      </ol>
+    </section>
+  <% end %>
+</div>

@@ -272,6 +272,60 @@ a.host-sheet:hover, a.income-block:hover { border-color: var(--border-strong); }
   .host-movements li { gap: .5rem; grid-template-columns: 2.5rem 4rem minmax(0,1fr); }
 }
 
+.photo-dropzone { font-size: var(--arc-text-sm); }
+.photo-drop { position: relative; }
+.photo-prompt:not([hidden]) {
+  display: grid;
+  pointer-events: none;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-8) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-control);
+  text-align: center;
+  text-wrap: balance;
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+.photo-prompt:not([hidden]) + input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.photo-drop:has(input:focus-visible) .photo-prompt { outline: 2px solid var(--link-accent); outline-offset: 2px; }
+.photo-drop:hover .photo-prompt { background: var(--surface-muted); border-color: var(--text-muted); }
+.photo-drop[data-dragging] .photo-prompt { background: var(--accent-soft); border: 1px solid var(--link-accent); }
+.photo-stack { display: grid; margin-bottom: var(--space-2); }
+.photo-stack::before, .photo-stack::after, .photo-stack .work-icon {
+  grid-area: 1 / 1;
+  width: 2rem;
+  height: 2.375rem;
+  border: 1px solid var(--border-strong);
+  border-radius: .5rem;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-resting);
+  transition: transform var(--duration-spring) var(--ease-spring);
+}
+.photo-stack::before { content: ""; transform: translate(-8px, 2px) rotate(-12deg); }
+.photo-stack::after { content: ""; transform: translate(8px, 2px) rotate(12deg); }
+.photo-stack .work-icon { z-index: 1; padding: 5px; color: var(--link-accent); }
+.photo-drop[data-dragging] .photo-stack .work-icon { transform: translateY(-6px); }
+.photo-dropzone strong { font-weight: 500; }
+.photo-prompt strong { color: var(--link-accent); }
+.photo-dropzone small { color: var(--text-secondary); font-size: var(--arc-text-xs); }
+.photo-dropzone [role=alert]:not(:empty) { margin-top: var(--space-3); color: var(--danger); }
+.photo-dropzone li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  margin-top: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.photo-dropzone li img { width: 40px; height: 40px; border-radius: .625rem; object-fit: cover; background: var(--surface-muted); }
+.photo-dropzone li strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.photo-dropzone .work-tool { color: var(--text-secondary); }
+@media (pointer: coarse), (max-width: 640px) {
+  .photo-dropzone .work-tool { width: 44px; min-height: 44px; }
+}
+
 .host-month { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; font-size: var(--arc-text-base); }
 .host-month strong { min-width: 7.6rem; text-align: center; font-weight: 500; }
 .host-month a[aria-label] { min-width: var(--control-height-md); padding-inline: .5rem; }
@@ -499,6 +553,19 @@ a.income-report-link:hover { background: var(--hover); }
 .stay-hero p { color: var(--text-secondary); }
 .stay-settings { margin: 2rem 0 1rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
 .stay-filters { display: grid; grid-template-columns: 1.2fr 1.5fr 1fr 1fr auto auto; gap: .625rem; margin-top: 1.5rem; }
+.stay-active { margin-top: var(--space-3); }
+.stay-active a {
+  max-width: 100%;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  border-color: color-mix(in oklab, var(--link-accent) 20%, var(--border));
+  background: var(--accent-soft);
+  font-weight: 400;
+}
+.stay-active a:hover { background: var(--accent-soft-hover); }
+.stay-active span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stay-active strong, .stay-active .work-icon { color: var(--link-accent); font-weight: 500; }
+.stay-active .work-icon { width: 1rem; height: 1rem; }
 .stay-stats { margin: 1.25rem 0 1.625rem; }
 .stay-stats strong { font-size: clamp(1.125rem, 2.55cqi, 1.625rem); }
 .stay-stats small { margin-top: .25rem; color: var(--text-muted); }

@@ -13,10 +13,16 @@
     </header>
     <% if turn.completed? %>
       <p class="reply-text"><%= turn.answer %></p>
-      <% if turn.role == "research" && turn.proposals.any? %>
+      <% proposals = turn.proposals.to_a %>
+      <% has_events = turn.role == "research" && proposals.any? %>
+      <% if has_events %>
         <p class="source-note"><%= work_icon :info %>Comprobá la fecha y el lugar en cada fuente antes de publicar.</p>
       <% end %>
-      <%= render partial: "harness/turns/proposal", collection: turn.proposals, as: :proposal, locals: { turn: turn } %>
+      <% if has_events && proposals.many? %>
+        <%= render "harness/turns/agenda", turn: turn, proposals: proposals %>
+      <% else %>
+        <%= render partial: "harness/turns/proposal", collection: proposals, as: :proposal, locals: { turn: turn } %>
+      <% end %>
       <button type="button" class="reply-copy" aria-label="Copiar respuesta" title="Copiar respuesta" data-action="harness#copy">
         <%= work_icon :copy %><%= work_icon :check %><span role="status"></span>
       </button>
