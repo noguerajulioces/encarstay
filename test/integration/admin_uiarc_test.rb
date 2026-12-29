@@ -34,7 +34,14 @@ class AdminUiarcTest < ActionDispatch::IntegrationTest
     end
     assert_select "article[data-kind=ui]", count: 124
     assert_select "article[data-kind=block][data-group=blocks]", count: 15
-    assert_select "article[data-area]", count: 39
+    assert_select "article[data-area]", count: 51
+    assert_select "article[data-slug]:not([data-area])", count: 88
+    %w[
+      date-range-picker confirm-morph combobox segmented-control timeline filter-toolbar file-dropzone
+      bar-chart radio-cards onboarding-checklist comparison-table notification-center
+    ].each do |slug|
+      assert_select "article[data-slug=?][data-area] .uiarc-area", slug, "En la app"
+    end
     assert_select "article[data-slug=command-palette][data-area=Chat]", /Buscá y elegí acciones/
     assert_select 'dialog template iframe[sandbox="allow-scripts"][referrerpolicy="no-referrer"]', count: 1
     assert_select "article button[aria-haspopup=dialog]", count: 139

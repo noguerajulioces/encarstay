@@ -16,7 +16,18 @@ class UiarcGallery
       page-header stats-band metric-card empty-states empty-state card badge status-dot tabs chip-group
       progress usage-meter calendar activity-heatmap sortable-data-table
     ].index_with("Panel"),
-    **%w[ chat-thread command-palette search-field dialog accordion copy-button ].index_with("Chat")
+    **%w[ chat-thread command-palette search-field dialog accordion copy-button ].index_with("Chat"),
+    **%w[ date-range-picker confirm-morph ].index_with("Calendario"),
+    "combobox" => "Chat · Redacción, SEO y GEO",
+    "segmented-control" => "SEO y GEO",
+    "timeline" => "Agenda local",
+    "filter-toolbar" => "Reservas",
+    "file-dropzone" => "Editar propiedad",
+    "bar-chart" => "Ingresos",
+    "radio-cards" => "Crear y editar bots",
+    "onboarding-checklist" => "Claves de API",
+    "comparison-table" => "Configurar modelo",
+    "notification-center" => "Resumen"
   }.freeze
 
   def self.pieces

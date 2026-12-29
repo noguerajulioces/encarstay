@@ -31,7 +31,7 @@ Para usar la versión original en React, configurá el alias `@/` en la carpeta 
 
 [arc.css](../../app/assets/stylesheets/arc.css) define los colores, la tipografía, las superficies y los tiempos de transición dentro de `.workspace`. La clase `.work-dark` activa el modo oscuro y las preferencias del sistema reducen el movimiento. Los nombres `--arc-text-*` permiten mantener los tamaños de Tailwind. Los rellenos azules del modo oscuro se ajustaron para mejorar el contraste del texto blanco.
 
-Las 39 piezas de esta tabla son referencias visuales adaptadas a las pantallas actuales. Los controles conservan la semántica de Rails y del navegador. Por ejemplo, las tablas usan el diseño visual de `sortable-data-table` y mantienen las opciones de orden que tenía cada listado. La vista de inicio de sesión conserva el formulario de email y contraseña.
+Las 51 piezas de esta tabla se adaptaron a las pantallas actuales. Los controles conservan la semántica de Rails y del navegador. Por ejemplo, las tablas usan el diseño visual de `sortable-data-table` y mantienen las opciones de orden que tenía cada listado. La vista de inicio de sesión conserva el formulario de email y contraseña.
 
 | Pantalla | Piezas de UIArc |
 |---|---|
@@ -39,6 +39,17 @@ Las 39 piezas de esta tabla son referencias visuales adaptadas a las pantallas a
 | [Formularios](../../app/assets/stylesheets/workspace.css) | `button`, `input`, `form-field`, `checkbox`, `radio-group`, `select`, `textarea`, `rich-text-editor`, `alert` |
 | [Panel](../../app/assets/stylesheets/host.css) | `page-header`, `stats-band`, `metric-card`, `empty-states`, `empty-state`, `card`, `badge`, `status-dot`, `tabs`, `chip-group`, `progress`, `usage-meter`, `calendar`, `activity-heatmap`, `sortable-data-table` |
 | [Chat](../../app/assets/stylesheets/harness.css) | `chat-thread`, `command-palette`, `search-field`, `dialog`, `accordion`, `copy-button` |
+| [Calendario · Mantenimiento y uso propio](../../app/views/admin/calendar/_maintenance.html.erb) | `date-range-picker`, `confirm-morph` |
+| [Chat · Elegir evento o artículo](../../app/views/harness/conversations/_material_picker.html.erb) | `combobox` |
+| [SEO y GEO · Comparar versiones](../../app/views/harness/turns/_proposal.html.erb) | `segmented-control` |
+| [Agenda local · Eventos por día](../../app/views/harness/turns/_agenda.html.erb) | `timeline` |
+| [Reservas · Filtros activos](../../app/views/admin/reservations/index.html.erb) | `filter-toolbar` |
+| [Editar propiedad · Agregar fotos](../../app/views/admin/properties/_photo_dropzone.html.erb) | `file-dropzone` |
+| [Ingresos · Informe mensual de Airbnb](../../app/views/admin/income/_income_chart.html.erb) | `bar-chart` |
+| [Crear y editar bots · Perfil y permisos](../../app/views/harness/bots/_form.html.erb) | `radio-cards` |
+| [Claves de API · Estado de los bots](../../app/views/harness/credentials/index.html.erb) | `onboarding-checklist` |
+| [Configurar modelo · Proveedores](../../app/views/harness/_provider_comparison.html.erb) | `comparison-table` |
+| [Resumen · Avisos de sincronización](../../app/views/admin/dashboard/_notifications.html.erb) | `notification-center` |
 
 [workspace_controller.js](../../app/javascript/controllers/workspace_controller.js) conserva las preferencias y controla la barra lateral. [harness_controller.js](../../app/javascript/controllers/harness_controller.js) gestiona la búsqueda por teclado, el copiado y el chat.
 
