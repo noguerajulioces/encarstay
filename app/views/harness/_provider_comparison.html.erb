@@ -1,0 +1,32 @@
+<details class="provider-comparison">
+  <summary>Comparar proveedores<%= work_icon :chevron_down %></summary>
+  <p>Para <%= Harness::Bot::DEFAULTS.fetch("research") %> y otros bots de <%= HarnessHelper::PROFILES.fetch("research")[:label] %>, elegí un modelo de la lista con búsqueda web.</p>
+  <table>
+    <caption class="sr-only">Modelos y búsqueda web por proveedor</caption>
+    <thead>
+      <tr>
+        <th scope="col">Proveedor</th>
+        <th scope="col">Modelos sugeridos</th>
+        <th scope="col">Búsqueda web</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% Harness::Provider.all.each do |provider| %>
+        <tr>
+          <th scope="row"><%= provider.name %></th>
+          <td>
+            <ul>
+              <% provider.models.each do |model| %>
+                <li><%= model %></li>
+              <% end %>
+            </ul>
+          </td>
+          <td>
+            <span class="provider-capability" aria-hidden="true">Búsqueda web</span>
+            <% if provider.web_search? %><%= work_icon :check %>Sí<% else %>No<% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</details>

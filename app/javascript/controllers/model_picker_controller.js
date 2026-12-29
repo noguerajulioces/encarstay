@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["role", "description", "credential", "fields", "choice", "custom", "model", "hint", "router"]
+  static targets = ["role", "credential", "fields", "choice", "custom", "model", "hint", "router"]
   static values = { role: String }
 
   connect() {
@@ -9,12 +9,9 @@ export default class extends Controller {
   }
 
   changeRole() {
-    if (this.hasRoleTarget) {
-      this.roleValue = this.roleTarget.value
-      this.descriptionTarget.textContent = this.roleTarget.selectedOptions[0].dataset.description
-    }
     if (!this.hasCredentialTarget) return
 
+    if (this.hasRoleTarget) this.roleValue = this.roleTargets.find(radio => radio.checked)?.value || ""
     this.hintTarget.hidden = !this.research
     for (const option of this.credentialTarget.options) {
       option.disabled = this.research && option.dataset.search === "false"

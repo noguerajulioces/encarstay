@@ -1,6 +1,6 @@
 <% content_for :title, "Configurar modelo" %>
 <% content_for :heading do %><%= link_to "Equipo de bots", harness_root_path, class: "work-title" %><% end %>
-<%= turbo_frame_tag "model-picker" do %>
+<%= turbo_frame_tag "model-picker", target: ("_top" unless turbo_frame_request?) do %>
   <section class="studio-page studio-width">
     <h1>Modelo de <%= @bot.name %></h1>
     <p>Elegí la clave compartida y el modelo para este bot en tu cuenta.</p>
@@ -20,12 +20,13 @@
           <%= form.submit "Guardar modelo", class: "studio-button" %>
         </div>
       <% else %>
-        <p><%= @bot.role == "research" ? "Para buscar eventos necesitás una clave de Anthropic u OpenAI." : "Agregá una clave de API para empezar." %></p>
+        <p><%= @bot.role == "research" ? web_search_hint : "Agregá una clave de API para empezar." %></p>
         <%= link_to "Agregar clave", new_harness_credential_path(bot: @bot.key), class: "studio-button" %>
       <% end %>
     <% end %>
     <% unless @bot.built_in? %>
       <%= link_to "Editar instrucciones del bot", edit_harness_bot_path(@bot), class: "studio-link edit-bot", data: { turbo_frame: "_top" } %>
     <% end %>
+    <%= render "harness/provider_comparison" %>
   </section>
 <% end %>

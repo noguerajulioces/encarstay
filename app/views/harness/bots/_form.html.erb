@@ -8,12 +8,18 @@
       <%= form.label :name, "Nombre" %>
       <%= form.text_field :name, required: true, maxlength: 60, placeholder: "Ej. Agenda cultural" %>
     </div>
-    <div>
-      <%= form.label :role, "Perfil y permisos" %>
-      <%= form.select :role, HarnessHelper::PROFILES.map { |role, profile| [ profile[:label], role, { data: { description: profile[:description] } } ] },
-          {}, required: true, data: { model_picker_target: "role", action: "model-picker#changeRole" } %>
-      <small data-model-picker-target="description"></small>
-    </div>
+    <fieldset data-action="change->model-picker#changeRole">
+      <legend class="host-label">Perfil y permisos</legend>
+      <div class="profile-cards">
+        <% HarnessHelper::PROFILES.each do |role, profile| %>
+          <label>
+            <span><%= bot_icon(role) %><%= profile[:label] %></span>
+            <%= form.radio_button :role, role, required: true, data: { model_picker_target: "role" } %>
+            <small><%= profile[:description] %></small>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
     <div>
       <%= form.label :instructions, "Instrucciones" %>
       <%= form.text_area :instructions, rows: 4, required: true, maxlength: 4000,

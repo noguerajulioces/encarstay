@@ -3,10 +3,10 @@
 <% required = local_assigns.fetch(:require_selection, false) %>
 <div>
   <%= form.label :credential_token, "Clave de API" %>
-  <%= form.select :credential_token, credential_options,
+  <%= form.select :credential_token, credential_options(bot),
       { include_blank: required ? "Elegí una clave" : "Sin configurar", selected: selected&.selection_token },
       required: required, data: { model_picker_target: "credential", action: "model-picker#change" } %>
-  <small data-model-picker-target="hint">La búsqueda web requiere Anthropic u OpenAI.</small>
+  <%= tag.small web_search_hint, hidden: bot.role != "research", data: { model_picker_target: "hint" } %>
   <small data-model-picker-target="router" hidden>OpenRouter envía el pedido al proveedor que sirve el modelo. Para elegir otro, usá el formato <code>proveedor/modelo</code>.</small>
 </div>
 <div data-model-picker-target="fields">
