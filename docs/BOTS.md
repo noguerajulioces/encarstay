@@ -5,6 +5,53 @@ Usá la misma cuenta que en `/admin`. Cada administrador tiene sus propios
 bots y conversaciones. Cuando guardás una propuesta, el borrador pasa al
 panel compartido.
 
+## Conectar los bots
+
+1. Abrí **Claves de API** en la barra lateral del panel o del chat. Elegí
+   **Agregar clave**, seleccioná **Anthropic** y dale un nombre reconocible,
+   como «Equipo editorial». Todos los administradores verán ese nombre.
+2. Pegá la clave únicamente en el campo **Clave de API** y elegí **Guardar
+   clave**. Si empezaste desde el chat, se abre el selector de modelo.
+   Desde **Claves de API**, buscá **Modelos de tus bots** y elegí
+   **Configurar** junto a **Agenda local**.
+3. Elegí la clave y un modelo, por ejemplo `claude-sonnet-5-6`. Marcá **Usar
+   también en mis otros bots compatibles sin configurar** si querés empezar
+   con la misma conexión en todo tu equipo. Elegí **Guardar modelo**.
+4. Para cambiar un solo bot, abrilo y tocá el modelo en la caja de mensaje.
+   Podés elegir otra clave del mismo proveedor o pasar a otro proveedor.
+   Podés guardar varias claves por proveedor, cada una con su propio nombre.
+
+| Proveedor | Eventos con búsqueda web | Redacción, SEO y chat |
+| --- | --- | --- |
+| [Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) | Sí | Sí |
+| [OpenAI](https://developers.openai.com/api/docs/guides/tools-web-search) | Sí | Sí |
+| [Google Gemini](https://ai.google.dev/gemini-api/docs/structured-output) | No | Sí |
+| [OpenRouter](https://openrouter.ai/docs/guides/features/structured-outputs) | No | Sí |
+
+Para investigar eventos, usá uno de los modelos del selector y verificá
+que tu cuenta tenga acceso a la búsqueda web. Cada pedido permite hasta
+cuatro búsquedas con Encarnación, Itapúa, como ubicación de referencia.
+Para los demás perfiles, **Otro modelo…** acepta un identificador de texto
+que admita respuestas estructuradas. En OpenRouter usá `proveedor/modelo`.
+La aplicación verifica el formato. El proveedor confirma el acceso cuando
+enviás el primer mensaje. Las consultas, búsquedas y reintentos pueden
+consumir crédito.
+
+## Compartir y reemplazar claves
+
+Todos los administradores pueden usar, reemplazar o eliminar una clave
+compartida. Después de guardarla, el panel solo muestra su nombre, proveedor
+y fecha de actualización. Cada administrador elige su propia configuración
+para los bots. Los demás no ven sus conversaciones ni sus instrucciones.
+
+- **Reemplazar** conserva el nombre, el proveedor y las asignaciones de
+  todos los bots. Los próximos mensajes usarán la nueva clave.
+- **Eliminar** borra la clave cifrada del registro y conserva los chats.
+  Los bots afectados necesitan otra clave. Para volver a agregar una clave
+  del mismo proveedor, elegí un nombre nuevo.
+- Para invalidar la clave en el servicio de origen, revocala también en la
+  consola del proveedor. El panel no puede cancelar una consulta ya enviada.
+
 ## De una búsqueda a una nota
 
 1. Abrí **Agenda local**. Probá con «Buscá conciertos en Encarnación para el
@@ -53,34 +100,16 @@ entrada es gratuita o falta confirmar el precio».
 
 Cambiar de bot conserva el hilo. Si pasás una ficha a Redacción y después
 elegís otro redactor en el equipo, la ficha sigue adjunta. También funciona
-entre bots de SEO. Elegí **Nueva conversación** para empezar otro tema.
-Eliminar un bot conserva sus mensajes. Desde **Ver todas** podés
+entre bots de SEO. Elegí **Nuevo chat** para empezar otro tema.
+**Buscar chats** (⌘K o Ctrl+K) busca en los títulos, mensajes y respuestas de
+tu cuenta. En el menú de tu cuenta podés activar **Modo oscuro** para el
+chat y el panel. El navegador recuerda el tema y el estado de la barra lateral.
+
+Eliminar un bot conserva sus mensajes. Desde **Ver historial** podés
 borrar una conversación y sus propuestas. Los borradores guardados siguen
 en el panel. Conservá la fuente del evento antes de borrar el hilo.
 
-## Conectar Anthropic
-
-1. Con el Ruby indicado en `.ruby-version`, ejecutá `bundle install` y
-   `bin/rails db:prepare`.
-2. Definí `ANTHROPIC_API_KEY` en el entorno de Rails y del proceso que ejecuta
-   las tareas. También se admite `anthropic.api_key` en las credenciales
-   cifradas de Rails. Evitá pegar la clave en un mensaje o guardarla en Git.
-3. Verificá que la cuenta permita la [búsqueda web de Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool).
-   El modelo predeterminado es `claude-sonnet-5-6`. Si elegís otro mediante
-   `HARNESS_MODEL`, comprobá que admita la búsqueda web y las
-   [salidas estructuradas](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).
-4. Iniciá o reiniciá la aplicación con `bin/dev`. En producción, el flujo de
-   GitHub Actions entrega el secreto `ANTHROPIC_API_KEY` a Kamal. El proceso
-   de Solid Queue corre con Puma. Al cambiar el secreto, hacé un nuevo despliegue.
-
-Sin clave podés gestionar bots, leer el historial y revisar propuestas
-guardadas. Para comprobar la conexión, enviá una consulta breve a Agenda
-local y revisá el enlace de un resultado. Las solicitudes y búsquedas pueden
-generar cargos en tu cuenta. El límite configurado es de cuatro búsquedas
-por pedido de investigación. Las consultas usan Encarnación, Itapúa, como
-ubicación fija para orientar los resultados.
-
-## Qué recibe Anthropic
+## Qué recibe el proveedor
 
 Cada mensaje incluye el pedido, el nombre y las instrucciones del bot, la
 selección adjunta y hasta seis intercambios anteriores completados del mismo
@@ -88,6 +117,10 @@ hilo. Los textos largos se recortan. Si elegís un borrador, se envía su
 contenido en español. SEO recibe también el título y la descripción de la
 portada y hasta ocho fichas públicas por sección. No se adjuntan reservas,
 calendarios privados ni datos de acceso de los alojamientos.
+
+Si cambiás de bot o de proveedor dentro del mismo chat, el próximo pedido
+incluye ese contexto. Con OpenRouter, también lo recibe el proveedor que
+ejecuta el modelo elegido. Para empezar sin el historial, usá **Nuevo chat**.
 
 No incluyas nombres de huéspedes, códigos de reserva ni secretos en los
 mensajes o instrucciones. Las conversaciones y propuestas se guardan en la
@@ -97,14 +130,37 @@ ni a la publicación automática.
 ## Si un pedido falla
 
 El pedido sigue en segundo plano si cerrás la página. Volvé al historial
-para ver la respuesta. Si falló, revisá el aviso y elegí **Reintentar**. Si
-lleva cinco minutos sin avanzar, revisá el proceso de tareas. Reintentar
-puede generar otra consulta a Anthropic. Volver a guardar la misma propuesta
-no duplica el borrador.
+para ver la respuesta. Si falló, revisá el aviso y elegí **Reintentar**.
+Si lleva cinco minutos sin avanzar, revisá el proceso de tareas. Volver
+a guardar la misma propuesta no duplica el borrador.
+
+Cada pedido usa la conexión y el modelo elegidos al enviarlo, incluso si
+cambiás el bot después. Si alguien reemplazó o eliminó la clave antes de
+que se procese, el pedido se detiene. Revisá la conexión y enviá un mensaje
+nuevo. Los pedidos anteriores a la incorporación de las claves en la base
+de datos tampoco se reenvían automáticamente.
+
+## Instalación y respaldos
+
+Con el Ruby de `.ruby-version`, ejecutá `bundle install`, `bin/rails db:prepare`
+y `bin/dev`. En producción Solid Queue corre con Puma. Las claves de los
+proveedores se cargan desde el panel y los cambios se aplican sin reiniciar
+Rails ni desplegar de nuevo. Si venís de la versión con una clave global,
+cargala una vez desde **Claves de API** y configurá tus bots. El sistema
+no importa claves del entorno ni de las credenciales de Rails.
+
+Rails cifra cada clave con [Active Support MessageEncryptor](https://api.rubyonrails.org/classes/ActiveSupport/MessageEncryptor.html)
+(AES-256-GCM) antes de guardarla. El servidor web y los procesos de tareas
+necesitan el mismo `secret_key_base` estable. Guardá un respaldo de ese
+secreto separado de la base. Si usás las credenciales cifradas de Rails,
+conservá también su clave maestra. En desarrollo, Rails puede usar
+`tmp/local_secret.txt`. Si perdés o cambiás el secreto sin volver a cifrar
+las claves, vas a tener que reemplazarlas desde el panel.
 
 Las pruebas usan RubyLLM con respuestas HTTP simuladas. Se pueden ejecutar
 sin una clave y sin consumir crédito.
 
 ```sh
-bin/rails test test/models/harness test/jobs/harness test/integration/harness_test.rb
+bin/rails tailwindcss:build
+bin/rails test test/models/harness test/jobs/harness test/integration/harness*_test.rb
 ```

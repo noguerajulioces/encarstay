@@ -22,8 +22,10 @@ See [the catalog, host panel and integrations](docs/INTEGRACION_TV.md) and
 
 Hosts can open **Equipo de bots** at `/harness` to research local events,
 write blog drafts and review content for search engines and AI answers.
-The [setup and usage guide](docs/BOTS.md) covers RubyLLM, Anthropic web
-search, custom bots and the review step before publication.
+Open **Claves de API** in the sidebar to add an encrypted, shared credential.
+Each host chooses a credential and model per bot. The [setup and usage
+guide](docs/BOTS.md) covers RubyLLM, web search with Anthropic or OpenAI,
+text models from Gemini and OpenRouter, and how to review drafts.
 
 ## Stack
 
