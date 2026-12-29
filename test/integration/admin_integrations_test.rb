@@ -41,4 +41,25 @@ class AdminIntegrationsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Anuncio 8888"
     refute_includes response.body, source.ical_url
   end
+  test "confirmed stays paginate in a frame with safe host links and original dates" do
+    post admin_session_path, params: { email: "admin@example.com", password: "secret123" }
+    get admin_integrations_path
+    assert_select "turbo-frame#confirmations", /Todavía no hay/
+    11.times do |i|
+      AirbnbReservation.create!(code: "HM123456%02d" % i, first_name: "Ana", listing_id: "123",
+        starts_on: Date.current, ends_on: Date.tomorrow, changed_at: (Time.current if i.zero?))
+    end
+    get admin_integrations_path
+    assert_select "turbo-frame#confirmations tbody tr", count: 10
+    assert_select "tbody tr:first-child", /Cambio comunicado/
+    assert_select 'a[href="https://www.airbnb.com/hosting/reservations/details/HM12345600"][target="_blank"]'
+    assert_select "a[href=?]", admin_integrations_path(page: 2), text: "Siguiente"
+
+    get admin_integrations_path(page: 2), headers: { "Turbo-Frame" => "confirmations" }
+    assert_select "turbo-frame#confirmations tbody tr", count: 1
+    assert_select "tbody a", /HM12345610/
+    assert_select "nav a", text: "Anterior"
+    assert_select "#confirmations nav a", text: "Siguiente", count: 0
+    assert_nil AirbnbReservation.new(code: "../invalid").host_url
+  end
 end

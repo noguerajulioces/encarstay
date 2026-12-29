@@ -1,6 +1,10 @@
 class AirbnbReservation < ApplicationRecord
   scope :identified, -> { where(cancelled_at: nil).where.not(first_name: nil) }
 
+  def host_url
+    "https://www.airbnb.com/hosting/reservations/details/#{code}" if code.to_s.match?(/\A#{AirbnbNotice::CODE}\z/)
+  end
+
   # Gmail can return newer pages before the original confirmation.
   def self.receive(notice, at:)
     record = find_or_initialize_by(code: notice.code)

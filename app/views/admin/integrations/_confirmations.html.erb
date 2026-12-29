@@ -1,0 +1,52 @@
+<div class="overflow-x-auto rounded-2xl border border-sand-200 bg-white">
+  <table class="w-full text-left text-sm" aria-labelledby="confirmations-title">
+    <thead class="bg-sand-100 text-xs text-sand-600">
+      <tr>
+        <th scope="col" class="p-2 sm:px-4">Huésped<span class="md:hidden"> y anuncio</span></th>
+        <th scope="col" class="hidden p-2 md:table-cell">Alojamiento</th>
+        <th scope="col" class="p-2">Entrada <span class="sm:hidden">/ salida</span></th>
+        <th scope="col" class="hidden p-2 sm:table-cell">Salida</th>
+        <th scope="col" class="p-2 text-right sm:px-4">Airbnb</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-sand-200">
+      <% @reservations.each do |stay| %>
+        <% home = @property_names[stay.listing_id] || "Anuncio #{stay.listing_id}" %>
+        <tr>
+          <th scope="row" class="p-2 font-semibold wrap-anywhere sm:px-4">
+            <%= stay.first_name %>
+            <span class="block text-xs font-normal text-sand-600 md:hidden"><%= home %></span>
+            <% if stay.changed_at %>
+              <span class="block text-xs font-medium text-amber-900">Cambio comunicado</span>
+            <% end %>
+          </th>
+          <td class="hidden p-2 md:table-cell"><%= home %></td>
+          <td class="p-2 tabular-nums">
+            <%= stay.starts_on.strftime("%d/%m/%Y") %>
+            <span class="block sm:hidden"><%= stay.ends_on.strftime("%d/%m/%Y") %></span>
+          </td>
+          <td class="hidden p-2 tabular-nums sm:table-cell"><%= stay.ends_on.strftime("%d/%m/%Y") %></td>
+          <td class="p-2 text-right sm:px-4">
+            <% if (url = stay.host_url) %>
+              <%= link_to url, target: "_blank", rel: "noopener noreferrer", data: { turbo: false },
+                    aria: { label: "Abrir reserva #{stay.code} en Airbnb" },
+                    class: "host-link inline-flex items-center gap-1 py-1 text-xs underline sm:text-sm" do %>
+                <%= stay.code %> <%= icon :external_link, klass: "size-3.5" %>
+              <% end %>
+            <% else %>
+              Sin enlace
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <% if @pages > 1 %>
+    <nav aria-label="Páginas de confirmaciones" class="flex items-center justify-between border-t border-sand-200 px-3 py-2 text-sm">
+      <% button = "host-link rounded-lg border border-sand-200 px-3 py-2 font-medium" %>
+      <span><%= link_to "Anterior", admin_integrations_path(page: @page - 1), class: button if @page > 1 %></span>
+      <span aria-live="polite">Página <%= @page %> de <%= @pages %></span>
+      <span><%= link_to "Siguiente", admin_integrations_path(page: @page + 1), class: button if @page < @pages %></span>
+    </nav>
+  <% end %>
+</div>

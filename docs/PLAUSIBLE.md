@@ -109,3 +109,31 @@ In the dashboard, use **Outbound Link: Click** to count departures to public Air
   in server backups if visit history matters.
 - The proxy fails soft: if the Plausible stack is down, the site keeps working
   and the proxy answers 502 (script) with no visitor-facing impact.
+
+## Navigation clicks
+
+In the site's Goals settings, add a custom event goal for each exact name below.
+Use total conversions for click counts over the selected period. Unique conversions
+count visitors. The menu combines desktop and mobile across languages.
+
+| Event name | Link |
+| --- | --- |
+| Menu properties | Alojamientos |
+| Menu guide | Qué hacer |
+| Menu blog | Blog |
+| Menu search | Buscar |
+| Guide places | Lugares |
+| Guide events | Eventos |
+
+Stimulus calls the existing Plausible tracker on click. Page loads and Turbo
+prefetches do not trigger these goals. No booking or guest data is added.
+
+## Airbnb booking intent
+
+Create the custom event goal `Airbnb listing click`. Filter by this goal and
+break down by `property` (public slug) or `source` (Rails controller/action).
+Use total conversions for clicks and unique conversions for distinct visitors
+as estimated by Plausible. The event covers the home page, comparison, listing
+and guide links. It excludes the trips footer and private host links.
+Do not add outbound-link totals to this goal, as the same click may appear in
+both. This measures intent, not arrival, identity or a completed booking.

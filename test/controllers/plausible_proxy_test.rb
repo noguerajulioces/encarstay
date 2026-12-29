@@ -35,6 +35,19 @@ class PlausibleProxyTest < ActionDispatch::IntegrationTest
     ENV.delete("PLAUSIBLE_DOMAIN")
   end
 
+  test "public menu and guide links have stable click goals across locales" do
+    I18n.available_locales.each do |locale|
+      get attractions_path(locale: (locale unless locale == I18n.default_locale))
+      assert_response :success
+      %w[properties guide blog search].each do |item|
+        assert_select 'header a[data-navigation-goal-param=?][data-action="click->navigation#track"]', "Menu #{item}", count: 2
+      end
+      %w[places events].each do |item|
+        assert_select 'main nav[data-controller="navigation"] a[data-navigation-goal-param=?]', "Guide #{item}", count: 1
+      end
+    end
+  end
+
   private
     # Points the proxy at a port nothing listens on — enough to exercise the
     # routing, the whitelist, and the fail-soft path without a real server.
