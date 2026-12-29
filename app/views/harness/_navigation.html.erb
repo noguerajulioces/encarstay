@@ -2,8 +2,10 @@
   <%= link_to harness_root_path(bot: @conversation && @bot&.key), class: "work-item", title: "Nuevo chat" do %>
     <%= work_icon :compose %><span>Nuevo chat</span>
   <% end %>
-  <%= link_to harness_conversations_path, class: "work-item", title: "Buscar chats", data: { action: "harness#search:prevent" } do %>
+  <%= link_to harness_conversations_path, class: "work-item", title: "Buscar chats",
+      aria: { keyshortcuts: "Meta+K Control+K" }, data: { action: "harness#search:prevent" } do %>
     <%= work_icon :search %><span>Buscar chats</span>
+    <span class="work-keys" aria-hidden="true"><kbd data-workspace-target="modifier">Ctrl</kbd><kbd>K</kbd></span>
   <% end %>
 </nav>
 <nav aria-label="Equipo">

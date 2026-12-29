@@ -9,7 +9,7 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <%= stylesheet_link_tag "tailwind", "workspace", "harness", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "tailwind", "arc", "workspace", "harness", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
   <body class="<%= class_names("workspace studio", "work-dark": dark_workspace?) %>" data-controller="harness" data-action="keydown@window->harness#shortcut">

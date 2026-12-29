@@ -1,11 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["sidebar", "toggle", "area", "opener", "menu"]
+  static targets = ["sidebar", "toggle", "area", "opener", "menu", "modifier"]
 
   connect() {
     this.mobile = window.matchMedia("(max-width: 780px)")
     this.compact = this.element.classList.contains("is-compact")
+    if (this.hasModifierTarget && /Mac|iPhone|iPad/.test(navigator.platform)) this.modifierTarget.textContent = "⌘"
     this.reset = () => this.layout(false)
     this.mobile.addEventListener("change", this.reset)
     this.reset()

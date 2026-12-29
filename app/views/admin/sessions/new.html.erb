@@ -1,13 +1,34 @@
 <% content_for :title, "Ingresar" %>
-<div>
-  <%= image_tag "encar-stays-symbol-green.png", alt: "Encar Stays" %>
-  <h1>Panel del anfitrión</h1>
-  <%= render "shared/flash_messages" %>
+<svg class="work-rings" aria-hidden="true">
+  <svg x="50%" y="50%" overflow="visible">
+    <path d="M-2400 0H2400 M0 -2400V2400" />
+    <% 14.times do |index| %>
+      <circle r="<%= 224 + index * 60 %>" />
+    <% end %>
+  </svg>
+</svg>
+<header>
+  <%= link_to root_path, class: "work-mark" do %>
+    <%= image_tag "encar-stays-symbol-green.png", alt: "" %>Encar Stays
+  <% end %>
+  <%= link_to root_path, class: "work-return" do %>Volver al sitio <%= work_icon :external_link %><% end %>
+</header>
+<section aria-labelledby="login-title">
+  <h1 id="login-title">Panel del anfitrión</h1>
+  <% if request.post? && alert %>
+    <div class="work-flash"><%= render "shared/flash_messages" %></div>
+  <% else %>
+    <p role="status"><%= notice || alert || "Ingresá con tu cuenta de administrador." %></p>
+  <% end %>
   <%= form_with url: admin_session_path, method: :post do %>
-    <%= label_tag :email, "Email" %>
-    <%= email_field_tag :email, params[:email], required: true, autofocus: true, autocomplete: "username" %>
-    <%= label_tag :password, "Contraseña" %>
-    <%= password_field_tag :password, nil, required: true, autocomplete: "current-password" %>
+    <div>
+      <%= label_tag :email, "Email" %>
+      <%= email_field_tag :email, params[:email], required: true, autofocus: true, autocomplete: "username", autocapitalize: "none" %>
+    </div>
+    <div>
+      <%= label_tag :password, "Contraseña" %>
+      <%= password_field_tag :password, nil, required: true, autocomplete: "current-password" %>
+    </div>
     <%= submit_tag "Ingresar" %>
   <% end %>
-</div>
+</section>

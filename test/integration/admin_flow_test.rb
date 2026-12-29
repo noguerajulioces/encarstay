@@ -12,6 +12,21 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
   test "the admin area requires signing in" do
     get admin_root_path
     assert_redirected_to new_admin_session_path
+    follow_redirect!
+    assert_select "link[rel=stylesheet][href*='/arc-']", count: 1
+    assert_select "[role=status]", "Iniciá sesión para continuar."
+    assert_select "form[action=?]", admin_session_path do
+      assert_select "input[type=email][autocomplete=username][required]"
+      assert_select "input[type=password][autocomplete=current-password][required]"
+    end
+  end
+
+  test "sign-in errors keep the email and clear the password" do
+    post admin_session_path, params: { email: users(:admin).email, password: "incorrect" }
+    assert_response :unprocessable_entity
+    assert_select "[role=alert]", "Email o contraseña incorrectos."
+    assert_select "input[type=email][value=?]", users(:admin).email
+    assert_select "input[type=password][value]", count: 0
   end
 
   test "workspace preferences apply on the first render of both private areas only" do
@@ -26,6 +41,7 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_includes response.headers.fetch("Cache-Control"), "no-store"
       assert_select "meta[name=turbo-cache-control][content=no-cache]"
+      assert_select "link[rel=stylesheet][href*='/arc-']", count: 1
       assert_select "body.workspace.work-dark .work-layout.is-compact" do
         assert_select "button[role=switch][aria-checked=true]", text: /Modo oscuro/
         assert_select "a[href=?]", harness_credentials_path, text: /Claves de API/
@@ -33,7 +49,7 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     end
     get root_path
     assert_response :success
-    assert_select "body.workspace, .work-layout, link[rel=stylesheet][href*=workspace]", count: 0
+    assert_select "body.workspace, .work-layout, link[rel=stylesheet][href*=workspace], link[rel=stylesheet][href*='/arc-']", count: 0
   end
 
   test "saving and deleting in admin editors use separate forms in the browser" do
