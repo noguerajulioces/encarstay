@@ -20,6 +20,11 @@ name only when a recent calendar entry matches a verified confirmation.
 See [the catalog, host panel and integrations](docs/INTEGRACION_TV.md) and
 [TV setup and daily use](docs/TELEVISORES.md). Both guides are in Spanish.
 
+Hosts can open **Equipo de bots** at `/harness` to research local events,
+write blog drafts and review content for search engines and AI answers.
+The [setup and usage guide](docs/BOTS.md) covers RubyLLM, Anthropic web
+search, custom bots and the review step before publication.
+
 ## Stack
 
 Ruby 4.0.10 · Rails 8.1 · SQLite · Hotwire (Turbo + Stimulus) · Tailwind ·
