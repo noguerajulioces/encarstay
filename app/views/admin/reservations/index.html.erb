@@ -1,0 +1,27 @@
+<% content_for :title, "Reservas" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<div class="stay-register">
+  <div class="host-heading">
+    <div><h1>Reservas</h1><small>Airbnb · Historial y correos · USD</small></div>
+    <%= link_to "Ver propiedad →", admin_property_path(@home), class: "host-link" if @home %>
+  </div>
+  <%= form_with url: admin_reservations_path, method: :get, class: "stay-filters" do %>
+    <%= search_field_tag :q, @query, placeholder: "Huésped o código", aria: { label: "Huésped o código" }, maxlength: 100 %>
+    <%= select_tag :listing, options_for_select(@listings, @listing), include_blank: "Todas las propiedades", aria: { label: "Propiedad" }, onchange: "this.form.requestSubmit()" %>
+    <%= select_tag :state, options_for_select(AirbnbReservationRegister::STATES.invert, @state), include_blank: "Todos los estados", aria: { label: "Estado" }, onchange: "this.form.requestSubmit()" %>
+    <%= select_tag :period, options_for_select([["En curso y próximas", "next"]] + @years, @period), include_blank: "Todas las fechas", aria: { label: "Llegada" }, onchange: "this.form.requestSubmit()" %>
+    <button class="host-action">Buscar</button>
+    <%= link_to "Limpiar", admin_reservations_path, class: "host-link" %>
+  <% end %>
+  <%= render "summary", rows: @rows %>
+  <%= render "table", rows: @items, show_listing: true %>
+  <div class="host-heading stay-pager">
+    <small><%= @items.empty? ? 0 : @offset + 1 %>–<%= @offset + @items.size %> de <%= @rows.size %> reservas</small>
+    <nav aria-label="Páginas de reservas">
+      <%= link_to "← Anterior", admin_reservations_path(**@filters, page: @page - 1), class: "host-link" if @page > 1 %>
+      <span><%= @page %> / <%= @pages %></span>
+      <%= link_to "Siguiente →", admin_reservations_path(**@filters, page: @page + 1), class: "host-link" if @page < @pages %>
+    </nav>
+  </div>
+  <small>El año corresponde a la entrada. En Ingresos se usa la fecha del pago. Las reservas modificadas muestran las fechas originales.</small>
+</div>

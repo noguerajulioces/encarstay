@@ -16,7 +16,13 @@ class GmailConnectionTest < ActiveSupport::TestCase
     travel_to Time.zone.local(2026, 12, 20) do
       @link.import_page!(mailbox: mailbox([ @message ]))
       assert_equal "Ana", AirbnbReservation.sole.first_name
+      assert_equal "Ana López", AirbnbGuestName.sole.name
+      travel 60.days
+      AirbnbReservation.prune!
+      assert_empty AirbnbReservation.all
+      assert_equal "Ana López", AirbnbGuestName.sole.name
       @link.disconnect!
+      assert_empty AirbnbGuestName.all
       assert_empty AirbnbReservation.all
       assert_empty GmailConnection.all
     end

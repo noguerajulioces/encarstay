@@ -2,6 +2,10 @@ class AirbnbReservation < ApplicationRecord
   scope :identified, -> { where(cancelled_at: nil).where.not(first_name: nil) }
 
   def host_url
+    self.class.host_url(code)
+  end
+
+  def self.host_url(code)
     "https://www.airbnb.com/hosting/reservations/details/#{code}" if code.to_s.match?(/\A#{AirbnbNotice::CODE}\z/)
   end
 

@@ -3,8 +3,13 @@ class Admin::IncomeController < Admin::BaseController
     "payouts" => "Cobros", "review" => "Revisar" }.freeze
 
   def show
-    @statement = AirbnbStatement.order(ends_on: :desc, issued_on: :desc).first
     @ledger = AirbnbLedger.latest
+    if @ledger && params[:tab].blank? && params[:configure].blank? && params[:period].blank? && params[:code].blank?
+      @connection = GmailConnection.first
+      @income = PropertyIncomeReport.new(@ledger, listing: params[:listing], year: params[:year])
+      return render :by_property
+    end
+    @statement = AirbnbStatement.order(ends_on: :desc, issued_on: :desc).first
     if params[:tab] == "ledger" && @ledger
       @lines = @ledger.lines
       @years = @lines.map { |line| line["date"].first(4) }.uniq.sort

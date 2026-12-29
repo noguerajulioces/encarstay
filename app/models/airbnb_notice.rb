@@ -26,6 +26,13 @@ class AirbnbNotice < Data.define(:kind, :code, :listing_id, :first_name, :starts
     end
   end
 
+  def self.guest_name(subject, fallback)
+    subject = subject.to_s.squish.delete("\u2066\u2067\u2068\u2069").sub(/\.\.\z/, ".")
+    name = subject[/\AReservación confirmada [-–—] (.+) llega el \d{1,2} (?:de )?\p{L}+\.?\z/i, 1]
+    return fallback unless name&.match?(/\A[\p{L}\p{M} .’'&-]{1,120}\z/) && name.split.first == fallback
+    name
+  end
+
   class << self
     private
       def confirmation(header, body, received)

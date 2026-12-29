@@ -32,4 +32,30 @@ class AirbnbLedgerTest < ActionDispatch::IntegrationTest
     assert_select "tfoot a", "109,01"
     assert_select "#movimientos tbody tr", count: 4
   end
+
+  test "income shows net by listing across years without charging cleaning or cohost payments twice" do
+    data = export + <<~CSV
+      01/01/2024,Payout,,,USD,,12,,,,,,,
+      01/01/2024,Reserva,DEF,Casa,USD,5,,,1,,,6,2024,
+      01/01/2024,Reserva,GHI,Loft,USD,7,,,1,,,8,2024,
+    CSV
+    AirbnbLedger.import!(StringIO.new(data))
+    get admin_income_path
+    assert_redirected_to new_admin_session_path
+    post admin_session_path, params: { email: "admin@example.com", password: "secret123" }
+    get admin_income_path
+    assert_response :success
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_select "article header strong", "114,01"
+    assert_select "article dt small", "Incluyen USD 10,50 de limpieza"
+    assert_select "article dd", "-1,00"
+    assert_select ".property-years a", count: 2
+    refute_includes response.body, "coanfitrión"
+    get admin_income_path(listing: "Loft", year: "2024")
+    assert_select "article header strong", "7,00"
+    assert_select ".property-years a", count: 1
+    get admin_income_path(listing: "Loft", year: "2025")
+    assert_select "article header h2", "Casa"
+    assert_select "article header strong", "109,01"
+  end
 end

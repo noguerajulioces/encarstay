@@ -6,6 +6,10 @@ class Admin::PropertiesController < Admin::BaseController
   end
 
   def show
+    register = AirbnbReservationRegister.new
+    @listing = register.listing_for(@property)
+    @stays = register.stays.select { |stay| stay.listing == @listing }
+    @upcoming = register.upcoming(@stays).first(5)
   end
 
   def new

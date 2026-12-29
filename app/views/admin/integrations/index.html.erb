@@ -7,7 +7,7 @@
 <section class="my-6 rounded-2xl border border-sand-200 bg-white p-5 space-y-3">
   <h2 class="font-semibold">Correos de Airbnb</h2>
   <% if @gmail %>
-    <%= link_to "Ver ingresos e historial de cobros →", admin_income_path(period: "all"), class: "host-link" %>
+    <%= link_to "Ver ingresos e historial de cobros →", admin_income_path, class: "host-link" %>
     <% if @gmail.failed_at %>
       <p class="text-rose-800">Falló la lectura de Gmail. Si se repite, revisá la autorización de Google.</p>
     <% elsif @gmail.started_at || !@gmail.synced_at %>
@@ -24,7 +24,7 @@
     <div class="flex flex-wrap gap-4 items-center">
       <%= button_to "Sincronizar ahora", admin_gmail_sync_path, class: "rounded-lg bg-sand-900 text-white px-4 py-2 cursor-pointer" %>
       <%= button_to "Desconectar Gmail", admin_gmail_path, method: :delete, class: "text-rose-800 cursor-pointer",
-        data: { turbo_confirm: "Se borrarán la conexión, los nombres y el historial financiero importado. Las fechas del calendario se conservan. ¿Continuar?" } %>
+        data: { turbo_confirm: "Se borrarán la conexión, los nombres y los movimientos importados desde Gmail. El historial del CSV y las fechas del calendario se conservan. ¿Continuar?" } %>
     </div>
   <% elsif @configured %>
     <p class="text-sm">Google autoriza la lectura de todo el buzón. Solo consultamos avisos de reservas de Airbnb en español. No guardamos los mensajes. Para ingresos leemos todo el historial de reservas y cobros de Airbnb.</p>

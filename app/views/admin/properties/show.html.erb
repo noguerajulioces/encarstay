@@ -1,10 +1,31 @@
 <% content_for :title, @property.name %>
-<nav class="text-sm text-sand-500 mb-4"><%= link_to "← Propiedades", admin_properties_path, class: "hover:text-brand-700" %></nav>
-
-<div class="flex items-start justify-between flex-wrap gap-3">
-  <div>
-    <h1 class="text-2xl font-semibold text-sand-900"><%= @property.name %></h1>
-    <p class="text-sand-500"><%= @property.address_area %> · <%= guests_label(@property.capacity) %> · <%= @property.active? ? "activa" : "inactiva" %></p>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<div class="stay-register">
+  <div class="host-heading">
+    <%= link_to "← Propiedades", admin_properties_path, class: "host-link" %>
+    <% if @listing %>
+      <%= link_to "Ver todas sus reservas →", admin_reservations_path(listing: @listing), class: "host-action" %>
+    <% end %>
+  </div>
+  <header class="stay-hero">
+    <p class="host-overline">Propiedad · <%= @property.active? ? "Activa" : "Inactiva" %></p>
+    <h1><%= @property.name %></h1>
+    <p><%= [@property.address_area.presence, guests_label(@property.capacity)].compact.join(" · ") %></p>
+  </header>
+  <% if @listing %>
+    <%= render "admin/reservations/summary", rows: @stays %>
+    <div class="host-heading">
+      <h2>Estadías actuales y próximas</h2>
+      <%= link_to "Ver próximas →", admin_reservations_path(listing: @listing, period: "next"), class: "host-link" %>
+    </div>
+    <%= render "admin/reservations/table", rows: @upcoming, show_listing: false %>
+    <small>Las fechas de reservas modificadas corresponden a la confirmación original. Elegí una fila para ver sus movimientos.</small>
+  <% else %>
+    <p class="stay-empty">Vinculá un único anuncio de Airbnb para ver sus reservas.</p>
+  <% end %>
+  <div class="host-heading stay-settings">
+    <h2>Administrar la propiedad</h2>
+    <%= link_to "Ver ingresos →", admin_income_path(listing: @listing), class: "host-link" if @stays.any? { |s| s.net || s.expected || s.changed_on } %>
   </div>
   <div class="flex flex-wrap gap-2">
     <%= link_to "Manual de la casa", admin_property_stay_sections_path(@property), class: "rounded-lg bg-brand-500 text-white text-sm font-medium px-4 py-2" %>

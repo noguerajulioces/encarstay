@@ -3,6 +3,8 @@ class AirbnbIncomeParser
   PRICE = /-?\$(?:\d{1,3}(?:,\d{3})+|\d{1,10})\.\d{2}(?!\d)/
   LINE = /(#{PRICE}) USD ([^•$]{1,65}) • (\d{1,2}\/\d{1,2}\/\d{4}) - (\d{1,2}\/\d{1,2}\/\d{4}) [^$]{1,220}?\((\d{1,24})\) (#{AirbnbNotice::CODE})\b/i
 
+  attr_reader :guest_name
+
   def initialize(message)
     @message = message
     @text = message.body.to_s.gsub(/[[:space:]]+/, " ").strip
@@ -20,8 +22,13 @@ class AirbnbIncomeParser
     subject = subject.delete("\u2066\u2067\u2068\u2069").sub(/\.\.\z/, ".")
     notice = AirbnbNotice.parse(**@message.to_h.merge(subject:))
     return [ "unknown", {} ] unless notice
+    if notice.kind == :updated
+      change = terms
+      return [ "updated", { code: notice.code }.merge(change) ]
+    end
     return [ notice.kind.to_s, { code: notice.code } ] unless notice.kind == :confirmed
 
+    @guest_name = AirbnbNotice.guest_name(subject, notice.first_name)
     stay = notice.to_h.slice(:code, :listing_id, :starts_on, :ends_on)
     [ "confirmed", stay.merge(terms) ]
   rescue Date::Error, ArgumentError, RangeError
@@ -93,7 +100,8 @@ class AirbnbIncomeParser
         type = case label.downcase
         when "alojamiento" then "rent"
         when "comisión del coanfitrión", "cobro del coanfitrión" then "cohost"
-        else "adjustment"
+        when /\A(?:ajuste|resolución|cobro de la resolución|tarifa de cancelación|reembolso|pago de resolución)\b/ then "adjustment"
+        else "unknown"
         end
         dates = intervals(start, finish)
         return [ "unmatched", { total: } ] if dates.empty?

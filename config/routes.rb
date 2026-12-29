@@ -49,6 +49,7 @@ Rails.application.routes.draw do
     resources :screens, only: %i[ index show create update destroy ] do
       resource :refresh, only: :create
     end
+    resources :reservations, only: :index
     resource :income, only: %i[ show update ], controller: "income"
     resources :integrations, only: :index
     if Rails.env.development? || Rails.env.test?

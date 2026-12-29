@@ -1,0 +1,8 @@
+<% pending = rows.count { |row| row.state == :modified } %>
+<div class="stay-stats">
+  <div>Reservas<strong><%= rows.size %></strong><small>Una por código de Airbnb</small></div>
+  <div>Neto liquidado<strong>USD <%= income_usd(rows.sum { |row| row.net.to_i }) %></strong><small>Con comisiones y ajustes</small></div>
+  <div>Previsto por cobrar<strong>USD <%= income_usd(rows.sum { |row| row.expected.to_i }) %></strong>
+    <small><%= pending.positive? ? "#{pending} sin importe actualizado, fuera del total" : "Solo importes confirmados" %></small>
+  </div>
+</div>
