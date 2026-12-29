@@ -7,7 +7,7 @@ class Harness::Provider < Data.define(:id, :name, :models, :prefix, :search_opti
   PROVIDERS = [
     new(id: "anthropic", name: "Anthropic", prefix: /\Aclaude-/,
       models: %w[ claude-sonnet-5-6 claude-haiku-5-5 claude-opus-5-6 claude-sonnet-4-6 ].freeze,
-      search_options: { user_location: LOCATION, max_uses: 4 }.freeze),
+      search_options: { user_location: LOCATION.except(:country), max_uses: 4 }.freeze), # It rejects PY.
     new(id: "openai", name: "OpenAI", prefix: /\A(?:gpt-|o[34](?:-|\z))/,
       models: %w[ gpt-5.4-mini gpt-5.4 gpt-5.5 gpt-5.6 ].freeze,
       search_options: { user_location: LOCATION }.freeze),

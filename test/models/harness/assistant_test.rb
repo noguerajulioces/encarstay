@@ -30,7 +30,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     assert_equal "web_search", @provider_request["tools"].sole["name"]
     assert_equal 4, @provider_request["tools"].sole["max_uses"]
     assert_equal "Encarnación", @provider_request["tools"].sole.dig("user_location", "city")
-    assert_equal "PY", @provider_request["tools"].sole.dig("user_location", "country")
+    refute @provider_request["tools"].sole["user_location"].key?("country"), "Anthropic rejects PY as a country"
     assert_equal "json_schema", @provider_request.dig("output_config", "format", "type")
     assert_equal({ kind: "event", data: event.merge("source_title" => "Agenda de la ciudad") }, reply[:proposals].sole)
     assert_match(/verificar/, reply[:answer])
