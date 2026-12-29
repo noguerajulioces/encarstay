@@ -1,0 +1,22 @@
+<h2>Configurar reparto</h2>
+<p>Airbnb informa la limpieza de cada reserva. Estos destinatarios se aplican a todo el historial de la propiedad.</p>
+<%= form_with url: admin_income_path(period: @period), method: :patch do %>
+  <% @properties.each do |home| %>
+    <% unless home.cover_listing_id %>
+      <p class="income-block"><%= home.name %> · Sin anuncio único de Airbnb. <%= link_to "Ver propiedad", admin_property_path(home), class: "host-link" %></p>
+      <% next %>
+    <% end %>
+    <fieldset class="income-block">
+      <legend><strong><%= home.name %></strong></legend>
+      <div class="grid grid-cols-2 gap-3">
+        <label>Propietario
+          <%= select_tag "properties[#{home.id}][income_owner]", options_for_select(Property::RECIPIENTS, home.income_owner), prompt: "Elegir…", required: true %>
+        </label>
+        <label>Recibe la limpieza
+          <%= select_tag "properties[#{home.id}][cleaning_recipient]", options_for_select(Property::RECIPIENTS, home.cleaning_recipient), required: true %>
+        </label>
+      </div>
+    </fieldset>
+  <% end %>
+  <%= submit_tag "Guardar reparto", class: "host-action cursor-pointer" %>
+<% end %>

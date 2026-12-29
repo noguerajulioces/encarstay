@@ -1,0 +1,18 @@
+<div class="host-heading"><h2>Ingresos por propietario</h2><small>Solo reservas con reparto configurado</small></div>
+<table>
+  <thead><tr><th>Destinatario</th><th>Alojamiento</th><th>Limpieza</th><th>Conciliado</th><th>Sin aviso</th><th>Total previsto</th></tr></thead>
+  <tbody>
+    <% Property::RECIPIENTS.each do |who| %>
+      <% total = @ready.sum { |s| s.share(who) } %>
+      <% reconciled = @ready.select { |s| s.lines.any? }.sum { |s| s.share(who) } %>
+      <tr>
+        <td><%= link_to "#{who} →", admin_income_path(**@options, person: who) %></td>
+        <td data-label="Alojamiento"><%= income_usd(@ready.sum { |s| s.rent_for(who) }) %></td>
+        <td data-label="Limpieza"><%= income_usd(@ready.sum { |s| s.cleaning_for(who) }) %></td>
+        <td data-label="Conciliado"><%= income_usd(reconciled) %></td>
+        <td data-label="Sin aviso"><%= income_usd(total - reconciled) %></td>
+        <td data-label="Total previsto"><strong><%= income_usd(total) %></strong></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

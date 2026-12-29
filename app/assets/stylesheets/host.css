@@ -153,3 +153,65 @@
 .host-legend { padding: 1.15rem var(--gutter); display: flex; gap: .8rem 1.3rem; flex-wrap: wrap; color: var(--muted); font-size: .81rem; border-top: 1px solid var(--line); }
 .host-legend span { display: inline-flex; align-items: center; gap: .4rem; }
 .host-legend span::before { content: ""; width: .95rem; height: .95rem; }
+
+/* Airbnb income */
+.income { color:var(--ink); font-size:.9rem; font-variant-numeric:tabular-nums; }
+.income select { border:1px solid #d1ded5; border-radius:.65rem; padding:.65rem .8rem; background:white; max-width:100%; font-size:.85rem; }
+.income h2 { font-weight:650; font-size:1.15rem; letter-spacing:-.02em; }
+.income h3 { font-weight:650; }
+.income small, .income-sync { color:var(--muted); display:block; font-size:.79rem; font-weight:400; }
+.income-sync { margin:1rem 0; line-height:1.7; }
+.income-summary, .income-box { background:white; border:1px solid var(--line); border-radius:1.2rem; overflow:hidden; }
+.income-summary { display:grid; grid-template-columns:40% 1fr; }
+.income-summary .host-today { display:flex; flex-direction:column; justify-content:center; gap:.6rem; border-radius:0; padding:1.55rem; }
+.income-summary .host-today span:first-child { font-size:.69rem; letter-spacing:.11em; font-weight:600; text-transform:uppercase; }
+.income-summary .host-today span { font-size:.81rem; }
+.income-summary .host-today strong { font:normal clamp(1.9rem,3vw,3rem)/1.1 Georgia,serif; letter-spacing:-.035em; }
+.income-split { padding:1.5rem; }
+.income-bar { display:flex; height:13px; background:#e7ede9; border-radius:.4rem; overflow:hidden; margin:.9rem 0 1.1rem; }
+.income-bar i:first-child, .income-person span:before { background:#21674d; }
+.income-bar i:nth-child(2), .income-person:nth-child(2) span:before { background:#ebb15f; }
+.income-person span:before { display:inline-block; content:""; width:.65rem; height:.65rem; border-radius:3px; margin-right:6px; }
+.income-person span { font-size:.82rem; }
+.income-person strong { display:block; font-size:clamp(1.05rem,1.65vw,1.5rem); margin:.2rem 0; letter-spacing:-.03em; }
+.income-person:hover strong, .income-box a:hover { text-decoration:underline; }
+.income-warning { padding:.8rem 1rem; margin:1rem 0; border-radius:.7rem; background:#fff2d9; color:#754711; }
+.income-tabs { display:flex; gap:1.6rem; border-bottom:1px solid #d7e1da; overflow:auto; margin:1.6rem 0 1.1rem; }
+.income-tabs a { white-space:nowrap; padding:.5rem 0 .85rem; font-weight:550; color:var(--muted); }
+.income-tabs [aria-current] { border-bottom:3px solid #21674d; color:#21674d; }
+.income-box .host-heading { padding:1.15rem; }
+.income-box table { width:100%; font-size:.84rem; text-align:right; }
+.income-box td, .income-box th, .income-entry { border-top:1px solid #e7ece8; padding:1rem .7rem; }
+.income-box th { color:var(--muted); font-size:.77rem; font-weight:550; padding-block:.7rem; background:#f8faf8; }
+.income-box tr > :first-child { padding-left:1.15rem; text-align:left; }
+.income-box tr > :last-child { padding-right:1.15rem; }
+.income-box tbody tr:hover { background:#f6faf7; }
+.income-box tfoot { font-weight:650; background:#f1f6f2; }
+.income-box a { color:#21674d; font-weight:600; }
+.income-entry, .income-block p { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; }
+.income-entry { padding-inline:1.15rem; }
+.income-overlay { position:fixed; inset:0; z-index:90; }
+.income-backdrop { position:absolute; inset:0; background:#0d302a63; }
+.income-drawer { background:#f7faf7; padding:1.6rem; margin-left:auto; width:min(100%,31rem); height:100%; overflow:auto; overscroll-behavior:contain; position:relative; }
+.income-drawer h2 { font:normal 1.85rem Georgia,serif; margin:1rem 0; }
+.income-block { display:block; background:white; border:1px solid var(--line); border-radius:.9rem; padding:1.05rem; margin:1.3rem 0; }
+.income-block select { display:block; width:100%; margin-top:5px; }
+.income-block p { margin:.65rem 0; }
+@media(max-width:1100px) {
+  .income-box td,.income-box th { padding-inline:.4rem; }
+  .income-split { padding:1.1rem; }
+}
+@media(max-width:800px) {
+  .income-summary { display:block; }
+  .income-summary .host-today { padding:1.15rem; }
+  .income-tabs { gap:1rem; font-size:.84rem; }
+  .income-box table,.income-box tbody,.income-box tfoot { display:block; }
+  .income-box thead { display:none; }
+  .income-box tr { display:grid; grid-template-columns:1fr 1fr; padding:1rem; border-top:1px solid var(--line); gap:.65rem; text-align:left; }
+  .income-box td,.income-box tr > :first-child,.income-box tr > :last-child { border:none; padding:0; }
+  .income-box tr > :first-child { grid-column:1/-1; font-size:1rem; }
+  .income-box td:empty { display:none; }
+  .income-box td[data-label]:before { display:block; content:attr(data-label); font-size:.72rem; color:var(--muted); font-weight:400; }
+  .income-drawer { padding:1rem; }
+  .income-box form,.income-box select { width:100%; }
+}

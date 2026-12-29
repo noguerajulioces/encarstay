@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000001) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -47,6 +47,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000004) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "airbnb_income_events", force: :cascade do |t|
+    t.integer "gmail_connection_id", null: false
+    t.string "message_id", null: false
+    t.string "kind", null: false
+    t.datetime "received_at", null: false
+    t.json "details", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["gmail_connection_id"], name: "index_airbnb_income_events_on_gmail_connection_id"
+    t.index ["message_id"], name: "index_airbnb_income_events_on_message_id", unique: true
   end
 
   create_table "airbnb_reservations", force: :cascade do |t|
@@ -174,6 +186,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000004) do
     t.datetime "synced_at"
     t.integer "unrecognized", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.datetime "income_started_at"
+    t.datetime "income_synced_at"
+    t.datetime "income_failed_at"
+    t.text "income_page_token"
     t.index ["mailbox"], name: "index_gmail_connections_on_mailbox", unique: true
   end
 
@@ -280,6 +296,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000004) do
     t.integer "welcome_photo_id"
     t.string "welcome_text"
     t.string "wifi_name"
+    t.string "income_owner"
+    t.string "cleaning_recipient", default: "Julio", null: false
     t.index ["calendar_token"], name: "index_properties_on_calendar_token", unique: true
     t.index ["guide_token"], name: "index_properties_on_guide_token", unique: true
     t.index ["slug"], name: "index_properties_on_slug", unique: true
@@ -405,6 +423,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_000004) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "airbnb_income_events", "gmail_connections", on_delete: :cascade
   add_foreign_key "blocks", "properties"
   add_foreign_key "bookings", "properties"
   add_foreign_key "calendar_sources", "properties"

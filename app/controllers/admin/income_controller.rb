@@ -1,0 +1,57 @@
+class Admin::IncomeController < Admin::BaseController
+  TABS = { "homes" => "Por propiedad", "people" => "Por propietario", "stays" => "Reservas",
+    "payouts" => "Cobros", "review" => "Revisar" }.freeze
+
+  def show
+    @connection = GmailConnection.first
+    @properties = Property.alphabetically.includes(:calendar_sources, :airbnb_cover_attachment, photos: :image_attachment).to_a
+    @report = AirbnbIncomeReport.new(@properties)
+    @tab = TABS.key?(params[:tab]) ? params[:tab] : "homes"
+    dates = @report.stays.map(&:date) + @report.payouts.map { |p| sent_date(p) } + @report.issues.map { |e| e.received_at.to_date } + [ Date.current ]
+    @months = dates.map { |d| d.strftime("%Y-%m") }.uniq.sort.reverse
+    @years = dates.map { |d| d.year.to_s }.uniq.sort.reverse
+    @period = (@months + @years + [ "all" ]).include?(params[:period]) ? params[:period] : Date.current.strftime("%Y-%m")
+    @owner = params[:owner].presence_in(Property::RECIPIENTS)
+    @home = @properties.find { |h| h.id.to_s == params[:home] }
+    @options = { period: @period, tab: @tab, owner: @owner, home: @home&.id }.compact
+    @stays = @report.stays.select { |s| in_period?(s.date) }
+    @valid = @stays.reject(&:reason)
+    @ready = @valid.select(&:allocatable?)
+    @review = @stays.select(&:reason)
+    @net = @valid.sum(&:net)
+    @unassigned = @net - @ready.sum(&:net)
+    @detail = @report.stays.find { |s| s.code == params[:code] }
+    @issues = @report.issues.select { |e| in_period?(e.received_at.to_date) }
+    @items = case @tab
+    when "stays" then @stays.select { |s| !@home || s.property == @home }
+    when "review" then @review + @issues
+    when "payouts" then @report.payouts.reverse.select { |p| in_period?(sent_date(p)) }
+    else []
+    end
+    @pages = [ 1, @items.size.ceildiv(15) ].max
+    @page = params[:page].to_s.to_i.clamp(1, @pages)
+    @items = @items.slice((@page - 1) * 15, 15)
+  end
+
+  def update
+    settings = params.require(:properties)
+    Property.transaction do
+      settings.each_pair do |id, fields|
+        home = Property.find_by!(id: id)
+        home.update!(income_owner: fields.require(:income_owner), cleaning_recipient: fields.require(:cleaning_recipient))
+      end
+    end
+    redirect_to admin_income_path(period: params[:period]), notice: "Reparto actualizado.", status: :see_other
+  rescue ActiveRecord::RecordInvalid, ActionController::ParameterMissing
+    redirect_to admin_income_path(configure: 1), alert: "Elegí ambos destinatarios para cada propiedad.", status: :see_other
+  end
+
+  private
+    def sent_date(payment)
+      payment["sent_on"]&.to_date || payment["received_at"].to_date
+    end
+
+    def in_period?(date)
+      @period == "all" || date.strftime("%Y-%m").start_with?(@period)
+    end
+end

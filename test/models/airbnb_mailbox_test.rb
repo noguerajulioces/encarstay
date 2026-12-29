@@ -124,6 +124,37 @@ class AirbnbMailboxTest < ActiveSupport::TestCase
     assert_instance_of AirbnbMailbox::Error, error
   end
 
+  test "finance alone reads authenticated legacy HTML payouts without a lower date bound" do
+    data = gmail_message(from: "Airbnb <express@airbnb.com>", type: 'multipart/alternative; boundary="old"', body: <<~MAIL)
+      --old
+      Content-Type: text/plain; charset=UTF-8
+
+      Payment notification
+      --old
+      Content-Type: text/html; charset=UTF-8
+
+      <table><tr><th>Details</th><th>Amount</th></tr>
+      <tr><td>Reservation</td><td>05/28/2024 - 05/30/2024</td><td>HM12345678 - Guest - Home</td>
+      <td>Listing ID: 123</td><td>$58.20</td></tr></table><p>Amount paid (USD) $58.20</p>
+      --old--
+    MAIL
+    raw = Base64.urlsafe_decode64(data[:raw]).sub(/^Subject: .+$/, "Subject: A $58.20 payout was sent\r")
+    data[:raw] = Base64.urlsafe_encode64(raw)
+    assert_empty read_messages(data)
+    http = Gmail.new({ messages: [ { id: "old" } ] }, data)
+    api = AirbnbMailbox.new("access", http: http)
+    item = api.page(since: nil, income_before: Time.current).messages.sole
+    query = URI.decode_www_form(http.requests.first.first.query).to_h.fetch("q")
+    assert_includes query, "from:express@airbnb.com"
+    refute_includes query, "after:"
+    assert_includes query, "before:"
+    assert_equal "old", item.id
+    kind, details = AirbnbIncomeParser.new(item.message).parse
+    assert_equal "payout", kind
+    assert_equal 5820, details[:total]
+    assert_equal Date.new(2024, 5, 28), details[:lines].sole[:starts_on]
+  end
+
   private
     def gmail_message(from: "Airbnb <automated@airbnb.com>", auth: AUTH, extra: nil, type: "text/plain; charset=UTF-8", body: "Hola, Lucía")
       raw = [ auth && "Authentication-Results: #{auth}", extra, "From: #{from}",
