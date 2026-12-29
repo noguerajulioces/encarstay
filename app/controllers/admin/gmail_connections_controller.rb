@@ -22,6 +22,7 @@ class Admin::GmailConnectionsController < Admin::BaseController
     token = GmailAuthorization.new.exchange(code: params[:code], redirect_uri: admin_gmail_callback_url)
     GmailConnection.create!(refresh_token: token)
     SyncAirbnbEmailsJob.perform_later
+    SyncAirbnbIncomeJob.perform_later
     redirect_to admin_integrations_path, notice: "Gmail conectado. La primera importación está en curso."
   rescue GmailAuthorization::Error, ActiveRecord::RecordNotUnique
     redirect_to admin_integrations_path, alert: "No se pudo conectar Gmail. Revisá los permisos y la cuenta activa."

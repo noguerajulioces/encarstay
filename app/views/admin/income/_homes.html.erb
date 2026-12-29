@@ -1,0 +1,36 @@
+<div class="host-heading">
+  <h2>Ingresos por propiedad</h2>
+  <%= form_with url: admin_income_path, method: :get do %>
+    <%= hidden_field_tag :period, @period %>
+    <%= select_tag :owner, options_for_select(Property::RECIPIENTS, @owner), include_blank: "Todos los propietarios", aria: { label: "Propietario" }, onchange: "this.form.requestSubmit()" %>
+    <noscript><button>Ver</button></noscript>
+  <% end %>
+</div>
+<% list = @valid.select { |s| !@owner || s.property.income_owner == @owner } %>
+<% groups = list.group_by(&:property) %>
+<table>
+  <thead><tr><th>Propiedad</th><th>Propietario</th><th>Reservas</th><th>Neto</th><th>Limpieza</th><th>Julio</th><th>Mamá</th></tr></thead>
+  <tbody>
+    <% @properties.each do |home| %>
+      <% next if @owner && home.income_owner != @owner %>
+      <% group = groups.fetch(home, []) %>
+      <tr>
+        <td><%= link_to admin_income_path(period: @period, tab: "stays", home: home.id), class: "flex items-center gap-2" do %>
+          <% if (photo = home.catalog_image(:card_small)) %><%= image_tag photo, class: "w-12 h-10 rounded-lg object-cover", alt: "" %><% end %>
+          <span><%= home.name %><small><%= group.sum(&:nights) %> noches →</small></span>
+        <% end %></td>
+        <td data-label="Propietario"><%= home.income_owner || "Sin asignar" %></td>
+        <td data-label="Reservas"><%= group.size %></td>
+        <td data-label="Neto"><strong><%= income_usd(group.sum(&:net)) %></strong></td>
+        <td data-label="Limpieza"><%= income_usd(group.sum(&:cleaning)) %></td>
+        <% Property::RECIPIENTS.each do |who| %>
+          <td data-label="<%= who %>"><%= income_usd(home.income_owner && group.sum { |s| s.share(who) }) %></td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+  <tfoot><tr><td>Total en USD</td><td></td><td data-label="Reservas"><%= list.size %></td>
+    <td data-label="Neto"><%= income_usd(list.sum(&:net)) %></td><td data-label="Limpieza"><%= income_usd(list.sum(&:cleaning)) %></td>
+    <% Property::RECIPIENTS.each do |who| %><td data-label="<%= who %>"><%= income_usd(list.sum { |s| s.share(who) }) %></td><% end %>
+  </tr></tfoot>
+</table>

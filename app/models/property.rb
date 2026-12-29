@@ -1,6 +1,10 @@
 class Property < ApplicationRecord
   include Monetizable
 
+  RECIPIENTS = [ "Julio", "Mamá" ].freeze
+  validates :income_owner, inclusion: { in: RECIPIENTS }, allow_nil: true
+  validates :cleaning_recipient, inclusion: { in: RECIPIENTS }
+
   CURRENCIES = %w[ PYG USD ].freeze
 
   # Tipologías del catálogo; el orden es el que muestran los selects.

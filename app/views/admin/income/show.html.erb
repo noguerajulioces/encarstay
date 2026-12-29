@@ -1,0 +1,100 @@
+<% content_for :title, "Ingresos" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<div class="income">
+  <div class="host-heading">
+    <div><p class="host-overline">Finanzas · USD</p><h1>Ingresos</h1></div>
+    <div class="flex flex-wrap items-center gap-3">
+      <%= form_with url: admin_income_path, method: :get do %>
+        <%= hidden_field_tag :tab, @tab %>
+        <%= hidden_field_tag :owner, @owner if @owner %>
+        <%= hidden_field_tag :home, @home.id if @home %>
+        <%= select_tag :period, options_for_select(income_periods, @period), aria: { label: "Período" }, onchange: "this.form.requestSubmit()" %>
+        <noscript><button>Ver</button></noscript>
+      <% end %>
+      <%= link_to "Configurar reparto", admin_income_path(**@options, configure: 1), class: "host-action" %>
+    </div>
+  </div>
+  <div class="income-sync">
+    <% if !@connection %>
+      Conectá Gmail para importar el historial.
+    <% elsif @connection.income_failed_at %>
+      No se pudo terminar la lectura de Gmail. Los importes pueden estar incompletos.
+    <% elsif !@connection.income_synced_at || @connection.income_started_at %>
+      Importando el historial de Airbnb · <%= @report.stays.size %> reservas encontradas. Totales parciales.
+      <%= link_to "Actualizar", admin_income_path(**@options), class: "host-link" %>
+    <% else %>
+      Gmail · Última lectura <%= @connection.income_synced_at.strftime("%d/%m/%Y a las %H:%M") %>
+    <% end %>
+    · <%= link_to "Integraciones", admin_integrations_path, class: "host-link" %>
+  </div>
+  <section class="income-summary">
+    <div class="host-today">
+      <span>Ingreso neto previsto</span>
+      <p>USD <strong><%= income_usd(@net) %></strong></p>
+      <span><%= @valid.size %> reservas · <%= @valid.sum(&:nights) %> noches · <%= @valid.map(&:property).uniq.size %> propiedades</span>
+    </div>
+    <div class="income-split">
+      <h2>Distribución del ingreso</h2>
+      <% totals = Property::RECIPIENTS.map { |who| @ready.sum { |s| s.share(who) } } %>
+      <div class="income-bar" aria-hidden="true">
+        <% (totals + [ @unassigned ]).each do |value| %><i style="flex:<%= value %>"></i><% end %>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <% Property::RECIPIENTS.each_with_index do |who, i| %>
+          <%= link_to admin_income_path(period: @period, tab: "people", person: who), class: "income-person" do %>
+            <span><%= who %> · <%= number_with_precision(@net.zero? ? 0 : 100.0 * totals[i] / @net, precision: 1, separator: ",") %> %</span>
+            <strong>USD <%= income_usd(totals[i]) %></strong>
+            <small>Limpieza incluida · <%= income_usd(@ready.sum { |s| s.cleaning_for(who) }) %></small>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+  <% if @valid.size != @ready.size %>
+    <div class="income-warning">USD <%= income_usd(@unassigned) %> sin distribuir. <%= link_to "Asignar propietarios", admin_income_path(**@options, configure: 1), class: "host-link" %></div>
+  <% end %>
+  <nav class="income-tabs" aria-label="Informes de ingresos">
+    <% Admin::IncomeController::TABS.each do |key, title| %>
+      <%= link_to admin_income_path(period: @period, tab: key), aria: { current: ("page" if key == @tab) } do %>
+        <%= title %><%= " (#{@review.size + @issues.size})" if key == "review" %>
+      <% end %>
+    <% end %>
+  </nav>
+  <section class="income-box">
+    <% if @tab == "homes" %>
+      <%= render "homes" %>
+    <% elsif @tab == "people" %>
+      <%= render "people" %>
+    <% else %>
+      <%= render "history" %>
+    <% end %>
+  </section>
+  <details class="income-sync"><summary class="cursor-pointer">Cómo se calcula · USD por fecha de entrada</summary>
+    <p>El neto previsto suma lo que Airbnb indica para el anfitrión y la parte del coanfitrión, después de comisiones. La limpieza se reparte una vez por reserva y el saldo corresponde al propietario. El reparto interno puede diferir del destinatario bancario.</p>
+    <p>Las reservas con cambios, cancelaciones, diferencias o datos insuficientes quedan fuera del neto. Los cobros se agrupan por fecha de envío. Un aviso de Airbnb no confirma el depósito bancario.</p>
+  </details>
+  <% if params[:configure] || @detail || params[:person].in?(Property::RECIPIENTS) %>
+    <div class="income-overlay">
+      <%= link_to "", admin_income_path(**@options, page: @page), class: "income-backdrop", aria: { label: "Volver al informe" } %>
+      <section class="income-drawer" role="dialog" aria-label="Detalle de ingresos">
+        <%= link_to "← Volver al informe", admin_income_path(**@options, page: @page), class: "host-link", autofocus: true %>
+        <% if params[:configure] %>
+          <%= render "settings" %>
+        <% elsif @detail %>
+          <%= render "detail", stay: @detail %>
+        <% else %>
+          <% who = params[:person] %>
+          <h2><%= who %> · USD <%= income_usd(@ready.sum { |s| s.share(who) }) %></h2>
+          <% @ready.group_by(&:property).each do |home, group| %>
+            <% next unless [home.income_owner, home.cleaning_recipient].include?(who) %>
+            <%= link_to admin_income_path(period: @period, tab: "stays", home: home.id), class: "income-block" do %>
+              <b><%= home.name %> ↗</b>
+              <p>Alojamiento <strong><%= income_usd(group.sum { |s| s.rent_for(who) }) %></strong></p>
+              <p>Limpieza <strong><%= income_usd(group.sum { |s| s.cleaning_for(who) }) %></strong></p>
+            <% end %>
+          <% end %>
+        <% end %>
+      </section>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,30 @@
+<h2><%= stay.name %></h2>
+<%= link_to "#{stay.code} · Abrir en Airbnb ↗", "https://www.airbnb.com/hosting/reservations/details/#{stay.code}", target: "_blank", rel: "noopener noreferrer", data: { turbo: false }, class: "host-link" %>
+<p><%= stay.date.strftime("%d/%m/%Y") %> · <%= stay.nights %> noches · <%= stay.status %></p>
+<% if stay.reason %><p class="income-warning">Fuera del reparto. Verificá los datos en Airbnb.</p><% end %>
+<% if stay.data["kind"] == "confirmed" %>
+  <div class="income-block">
+    <h3>Confirmación original · USD</h3>
+    <% { "guest" => "Pagó el huésped", "rent" => "Alojamiento", "discounts" => "Ajustes y descuentos", "pets" => "Mascotas", "cleaning" => "Limpieza", "commission" => "Comisión Airbnb", "net" => "Neto de la propiedad", "cohost" => "Parte del coanfitrión", "host" => "Parte del anfitrión" }.each do |key, label| %>
+      <p><%= label %><strong><%= income_usd(stay.data[key]) %></strong></p>
+    <% end %>
+  </div>
+<% end %>
+<% if stay.allocatable? %>
+  <div class="income-block">
+    <h3>Reparto interno · USD</h3>
+    <% Property::RECIPIENTS.each do |who| %>
+      <p><%= who %><strong><%= income_usd(stay.share(who)) %></strong></p>
+      <small>Limpieza incluida · <%= income_usd(stay.cleaning_for(who)) %></small>
+    <% end %>
+  </div>
+<% end %>
+<% stay.lines.group_by { |l| [l["reference"], l["received_at"]] }.each do |(ref, date), lines| %>
+  <div class="income-block">
+    <h3><%= ref || "Aviso de cobro" %> · <%= date.strftime("%d/%m/%Y") %></h3>
+    <% lines.each do |l| %>
+      <p><%= { "rent" => "Alojamiento", "cohost" => "Coanfitrión", "adjustment" => "Ajuste" }[l["type"]] %><strong><%= income_usd(l["amount"]) %></strong></p>
+    <% end %>
+    <p>Enviado por esta reserva<strong>USD <%= income_usd(lines.sum { |l| l["amount"] }) %></strong></p>
+  </div>
+<% end %>

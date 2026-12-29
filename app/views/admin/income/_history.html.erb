@@ -1,0 +1,43 @@
+<div class="host-heading">
+  <h2><%= Admin::IncomeController::TABS.fetch(@tab) %></h2>
+  <% if @tab == "stays" %>
+    <%= form_with url: admin_income_path, method: :get do %>
+      <%= hidden_field_tag :period, @period %><%= hidden_field_tag :tab, @tab %>
+      <%= select_tag :home, options_from_collection_for_select(@properties, :id, :name, @home&.id), include_blank: "Todas las propiedades", aria: { label: "Propiedad" }, onchange: "this.form.requestSubmit()" %>
+      <noscript><button>Ver</button></noscript>
+    <% end %>
+  <% elsif @tab == "payouts" %><small>Por fecha de envío · Solo importes enviados a la cuenta anfitriona</small>
+  <% else %><small>Excluidos del reparto automático · Los avisos sin reserva usan la fecha del correo</small><% end %>
+</div>
+<% if @items.empty? %><p class="p-5">Sin registros para este período.</p><% end %>
+<% @items.each do |item| %>
+  <div class="income-entry">
+    <% if item.is_a?(AirbnbIncomeEvent) %>
+      <span><%= item.kind == "unmatched" ? "Cobro sin conciliar" : "Formato sin reconocer" %> · <%= item.received_at.to_date.strftime("%d/%m/%Y") %></span>
+      <%= link_to "Ver correo ↗", "https://mail.google.com/mail/u/0/#all/#{item.message_id}", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } %>
+    <% elsif @tab == "payouts" %>
+      <div>
+        <strong><%= (item["sent_on"]&.to_date || item["received_at"]).strftime("%d/%m/%Y") %> · <%= item["reference"] || "Sin ID de cobro" %></strong>
+        <small>Fecha estimada de llegada · <%= item["expected_on"]&.to_date&.strftime("%d/%m/%Y") || "Sin informar" %></small>
+        <% item["lines"].group_by { |l| l["code"] }.each do |code, lines| %>
+          <%= link_to "#{code} · #{income_usd(lines.sum { |l| l["amount"] })} ↗", income_detail_path(code), class: "mr-3 inline-block" %>
+        <% end %>
+      </div>
+      <strong>USD <%= income_usd(item["total"]) %></strong>
+    <% else %>
+      <%= link_to income_detail_path(item.code) do %>
+        <%= item.name %> · <%= item.code %> ↗
+        <small><%= item.date.strftime("%d/%m/%Y") %> · <%= item.nights %> noches</small>
+      <% end %>
+      <span><%= item.status %></span>
+      <strong><%= item.reason ? "—" : "USD #{income_usd(item.net)}" %></strong>
+    <% end %>
+  </div>
+<% end %>
+<% if @pages > 1 %>
+  <nav class="income-entry" aria-label="Paginación">
+    <span><%= link_to "Anterior", admin_income_path(**@options, page: @page - 1) if @page > 1 %></span>
+    Página <%= @page %> de <%= @pages %>
+    <span><%= link_to "Siguiente", admin_income_path(**@options, page: @page + 1) if @page < @pages %></span>
+  </nav>
+<% end %>
