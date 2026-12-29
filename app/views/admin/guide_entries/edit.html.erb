@@ -10,7 +10,7 @@
       <% if @guide_entry.published? %>
         <%= link_to "Ver en el sitio ↗", (@guide_entry.event? ? event_path(@guide_entry) : attraction_path(@guide_entry)), target: "_blank", rel: "noopener", class: "text-brand-700 hover:underline" %>
       <% else %>
-        <span class="rounded-full bg-sand-100 px-2 py-0.5 text-xs text-sand-600">Borrador</span>
+        <span class="v2-badge">Borrador</span>
       <% end %>
       <%= button_to "Eliminar", admin_guide_entry_path(@guide_entry), method: :delete, form: { data: { turbo_confirm: "¿Eliminar este contenido?" } }, class: "text-rose-700 hover:underline cursor-pointer" %>
     </div>

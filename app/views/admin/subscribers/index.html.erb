@@ -1,7 +1,6 @@
 <% content_for :title, "Suscriptores" %>
 
 <% labels = { "pending" => "Pendiente", "confirmed" => "Confirmado", "unsubscribed" => "Baja" } %>
-<% badges = { "pending" => "bg-amber-100 text-amber-800", "confirmed" => "bg-emerald-100 text-emerald-800", "unsubscribed" => "bg-sand-200 text-sand-600" } %>
 
 <div class="host-heading">
   <h1 class="host-title">Suscriptores</h1>
@@ -14,16 +13,15 @@
   </div>
 </div>
 
-<%# Status filter chips %>
-<div class="mt-4 flex flex-wrap gap-2 text-sm">
+<nav class="host-chips" aria-label="Estado de suscripción">
   <% total = @counts.values.sum %>
   <%= link_to "Todos (#{total})", admin_subscribers_path,
-        class: "rounded-full px-3 py-1.5 #{params[:status].blank? ? 'bg-sand-900 text-white' : 'bg-white border border-sand-200 text-sand-700 hover:bg-sand-50'}" %>
+        aria: { current: ("page" if params[:status].blank?) } %>
   <% %w[pending confirmed unsubscribed].each do |st| %>
     <%= link_to "#{labels[st]} (#{@counts[st].to_i})", admin_subscribers_path(status: st),
-          class: "rounded-full px-3 py-1.5 #{params[:status] == st ? 'bg-sand-900 text-white' : 'bg-white border border-sand-200 text-sand-700 hover:bg-sand-50'}" %>
+          aria: { current: ("page" if params[:status] == st) } %>
   <% end %>
-</div>
+</nav>
 
 <div class="host-sheet mt-5 overflow-x-auto">
   <% if @subscribers.empty? %>
@@ -46,7 +44,7 @@
           <tr>
             <td class="text-sand-900"><%= subscriber.email %></td>
             <td>
-              <span class="rounded-full px-2.5 py-1 text-xs font-medium <%= badges[subscriber.status] %>"><%= labels[subscriber.status] %></span>
+              <%= work_status(subscriber.status, labels[subscriber.status]) %>
             </td>
             <td class="text-sand-600"><%= subscriber.source %></td>
             <td class="text-sand-600"><%= subscriber.locale.upcase %></td>

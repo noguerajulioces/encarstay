@@ -70,10 +70,15 @@
     </div>
     <% if @agenda.movements.any? %>
       <%= render "movements", movements: @agenda.movements %>
-    <% elsif @agenda.synced.zero? %>
-      <p class="p-6 text-sm">Para ver las estadías, <%= link_to "conectá los calendarios de Airbnb", admin_integrations_path, class: "host-link underline" %>.</p>
     <% else %>
-      <p class="p-6 text-sm">Sin llegadas ni salidas en los calendarios conectados este mes.</p>
+      <div class="host-empty">
+        <%= render "empty_art" %>
+        <% if @agenda.synced.zero? %>
+          <p>Para ver las estadías, <%= link_to "conectá los calendarios de Airbnb", admin_integrations_path, class: "host-link underline" %>.</p>
+        <% else %>
+          <p>Sin llegadas ni salidas en los calendarios conectados este mes.</p>
+        <% end %>
+      </div>
     <% end %>
   </section>
   <details>

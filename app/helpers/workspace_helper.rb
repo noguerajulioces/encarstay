@@ -3,6 +3,25 @@ module WorkspaceHelper
     cookies[:work_theme] == "dark"
   end
 
+  STATUS_TONES = {
+    confirmed: "green", paid: "green", arrival: "green", sent: "green", published: "green",
+    pending: "amber", modified: "amber", unknown: "amber", departure: "amber", sending: "amber",
+    expected: "blue", partial: "blue", cancelled: "red"
+  }.freeze
+
+  def work_status(status, label)
+    tag.span(label, class: "v2-badge", data: { tone: STATUS_TONES[status.to_sym] })
+  end
+
+  def campaign_status_badge(campaign)
+    labels = { "draft" => "Borrador", "sending" => "Enviando…", "sent" => "Enviada" }
+    work_status(campaign.status, labels.fetch(campaign.status))
+  end
+
+  def publication_badge(record)
+    record.published? ? work_status(:published, "Publicado") : work_status(:draft, "Borrador")
+  end
+
   GLYPHS = {
     sidebar: "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM9 4v16",
     compose: "M12 4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-4M16.5 4.5l3 3m-1.8-4.2a2.1 2.1 0 0 1 3 3l-8.5 8.5-4 1 1-4Z",

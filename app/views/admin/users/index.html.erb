@@ -9,19 +9,19 @@
   <%= link_to "+ Nuevo usuario", new_admin_user_path, class: "host-action" %>
 </div>
 
-<div class="host-sheet mt-6 overflow-hidden">
-  <div class="hidden grid-cols-[minmax(0,1.25fr)_minmax(0,1.5fr)_auto_auto] gap-4 border-b border-sand-200 host-columns px-5 py-3 font-medium sm:grid">
+<div class="host-sheet host-users mt-6 overflow-hidden">
+  <div class="host-columns">
     <span>Nombre</span>
     <span>Email</span>
     <span>Creado</span>
     <span class="sr-only">Acciones</span>
   </div>
 
-  <div class="divide-y divide-sand-100">
+  <div>
     <% @users.each do |user| %>
-      <div class="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1.5fr)_auto_auto] sm:items-center sm:gap-4">
+      <div class="host-user">
         <div class="flex min-w-0 items-center gap-3">
-          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-50 font-semibold text-brand-700"><%= user.name.first.upcase %></span>
+          <span class="host-avatar"><%= user.name.first.upcase %></span>
           <div class="min-w-0">
             <p class="truncate font-medium text-sand-900"><%= user.name %></p>
             <% if user == Current.user %>
@@ -37,7 +37,7 @@
   </div>
 </div>
 
-<div class="mt-4 flex gap-2 rounded-xl bg-sand-50 px-4 py-3 text-sm text-sand-600">
+<div class="host-alert mt-4">
   <%= icon :info, klass: "size-4 mt-0.5 shrink-0" %>
   <p>Creá una cuenta individual para cada persona. Así cada administrador puede cambiar su contraseña sin compartir credenciales.</p>
 </div>

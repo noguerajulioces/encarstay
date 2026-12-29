@@ -31,7 +31,7 @@
       </div>
       <% if @agenda.movements.empty? %>
         <div class="host-empty">
-          <%= icon :calendar, klass: "size-7" %>
+          <%= render "admin/calendar/empty_art" %>
           <% if @agenda.synced.zero? %>
             <h3>Conectá tu calendario de Airbnb</h3>
             <p>Acá vas a ver las llegadas y salidas de cada alojamiento.</p>
@@ -71,7 +71,7 @@
   <section class="host-section">
     <div class="host-row-heading"><h2>Mis alojamientos</h2><%= link_to "Ver todos", admin_properties_path, class: "host-link" %></div>
     <% if @properties.empty? %>
-      <p class="py-5"><%= link_to "Agregar propiedad", new_admin_property_path, class: "host-link" %></p>
+      <p class="host-placeholder"><%= link_to "Agregar propiedad", new_admin_property_path, class: "host-link" %></p>
     <% else %>
       <%= render partial: "admin/properties/host_row", collection: @properties, as: :home %>
     <% end %>

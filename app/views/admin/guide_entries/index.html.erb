@@ -36,10 +36,8 @@
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
-        <% if entry.featured? %><span class="rounded-full bg-amber-100 text-amber-800 text-xs px-2 py-0.5">Destacado</span><% end %>
-        <span class="rounded-full text-xs px-2 py-0.5 <%= entry.published? ? 'bg-emerald-100 text-emerald-800' : 'bg-sand-200 text-sand-500' %>">
-          <%= entry.published? ? "Publicado" : "Borrador" %>
-        </span>
+        <% if entry.featured? %><span class="v2-badge" data-tone="amber">Destacado</span><% end %>
+        <%= publication_badge(entry) %>
       </div>
     <% end %>
   <% end %>

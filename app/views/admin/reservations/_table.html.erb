@@ -19,7 +19,7 @@
             <% if show_listing %><td class="stay-title"><%= stay.listing %></td><% end %>
             <td data-label="Entrada / Salida"><%= stay.arrival&.strftime("%d/%m/%Y") || "—" %><small><%= stay.departure&.strftime("%d/%m/%Y") || "—" %></small></td>
             <td data-label="Noches"><%= stay.nights || "—" %></td>
-            <td><span class="stay-badge <%= stay.state %>"><%= AirbnbReservationRegister::STATES.fetch(stay.state) %></span></td>
+            <td><%= work_status(stay.state, AirbnbReservationRegister::STATES.fetch(stay.state)) %></td>
             <td data-label="Neto USD" class="amount"><strong><%= income_usd(stay.net) %></strong></td>
             <td data-label="Previsto USD" class="amount"><%= income_usd(stay.expected) %></td>
             <td>
@@ -37,7 +37,7 @@
   <% rows.each_with_index do |stay, index| %>
     <dialog id="stay-<%= index %>" class="stay-detail" aria-labelledby="guest-<%= index %>">
       <div class="host-heading">
-        <span class="stay-badge <%= stay.state %>"><%= AirbnbReservationRegister::STATES.fetch(stay.state) %></span>
+        <%= work_status(stay.state, AirbnbReservationRegister::STATES.fetch(stay.state)) %>
         <form method="dialog" data-turbo="false"><button aria-label="Cerrar"><%= icon :x, klass: "size-5" %></button></form>
       </div>
       <h2 id="guest-<%= index %>"><%= stay.guest || "Sin nombre" %></h2>

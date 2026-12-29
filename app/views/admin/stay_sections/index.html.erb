@@ -27,7 +27,7 @@
           <div class="flex-auto min-w-0">
             <div class="flex items-center flex-wrap gap-2 mb-1 text-xs text-sand-600">
               <span>Orden <%= section.position %></span>
-              <span class="rounded-full px-2 py-1 font-medium <%= section.published? ? 'text-emerald-800 bg-emerald-50' : 'text-sand-700 bg-sand-100' %>"><%= section.published? ? "Publicada" : "Borrador" %></span>
+              <span class="v2-badge" data-tone="<%= "green" if section.published? %>"><%= section.published? ? "Publicada" : "Borrador" %></span>
             </div>
             <h2 class="host-subtitle break-words"><%= section.title %></h2>
             <p class="mt-1 text-sm text-sand-600 break-words line-clamp-2"><%= section.body %></p>

@@ -1,8 +1,5 @@
 <% content_for :title, "Campañas" %>
 
-<% status_labels = { "draft" => "Borrador", "sending" => "Enviando…", "sent" => "Enviada" } %>
-<% status_badges = { "draft" => "bg-sand-200 text-sand-600", "sending" => "bg-amber-100 text-amber-800", "sent" => "bg-emerald-100 text-emerald-800" } %>
-
 <div class="host-heading">
   <div>
     <h1 class="host-title">Campañas</h1>
@@ -21,7 +18,7 @@
           <% else %>Creada <%= l campaign.created_at, format: :short %><% end %>
         </p>
       </div>
-      <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium <%= status_badges[campaign.status] %>"><%= status_labels[campaign.status] %></span>
+      <%= campaign_status_badge(campaign) %>
     <% end %>
   <% end %>
   <% if @campaigns.empty? %>

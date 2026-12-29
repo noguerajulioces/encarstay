@@ -107,7 +107,7 @@
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="min-w-0">
           <p class="font-medium text-sand-900"><%= source.name %>
-            <span class="text-xs font-medium px-2 py-0.5 rounded-full <%= source.last_status == 'ok' ? 'bg-emerald-50 text-emerald-800' : (source.last_status ? 'bg-rose-100 text-rose-700' : 'bg-sand-100 text-sand-500') %>">
+            <span class="v2-badge" data-tone="<%= source.last_status == "ok" ? "green" : ("red" if source.last_status) %>">
               <%= source.active? ? (source.last_status || "sin sincronizar") : "inactivo" %>
             </span>
           </p>

@@ -37,7 +37,7 @@
             <td class="text-sand-600"><%= booking.property.name %></td>
             <td class="text-sand-600"><%= l booking.check_in, format: :short %> → <%= l booking.check_out, format: :short %></td>
             <td class="text-right text-sand-900"><%= money(booking.total_cents, booking.currency) %></td>
-            <td><span class="text-xs font-medium px-2 py-1 rounded-full <%= status_badge_classes(booking.status) %>"><%= status_label(booking.status) %></span></td>
+            <td><%= work_status(booking.status, status_label(booking.status)) %></td>
           </tr>
         <% end %>
       </tbody>

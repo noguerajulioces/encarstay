@@ -10,7 +10,7 @@
       <% if @post.published? %>
         <%= link_to "Ver en el sitio ↗", post_path(@post), target: "_blank", rel: "noopener", class: "text-brand-700 hover:underline" %>
       <% else %>
-        <span class="rounded-full bg-sand-100 px-2 py-0.5 text-xs text-sand-600">Borrador</span>
+        <span class="v2-badge">Borrador</span>
       <% end %>
       <%= button_to "Eliminar", admin_post_path(@post), method: :delete, form: { data: { turbo_confirm: "¿Eliminar este artículo?" } }, class: "text-rose-700 hover:underline cursor-pointer" %>
     </div>
