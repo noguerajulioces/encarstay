@@ -140,7 +140,7 @@
   color: var(--accent-foreground);
   transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
 }
-.send:enabled:hover { background: var(--accent-strong); }
+.send:enabled:hover { background: var(--button-hover); }
 .send:enabled:active, .reply-copy:active { transform: scale(var(--press-scale)); }
 .send .work-icon { width: 1.125rem; height: 1.125rem; stroke-width: 2.2; }
 .composer .send:disabled { background: var(--surface-muted); color: var(--text-muted); opacity: 1; }
@@ -360,7 +360,6 @@
 .profile-form textarea { min-height: 104px; resize: vertical; }
 .profile-form small { margin-top: 6px; }
 .profile-form .form-check { display: flex; gap: var(--space-2); align-items: center; font-size: var(--arc-text-sm); cursor: pointer; }
-.form-check input { width: 1rem; height: 1rem; flex: none; }
 .profile-form [data-model-picker-target=custom] { margin-top: var(--space-3); }
 .form-actions:not(:empty) { margin-top: var(--space-2); }
 .edit-bot { margin-top: var(--space-6); }

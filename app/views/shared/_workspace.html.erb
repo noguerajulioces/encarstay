@@ -11,7 +11,9 @@
         <%= work_icon :sidebar %>
       </button>
     </div>
-    <div class="work-nav"><%= render harness ? "harness/navigation" : "admin/navigation" %></div>
+    <div class="work-nav" data-workspace-target="nav" data-action="scroll->workspace#fadeEdges:passive">
+      <%= render harness ? "harness/navigation" : "admin/navigation" %>
+    </div>
     <div class="work-bottom">
       <%= link_to harness_credentials_path, class: "work-item", title: "Claves de API",
           aria: { current: ("page" if controller_path == "harness/credentials") } do %>

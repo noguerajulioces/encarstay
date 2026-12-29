@@ -41,7 +41,9 @@
 }
 .workspace.work-dark {
   --step: white;
-  --button-hover: color-mix(in oklab, var(--accent) 92%, white);
+  --accent: oklch(52.5% .18 258);
+  --button-hover: oklch(56.5% .19 258);
+  --control-on: var(--accent);
   --color-amber-50: #382f21;
   --color-amber-100: #493824;
   --color-amber-200: #67512e;
@@ -68,6 +70,31 @@ html:has(.work-dark), .work-dark * { scrollbar-color: #525252 transparent; }
 .workspace :is(button, input, select, textarea):disabled { opacity: .52; cursor: not-allowed; }
 .workspace [aria-busy=true] :is(input[type=submit], button[type=submit]) { cursor: progress; }
 .workspace :is(input[type=checkbox], input[type=radio]) { accent-color: var(--control-on); }
+.workspace label:has(input:is([type=checkbox], [type=radio]):enabled) { cursor: pointer; }
+@media (forced-colors: none) {
+  .workspace input:is([type=checkbox], [type=radio]) {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--control-glyph);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+    &:hover:enabled { border-color: var(--text-muted); }
+    &:checked { background: var(--control-on); border-color: var(--control-on); }
+    &::before { content: ""; scale: 0; transition: scale var(--duration-spring) var(--ease-spring); }
+    &:checked::before { scale: 1; }
+    &:active:enabled { scale: var(--press-scale-icon); }
+  }
+  .workspace input[type=checkbox]::before { width: 10px; height: 6px; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+  .workspace input[type=radio] { border-radius: 50%; }
+  .workspace input[type=radio]::before { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+}
 .workspace summary { list-style: none; }
 .workspace summary::-webkit-details-marker { display: none; }
 .work-icon { width: 1.125rem; height: 1.125rem; flex: none; }
@@ -179,6 +206,9 @@ html:has(.work-dark), .work-dark * { scrollbar-color: #525252 transparent; }
 .work-actions { display: flex; margin-left: auto; align-items: center; gap: var(--space-1); }
 .work-mobile, .work-veil { display: none; }
 .work-nav { flex: 1; overflow: auto; overscroll-behavior: contain; padding: .25rem .625rem 1rem; min-height: 0; }
+@media (forced-colors: none) {
+  .work-nav:not(:focus-within) { mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent); }
+}
 .work-label { color: var(--text-muted); font: 500 var(--arc-text-xs)/1.4 var(--font-body); margin: 1.25rem .75rem .375rem; }
 .work-item {
   display: flex;
@@ -280,6 +310,7 @@ html:has(.work-dark), .work-dark * { scrollbar-color: #525252 transparent; }
   animation: work-open var(--duration-standard) var(--ease-enter);
 }
 .work-flash > div[role=alert] { --status: var(--danger); }
+.work-area .work-flash > div[role] { max-width: 100%; gap: 10px; padding: 12px 14px; border-radius: var(--radius-panel); box-shadow: var(--shadow-raised); }
 .work-flash > div[role]::before { content: ""; flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--status); box-shadow: 0 0 0 3px color-mix(in oklab, var(--status) 12%, transparent); }
 
 .work-login {
@@ -337,6 +368,7 @@ html:has(.work-dark), .work-dark * { scrollbar-color: #525252 transparent; }
 }
 @media (pointer: coarse) {
   .workspace { --control-height-md: 44px; }
+  .workspace label:has(input:is([type=checkbox], [type=radio])) { min-height: 44px; }
   .work-keys { display: none; }
   .work-menu .work-item { min-height: 44px; }
 }

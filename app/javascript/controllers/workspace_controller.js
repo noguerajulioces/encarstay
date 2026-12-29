@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["sidebar", "toggle", "area", "opener", "menu", "modifier"]
+  static targets = ["sidebar", "nav", "toggle", "area", "opener", "menu", "modifier"]
 
   connect() {
     this.mobile = window.matchMedia("(max-width: 780px)")
@@ -9,12 +9,22 @@ export default class extends Controller {
     if (this.hasModifierTarget && /Mac|iPhone|iPad/.test(navigator.platform)) this.modifierTarget.textContent = "⌘"
     this.reset = () => this.layout(false)
     this.mobile.addEventListener("change", this.reset)
+    this.navObserver = new ResizeObserver(() => this.fadeEdges())
+    this.navObserver.observe(this.navTarget)
     this.reset()
     this.sidebarTarget.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", behavior: "instant" })
   }
 
   disconnect() {
+    this.navObserver.disconnect()
     this.mobile.removeEventListener("change", this.reset)
+  }
+
+  fadeEdges() {
+    const nav = this.navTarget
+    const fade = distance => Math.min(16, Math.max(0, distance)) + "px"
+    nav.style.setProperty("--fade-top", fade(nav.scrollTop))
+    nav.style.setProperty("--fade-bottom", fade(nav.scrollHeight - nav.clientHeight - nav.scrollTop))
   }
 
   toggle() {
