@@ -23,6 +23,10 @@ module WorkspaceHelper
   end
 
   GLYPHS = {
+    components: "M9 6 6 3 3 6l3 3 3-3Zm5-3h6v6h-6zM3 14h6v6H3zm18 3a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+    bookmark: "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16l-6-4-6 4Z",
+    mobile: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm3 16.5h2",
+    restart: "M3 4v6h6M3.5 10A8.6 8.6 0 1 1 5 17",
     sidebar: "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM9 4v16",
     compose: "M12 4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-4M16.5 4.5l3 3m-1.8-4.2a2.1 2.1 0 0 1 3 3l-8.5 8.5-4 1 1-4Z",
     add: "M12 5v14M5 12h14",

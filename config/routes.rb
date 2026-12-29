@@ -69,6 +69,13 @@ Rails.application.routes.draw do
     resources :reservations, only: :index
     resource :income, only: %i[ show update ], controller: "income"
     resources :integrations, only: :index
+    resource :uiarc, only: :show, controller: "uiarc" do
+      member do
+        get :preview
+        get :licenses
+        get "thumbnails/:theme", action: :thumbnails, as: :thumbnails, format: false
+      end
+    end
     if Rails.env.development? || Rails.env.test?
       resource :airbnb_preview, only: %i[ show create destroy ] do
         get :tv

@@ -1,0 +1,84 @@
+<% content_for :title, "Galería UIArc" %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "uiarc", "data-turbo-track": "dynamic" %>
+<% end %>
+
+<div class="uiarc" data-controller="uiarc" data-uiarc-user-value="<%= Current.user.id %>"
+    data-uiarc-preview-value="<%= preview_admin_uiarc_path %>"
+    data-action="storage@window->uiarc#sync message@window->uiarc#receive turbo:before-cache@document->uiarc#close">
+  <header class="host-heading">
+    <div>
+      <h1>Galería UIArc</h1>
+      <p>Probá <%= @pieces.count { it.kind == "ui" } %> componentes y <%= @pieces.count { it.kind == "block" } %> bloques con datos de ejemplo.</p>
+    </div>
+    <button type="button" class="host-secondary uiarc-saved" data-action="uiarc#filter"
+        data-filter="saved" data-uiarc-target="filter" aria-pressed="false" title="Tus guardados en este navegador">
+      <%= work_icon :bookmark %>Guardados <span data-uiarc-target="saved">0</span>
+    </button>
+  </header>
+
+  <div class="uiarc-controls">
+    <div class="uiarc-search">
+      <label>
+        <%= work_icon :search %>
+        <input class="host-field" type="search" aria-label="Buscar en la galería" placeholder="Buscar por nombre o función"
+            data-uiarc-target="search" data-action="input->uiarc#apply" autocomplete="off">
+      </label>
+      <select class="host-field" aria-label="Categoría" data-uiarc-target="group" data-action="uiarc#category">
+        <option value="">Todas las categorías</option>
+        <%= options_for_select UiarcGallery::GROUPS.invert %>
+      </select>
+    </div>
+
+    <div class="uiarc-toolbar">
+      <div class="uiarc-filters" role="group" aria-label="Mostrar ejemplos">
+        <% { "all" => "Todo", "ui" => "Componentes", "block" => "Bloques", "used" => "En la app", "unused" => "Sin usar" }.each do |key, label| %>
+          <button type="button" data-action="uiarc#filter" data-filter="<%= key %>" data-uiarc-target="filter"
+              aria-pressed="<%= key == "all" %>"><%= label %></button>
+        <% end %>
+      </div>
+      <output class="uiarc-count" data-uiarc-target="count" aria-live="polite"><%= @pieces.size %> resultados</output>
+    </div>
+  </div>
+
+  <noscript>Activá JavaScript para buscar, guardar y probar los ejemplos.</noscript>
+  <p class="uiarc-notice" data-uiarc-target="notice" hidden role="status"></p>
+
+  <section class="uiarc-grid" aria-label="Componentes y bloques"
+      style="--uiarc-light: url('<%= thumbnails_admin_uiarc_path(theme: "light") %>'); --uiarc-dark: url('<%= thumbnails_admin_uiarc_path(theme: "dark") %>')">
+    <% @pieces.each do |piece| %>
+      <%= tag.article class: "uiarc-card", data: { slug: piece.slug, kind: piece.kind, group: piece.group,
+          source: piece.source, area: piece.area, position: piece.position } do %>
+        <div class="uiarc-image" aria-hidden="true" style="--col: <%= piece.position % 4 %>; --row: <%= piece.position / 4 %>"></div>
+        <div class="uiarc-meta">
+          <h2><button type="button" data-action="uiarc#open" aria-haspopup="dialog"
+              aria-label="Probar <%= piece.title %>"><%= piece.title %></button></h2>
+          <button type="button" class="work-tool uiarc-bookmark" data-action="uiarc#save"
+              aria-label="Guardar <%= piece.title %>" aria-pressed="false" title="Guardar en este navegador">
+            <%= work_icon :bookmark %>
+          </button>
+        </div>
+        <p><%= piece.purpose %></p>
+        <footer>
+          <span><%= UiarcGallery::GROUPS.fetch(piece.group) %></span>
+          <% if piece.area %>
+            <span class="uiarc-area" title="Adaptado en Encar Stays"><%= piece.area %></span>
+          <% end %>
+          <span class="uiarc-try" aria-hidden="true">Probar <%= work_icon :chevron_right %></span>
+        </footer>
+      <% end %>
+    <% end %>
+  </section>
+
+  <div class="uiarc-empty host-panel" data-uiarc-target="empty" hidden>
+    <h2 class="host-subtitle"></h2>
+    <p></p>
+    <button type="button" class="host-secondary" data-action="uiarc#reset">Ver todos los ejemplos</button>
+  </div>
+  <footer class="uiarc-credits">
+    <span>UIArc de Elia Kuratli</span>
+    <%= link_to "Licencias", licenses_admin_uiarc_path, target: "_blank", rel: "noopener" %>
+  </footer>
+  <%= render "preview" %>
+</div>
+<%= javascript_include_tag "uiarc", type: "module", preload_links_header: false %>
