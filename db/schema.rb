@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000002) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -76,6 +76,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000001) do
     t.datetime "updated_at", null: false
     t.index ["code"], name: "index_airbnb_reservations_on_code", unique: true
     t.index ["listing_id", "starts_on", "ends_on"], name: "idx_on_listing_id_starts_on_ends_on_21fa11f768"
+  end
+
+  create_table "airbnb_statements", force: :cascade do |t|
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.date "issued_on", null: false
+    t.json "summary", null: false
+    t.json "listings", null: false
+    t.json "months", null: false
+    t.json "types", null: false
+    t.json "methods_breakdown", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["starts_on", "ends_on", "issued_on"], name: "index_airbnb_statements_on_starts_on_and_ends_on_and_issued_on", unique: true
   end
 
   create_table "amenities", force: :cascade do |t|

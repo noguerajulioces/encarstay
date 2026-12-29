@@ -20,6 +20,10 @@
         <strong><%= (item["sent_on"]&.to_date || item["received_at"]).strftime("%d/%m/%Y") %> · <%= item["reference"] || "Sin ID de cobro" %></strong>
         <small>Fecha estimada de llegada · <%= item["expected_on"]&.to_date&.strftime("%d/%m/%Y") || "Sin informar" %></small>
         <% item["lines"].group_by { |l| l["code"] }.each do |code, lines| %>
+          <% unless code %>
+            <span>Resolución sin reserva · <%= income_usd(lines.sum { |l| l["amount"] }) %></span>
+            <% next %>
+          <% end %>
           <%= link_to "#{code} · #{income_usd(lines.sum { |l| l["amount"] })} ↗", income_detail_path(code), class: "mr-3 inline-block" %>
         <% end %>
       </div>

@@ -27,6 +27,12 @@
     <% end %>
     · <%= link_to "Integraciones", admin_integrations_path, class: "host-link" %>
   </div>
+  <% if @statement %>
+    <%= link_to admin_income_path(tab: "statement"), class: "income-report-link" do %>
+      <span><strong>Informe oficial de Airbnb</strong> · <%= @statement.starts_on.strftime("%d/%m/%Y") %> – <%= @statement.ends_on.strftime("%d/%m/%Y") %></span>
+      <b>Ver totales y comparar cobros →</b>
+    <% end %>
+  <% end %>
   <section class="income-summary">
     <div class="host-today">
       <span>Ingreso neto previsto</span>
@@ -59,6 +65,7 @@
         <%= title %><%= " (#{@review.size + @issues.size})" if key == "review" %>
       <% end %>
     <% end %>
+    <%= link_to "Informe Airbnb", admin_income_path(tab: "statement") if @statement %>
   </nav>
   <section class="income-box">
     <% if @tab == "homes" %>

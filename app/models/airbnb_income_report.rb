@@ -38,6 +38,14 @@ class AirbnbIncomeReport
       lines.sum { |l| l["amount"] }
     end
 
+    # Airbnb may add a co-host between booking and settlement. Only accept
+    # this change when the transfer exactly accounts for the original net.
+    def cleaning_only_payout?
+      return false unless net && cleaning && data["host"] == net && sent == cleaning && net > cleaning
+      lines.one? { |l| l["type"] == "rent" && l["amount"] == net } &&
+        lines.one? { |l| l["type"] == "cohost" && l["amount"] == cleaning - net } && lines.size == 2
+    end
+
     def status
       return reason if reason
       lines.any? ? "Conciliado" : "Sin aviso de cobro"
@@ -76,7 +84,7 @@ class AirbnbIncomeReport
         return "Cambio de estadía" if mismatched
         return "Ajuste de Airbnb" if lines.any? { |l| l["type"] == "adjustment" }
         rent = lines.select { |l| l["type"] == "rent" }.sum { |l| l["amount"] }
-        "Diferencia de cobro" if rent != net || sent != data["host"]
+        "Diferencia de cobro" if rent != net || (sent != data["host"] && !cleaning_only_payout?)
       end
   end
 
@@ -98,7 +106,7 @@ class AirbnbIncomeReport
         next if seen[key]
         seen[key] = true
         @payouts << fields
-        fields["lines"].each { |line| records << line.merge(fields.except("lines")) }
+        fields["lines"].each { |line| records << line.merge(fields.except("lines")) if line["code"] }
       else
         records << fields
       end

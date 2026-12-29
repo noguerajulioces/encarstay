@@ -3,6 +3,12 @@ class Admin::IncomeController < Admin::BaseController
     "payouts" => "Cobros", "review" => "Revisar" }.freeze
 
   def show
+    @statement = AirbnbStatement.order(ends_on: :desc, issued_on: :desc).first
+    if params[:tab] == "statement" && @statement
+      @statement = AirbnbStatement.find_by(id: params[:report]) || @statement if params[:report].present?
+      @payments = @statement.payouts_by_month
+      return render :statement
+    end
     @connection = GmailConnection.first
     @properties = Property.alphabetically.includes(:calendar_sources, :airbnb_cover_attachment, photos: :image_attachment).to_a
     @report = AirbnbIncomeReport.new(@properties)

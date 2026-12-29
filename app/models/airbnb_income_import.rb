@@ -32,6 +32,16 @@ class AirbnbIncomeImport
     raise
   end
 
+  def retry_unrecognized!
+    mailbox = AirbnbMailbox.new(GmailAuthorization.new.access_token(@link.refresh_token))
+    AirbnbIncomeEvent.where(gmail_connection: @link, kind: %w[ unknown unmatched ]).find_each do |event|
+      message = mailbox.income_message(event.message_id)
+      next unless message
+      kind, details = AirbnbIncomeParser.new(message).parse
+      event.update!(kind:, details:) unless %w[ unknown unmatched ].include?(kind)
+    end
+  end
+
   private
     def cursor
       @link.slice(:income_started_at, :income_page_token, :income_synced_at)

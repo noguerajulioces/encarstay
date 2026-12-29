@@ -48,6 +48,13 @@ class AirbnbMailbox
     raise Error, "No se pudo consultar Gmail.", cause: nil
   end
 
+  def income_message(id)
+    raise Error unless /\A[a-zA-Z0-9_-]+\z/.match?(id)
+    @http.start("gmail.googleapis.com", 443, use_ssl: true, open_timeout: 5, read_timeout: 15) do |connection|
+      read_message(get(connection, "#{MESSAGES_PATH}/#{id}", format: "raw"), income: true)
+    end
+  end
+
   def read_message(data, income: false)
     return if Array(data["labelIds"]).intersect?(%w[ SPAM TRASH ])
     mail = Mail.read_from_string(Base64.urlsafe_decode64(data.fetch("raw")))

@@ -215,3 +215,11 @@
   .income-drawer { padding:1rem; }
   .income-box form,.income-box select { width:100%; }
 }
+.income-report-link,.statement .income-split p { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.4rem; }
+.income-report-link { background:#e2efe6; color:#164832; border-radius:.8rem; padding:.85rem 1rem; margin:1rem 0; font-size:.85rem; }
+a.income-report-link:hover { background:#d3e8da; }
+.statement > .host-heading,.statement > section,.statement > .grid { margin-top:1.5rem; }
+.statement .income-split p { padding:.45rem 0; }
+.statement .income-split strong { white-space:nowrap; }
+.statement section { scroll-margin-top:5rem; }
+.statement td:not(:first-child) { white-space:nowrap; }
