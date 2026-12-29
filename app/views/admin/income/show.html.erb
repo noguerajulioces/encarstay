@@ -27,6 +27,12 @@
     <% end %>
     · <%= link_to "Integraciones", admin_integrations_path, class: "host-link" %>
   </div>
+  <% if @ledger %>
+    <%= link_to admin_income_path(tab: "ledger"), class: "income-report-link" do %>
+      <span><strong>Historial de Airbnb · CSV</strong> · Neto conjunto USD <%= income_usd(@ledger.combined) %></span>
+      <b>Ver por propiedad y año →</b>
+    <% end %>
+  <% end %>
   <% if @statement %>
     <%= link_to admin_income_path(tab: "statement"), class: "income-report-link" do %>
       <span><strong>Informe oficial de Airbnb</strong> · <%= @statement.starts_on.strftime("%d/%m/%Y") %> – <%= @statement.ends_on.strftime("%d/%m/%Y") %></span>

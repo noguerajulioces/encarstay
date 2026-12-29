@@ -4,6 +4,20 @@ class Admin::IncomeController < Admin::BaseController
 
   def show
     @statement = AirbnbStatement.order(ends_on: :desc, issued_on: :desc).first
+    @ledger = AirbnbLedger.latest
+    if params[:tab] == "ledger" && @ledger
+      @lines = @ledger.lines
+      @years = @lines.map { |line| line["date"].first(4) }.uniq.sort
+      @listings = @lines.group_by { |line| line["listing"] }.sort_by { |_, rows| -@ledger.combined(rows) }.to_h
+      @listing = params[:listing].presence_in(@listings.keys)
+      @year = params[:year].presence_in(@years)
+      rows = @listings.fetch(@listing, @lines)
+      rows = rows.select { |line| line["date"].start_with?(@year) } if @year
+      @pages = (rows.size / 15.0).ceil
+      @page = params[:page].to_i.clamp(1, [ @pages, 1 ].max)
+      @items = rows.slice((@page - 1) * 15, 15)
+      return render :ledger
+    end
     if params[:tab] == "statement" && @statement
       @statement = AirbnbStatement.find_by(id: params[:report]) || @statement if params[:report].present?
       @payments = @statement.payouts_by_month

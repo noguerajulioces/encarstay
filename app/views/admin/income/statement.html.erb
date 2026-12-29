@@ -24,7 +24,13 @@
       <% end %>
     </div>
   </section>
-  <% if @statement.possible_distribution.positive? %>
+  <% if @ledger&.reconciles?(@statement) %>
+    <section class="income-box income-split">
+      <h2>Neto conjunto confirmado · USD <%= income_usd(@statement.combined_estimate) %></h2>
+      <p>Pagos a coanfitriones incluidos<strong><%= income_usd(@statement.possible_distribution) %></strong></p>
+      <%= link_to "Ver el historial completo por propiedad y año →", admin_income_path(tab: "ledger") %>
+    </section>
+  <% elsif @statement.possible_distribution.positive? %>
     <section class="income-box income-split">
       <h2>Neto conjunto estimado · USD <%= income_usd(@statement.combined_estimate) %></h2>
       <p class="income-sync">Este escenario supone que todo el ajuste relativo a los servicios del anfitrión corresponde al reparto familiar. El informe no identifica al destinatario. No se asigna este monto a ningún propietario.</p>
