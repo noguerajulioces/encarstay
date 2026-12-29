@@ -116,6 +116,7 @@ docs/                project documentation
 
 ## Documentation
 
+- [UIArc components and blocks for the admin panel and bot workspace](vendor/uiarc/README.md)
 - [Operations and integration](docs/INTEGRACION_TV.md)
 - [TV setup](docs/TELEVISORES.md)
 - [Historical architecture](docs/DOCUMENTATION.md)
