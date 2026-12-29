@@ -37,6 +37,6 @@
   <% end %>
   <% if @bot.persisted? %>
     <%= button_to "Eliminar bot", harness_bot_path(@bot), method: :delete, class: "studio-delete edit-bot",
-        form: { data: { turbo_confirm: "¿Eliminar este bot? Sus mensajes se conservan en el historial." } } %>
+        form: { data: { turbo_confirm: "¿Eliminar este bot y sus tareas? Sus mensajes y borradores se conservan." } } %>
   <% end %>
 </section>

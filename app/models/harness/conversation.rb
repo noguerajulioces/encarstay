@@ -8,7 +8,9 @@ class Harness::Conversation < ApplicationRecord
   has_many :turns
   has_many :proposals, through: :turns
 
-  def ask!(bot:, prompt:, request_id:, reference: {}, expected_route: bot.route_token)
+  scope :started_by_hand, -> { where.not(id: Harness::Turn.scheduled.select(:conversation_id)) }
+
+  def ask!(bot:, prompt:, request_id:, reference: {}, expected_route: bot.route_token, routine: nil)
     raise ActiveRecord::RecordNotFound unless bot.user_id == user_id
 
     transaction(requires_new: true) do
@@ -17,8 +19,8 @@ class Harness::Conversation < ApplicationRecord
 
       bot = configured_bot!(bot.id, expected_route)
       active_turn&.expire_if_unroutable! if persisted?
-      update!(title: prompt.to_s.squish.truncate(80)) if new_record?
-      turns.create!(user:, prompt:, request_id:, reference:, bot_key: bot.key,
+      update!(title: title.presence || prompt.to_s.squish.truncate(80)) if new_record?
+      turns.create!(user:, prompt:, request_id:, reference:, routine:, bot_key: bot.key,
         bot_name: bot.name, role: bot.role, instructions: bot.instructions,
         credential: bot.credential, credential_version: bot.credential.lock_version, model_id: bot.model_id)
     end

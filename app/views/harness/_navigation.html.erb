@@ -7,6 +7,14 @@
     <%= work_icon :search %><span>Buscar chats</span>
     <span class="work-keys" aria-hidden="true"><kbd data-workspace-target="modifier">Ctrl</kbd><kbd>K</kbd></span>
   <% end %>
+  <%= link_to harness_routines_path, class: "work-item", title: "Tareas", aria: { current: ("page" if controller_path == "harness/routines") } do %>
+    <%= work_icon :clock %><span>Tareas</span>
+    <% if failing_routines.positive? %><small class="work-count row-alert" title="Tareas que fallaron"><%= failing_routines %> con error</small><% end %>
+  <% end %>
+  <%= link_to harness_inbox_path, class: "work-item", title: "Bandeja", aria: { current: ("page" if controller_path == "harness/inboxes") } do %>
+    <%= work_icon :check %><span>Bandeja</span>
+    <% if (waiting = inbox.count).positive? %><small class="work-count"><%= waiting %></small><% end %>
+  <% end %>
 </nav>
 <nav aria-label="Equipo">
   <h2 class="work-label">Bots</h2>
@@ -22,7 +30,7 @@
 </nav>
 <nav aria-label="Historial" class="work-extra">
   <h2 class="work-label">Tus chats</h2>
-  <% conversations.limit(20).each do |chat| %>
+  <% conversations.started_by_hand.limit(20).each do |chat| %>
     <%= link_to harness_conversation_path(chat), class: "work-item", title: chat.title, aria: { current: ("page" if @conversation == chat) } do %>
       <span><%= chat.title %></span>
     <% end %>

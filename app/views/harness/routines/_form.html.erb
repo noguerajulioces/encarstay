@@ -1,0 +1,61 @@
+<% content_for :heading do %><%= link_to "Equipo de bots", harness_root_path, class: "work-title" %><% end %>
+<section class="studio-page studio-width">
+  <h1><%= content_for(:title) %></h1>
+  <p>El bot trabaja en el horario que elijas y deja borradores. Nada se publica sin tu revisión.</p>
+  <%= form_with model: routine, scope: :routine, class: "profile-form",
+      data: { controller: "schedule", schedule_now_value: Time.current.strftime("%Y-%m-%dT%H:%M"), action: "change->schedule#preview" } do |form| %>
+    <%= render "harness/errors", record: routine %>
+    <div>
+      <%= form.label :name, "Nombre" %>
+      <%= form.text_field :name, required: true, maxlength: 60, placeholder: "Ej. Eventos de la semana" %>
+    </div>
+    <fieldset>
+      <legend class="host-label">Bot</legend>
+      <div class="profile-cards">
+        <% team.select { |bot| Harness::Proposal::KINDS.key?(bot.role) }.each do |bot| %>
+          <label>
+            <span><%= bot_icon(bot.role) %><%= bot.name %></span>
+            <%= form.radio_button :bot, bot.key, checked: routine.bot&.key == bot.key, required: true %>
+            <% if bot.configured? %>
+              <small><%= HarnessHelper::PROFILES.fetch(bot.role)[:description] %></small>
+            <% else %>
+              <small class="field-error">Sin clave. Configurala para usarlo.</small>
+            <% end %>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+    <div>
+      <%= form.label :prompt, "Qué tiene que hacer" %>
+      <%= form.text_area :prompt, rows: 4, required: true, maxlength: 4000,
+          placeholder: "Ej. Buscá eventos en Encarnación para los próximos 30 días e indicá si la entrada es gratuita." %>
+      <small>Redacción recibe el próximo evento publicado sin nota. SEO y GEO recibe el próximo borrador sin extracto o metadescripción.</small>
+    </div>
+    <fieldset>
+      <legend class="host-label">Días</legend>
+      <%= hidden_field_tag "routine[days][]", "", id: nil %>
+      <div class="day-picker">
+        <% Harness::Routine::EVERY_DAY.each do |day| %>
+          <label>
+            <%= check_box_tag "routine[days][]", day, routine.days.to_a.include?(day), id: nil, class: "sr-only",
+                aria: { label: day_name(day) }, data: { schedule_target: "day" } %>
+            <span aria-hidden="true"><%= day_name(day).first(3) %></span>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+    <div>
+      <%= form.label :hour, "Hora de Paraguay" %>
+      <%= form.select :hour, (0..23).map { |hour| [ format("%02d:00", hour), hour ] }, {}, data: { schedule_target: "hour" } %>
+    </div>
+    <p class="source-note" aria-live="polite"><%= work_icon :clock %><span data-schedule-target="preview">La tarea empieza el primer día elegido, a la hora indicada.</span></p>
+    <div class="form-actions">
+      <%= link_to "Cancelar", harness_routines_path, class: "work-pill" %>
+      <%= form.submit routine.persisted? ? "Guardar cambios" : "Crear tarea", class: "studio-button" %>
+    </div>
+  <% end %>
+  <% if routine.persisted? %>
+    <%= button_to "Eliminar tarea", harness_routine_path(routine), method: :delete, class: "studio-delete edit-bot",
+        form: { data: { turbo_confirm: "¿Eliminar esta tarea? Los borradores que dejó siguen en la bandeja." } } %>
+  <% end %>
+</section>

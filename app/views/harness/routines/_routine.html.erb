@@ -1,0 +1,53 @@
+<% turn = routine.last_turn %>
+<% working = turn&.queued? || turn&.running? %>
+<% blocker = routine.blocker unless routine.paused? %>
+<%= turbo_frame_tag routine, target: "_top", class: "routine" do %>
+  <div class="settings-row">
+    <%= bot_icon(routine.bot.role) %>
+    <div class="row-title">
+      <%= link_to edit_harness_routine_path(routine), class: "history-link" do %>
+        <strong title="<%= routine.name %>"><%= routine.name %></strong>
+        <small>
+          <%= routine.bot.name %> · <%= routine_schedule(routine) %><% unless routine.paused? || blocker %> · Próxima: <%= near_date(routine.next_run_at) %><% end %>
+        </small>
+      <% end %>
+      <% if turn&.failed? && !blocker %>
+        <small class="row-alert"><%= turn.error_message.presence || "No se pudo completar el pedido." %></small>
+      <% elsif blocker == :price %>
+        <small class="row-alert">No conocemos el precio de este modelo. Elegí otro para poder cuidar tu tope.</small>
+      <% elsif turn&.completed? %>
+        <% drafts = turn.proposals.pending.count %>
+        <small>
+          Última vez: <%= near_date(turn.updated_at) %> a las <%= l(turn.updated_at, format: "%H:%M") %>,
+          <% if drafts.positive? %>
+            <%= link_to pluralize(drafts, "borrador", "borradores"), harness_inbox_path, class: "row-link" %>
+          <% else %>
+            <%= turn.proposals.any? ? "borradores revisados" : "sin borradores nuevos" %>
+          <% end %>
+          · <%= link_to "Ver respuesta", harness_conversation_path(turn.conversation), class: "row-link" %>
+        </small>
+      <% end %>
+    </div>
+    <div class="row-side">
+      <% if working %>
+        <span class="v2-badge" data-tone="blue" role="status" data-harness-target="pending" data-url="<%= harness_routine_path(routine) %>">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Trabajando
+        </span>
+      <% elsif routine.paused? %>
+        <span class="v2-badge">En pausa</span>
+      <% elsif blocker %>
+        <span class="v2-badge" data-tone="amber"><%= HarnessRoutinesHelper::BLOCKERS.fetch(blocker) %></span>
+        <% if blocker != :budget %>
+          <%= link_to "Configurar", edit_harness_bot_configuration_path(routine.bot.key), class: "work-pill" %>
+        <% end %>
+      <% elsif turn&.failed? %>
+        <span class="v2-badge" data-tone="red">Falló</span>
+        <%= button_to "Reintentar", harness_routine_run_path(routine), class: "work-pill" %>
+      <% end %>
+      <%= button_to harness_routine_pause_path(routine), method: (routine.paused? ? :delete : :post), class: "row-switch",
+          role: "switch", aria: { checked: !routine.paused?, label: "#{routine.name}: activa" } do %>
+        <span class="theme-switch" aria-hidden="true"></span>
+      <% end %>
+    </div>
+  </div>
+<% end %>

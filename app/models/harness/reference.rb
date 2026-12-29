@@ -20,7 +20,7 @@ module Harness::Reference
 
   def self.from_event(entry)
     {
-      "kind" => "event",
+      "kind" => "event", "event_id" => entry.id,
       "data" => {
         "title" => entry.title_es, "summary" => entry.summary_es, "description" => entry.description_es.to_s.truncate(6000),
         "starts_at" => entry.starts_at&.iso8601, "address" => entry.address

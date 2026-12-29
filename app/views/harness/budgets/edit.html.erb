@@ -1,0 +1,18 @@
+<% content_for :title, "Tope mensual" %>
+<% content_for :heading do %><%= link_to "Equipo de bots", harness_root_path, class: "work-title" %><% end %>
+<section class="studio-page studio-width">
+  <h1>Tope mensual</h1>
+  <p>Suma el consumo de tus chats y tareas. Al llegar al tope, las tareas se frenan y el chat sigue disponible.</p>
+  <%= form_with model: @budget, url: harness_budget_path, method: :patch, scope: :budget, class: "profile-form" do |form| %>
+    <%= render "harness/errors", record: @budget %>
+    <div>
+      <%= form.label :limit, "Tope en dólares" %>
+      <%= form.number_field :limit, min: 0, max: 1000, step: "0.01", required: true, class: "host-field" %>
+      <small>Es una estimación con los precios de cada proveedor. Un pedido ya empezado puede pasarlo por poco.</small>
+    </div>
+    <div class="form-actions">
+      <%= link_to "Cancelar", harness_routines_path, class: "work-pill" %>
+      <%= form.submit "Guardar tope", class: "studio-button" %>
+    </div>
+  <% end %>
+</section>

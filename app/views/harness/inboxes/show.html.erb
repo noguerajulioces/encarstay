@@ -1,0 +1,43 @@
+<% content_for :title, "Bandeja" %>
+<% content_for :heading do %><%= link_to "Equipo de bots", harness_root_path, class: "work-title" %><% end %>
+<% total = inbox.count %>
+<section class="studio-page studio-width">
+  <div class="settings-title">
+    <h1>Bandeja</h1>
+    <% if total.positive? %>
+      <details class="bot-switch" data-workspace-target="menu">
+        <summary aria-label="Filtrar borradores"><span><%= HarnessRoutinesHelper::DRAFT_FILTERS.fetch(@kind, "Todos") %></span><%= work_icon :chevron_down %></summary>
+        <div class="work-menu">
+          <% { nil => "Todos", **HarnessRoutinesHelper::DRAFT_FILTERS }.each do |kind, label| %>
+            <%= link_to harness_inbox_path(kind:), class: "work-item" do %><span><%= label %></span><%= work_icon :check if kind == @kind %><% end %>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+  </div>
+  <% if total.positive? %>
+    <p><%= total == 1 ? "1 borrador espera" : "#{total} borradores esperan" %> tu revisión.</p>
+  <% end %>
+  <% if @dismissed %>
+    <div class="settings-row" role="status">
+      <%= bot_icon(@dismissed.turn.role) %>
+      <div class="row-title"><strong><%= draft_title(@dismissed) %></strong><small>Descartaste este borrador</small></div>
+      <%= button_to "Deshacer", harness_proposal_dismissal_path(@dismissed), method: :delete, class: "work-pill" %>
+    </div>
+  <% end %>
+  <% if @proposals.any? %>
+    <%= render partial: "harness/inboxes/draft", collection: @proposals, as: :proposal %>
+  <% elsif total.positive? %>
+    <div class="studio-empty">
+      <%= work_icon :check %>
+      <p>No hay nada pendiente acá. Tenés <%= pluralize(total, "borrador", "borradores") %> de otros tipos.</p>
+      <%= link_to "Ver todos", harness_inbox_path, class: "work-pill" %>
+    </div>
+  <% else %>
+    <div class="studio-empty">
+      <%= work_icon :check %>
+      <p>Revisaste todo.<% if @next_routine %> «<%= @next_routine.name %>» trabaja <%= l(@next_routine.next_run_at, format: "el %-d de %B a las %H:%M") %>.<% end %></p>
+      <%= link_to "Ver tareas", harness_routines_path, class: "work-pill" %>
+    </div>
+  <% end %>
+</section>

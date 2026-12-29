@@ -82,6 +82,53 @@ igual que cuando lo seleccionaste. Si alguien lo editó o publicó, pedí otra
 revisión. En artículos publicados, las sugerencias se aplican a mano.
 El bot trabaja con una muestra de páginas. No mide posiciones ni tráfico.
 
+## Programar una tarea
+
+1. Abrí **Tareas** y elegí **Nueva tarea**. Escribí un nombre, seleccioná un
+   bot con clave y explicá qué tiene que hacer. El perfil **Asistente de
+   texto** no crea borradores, así que no aparece en la lista.
+2. Elegí los días y la hora de Paraguay. El formulario muestra la próxima
+   ejecución antes de guardar.
+3. Revisá los resultados en **Bandeja**. Nada se publica sin que lo elijas.
+
+Los pedidos salen dentro de los cinco minutos posteriores a la hora elegida.
+Si el servidor estuvo caído, cada tarea pendiente corre una sola vez al volver.
+Una tarea en pausa no recupera las ejecuciones que se perdió.
+
+| Bot | Qué recibe en cada ejecución |
+| --- | --- |
+| Agenda local | Los próximos eventos cargados y los que ya propuso, para no repetirlos |
+| Redacción | El próximo evento publicado sin nota y los títulos del blog |
+| SEO y GEO | El próximo borrador sin extracto o metadescripción. Si no hay, revisa el sitio y responde en el historial |
+
+### Revisar la bandeja
+
+Cada cuenta ve los borradores de sus propias tareas. Abrí uno para leerlo
+completo y consultar la fuente.
+
+- **Publicar evento** y **Publicar nota** lo muestran en el sitio.
+  **Aplicar al borrador** guarda las mejoras de SEO sin publicar el artículo.
+- **Editar** pasa el borrador al panel sin publicarlo.
+- **Descartar** lo saca de la bandeja. Podés deshacerlo en el momento.
+
+Si un evento tiene el mismo título y día que otro cargado o ya propuesto,
+no llega a la bandeja. Si coincide en fuente y día con otro título, aparece como
+**Posible duplicado** y vos decidís. Un evento que ya empezó no se puede
+publicar desde la bandeja. Eliminar una tarea conserva sus borradores. Borrar
+su conversación del historial también borra los que sigan pendientes.
+
+### Cuidar el gasto
+
+**Tareas** muestra el consumo del mes de tu cuenta, con chats y tareas. El
+tope inicial es de US$ 10 y lo cambiás en **Cambiar tope**. Al alcanzarlo, las
+tareas se frenan hasta el mes siguiente o hasta que lo subas. El chat sigue
+disponible.
+
+El monto es una estimación con los precios de cada modelo, más US$ 0,01 por
+búsqueda web. El último pedido puede pasar el tope. Las tareas necesitan un
+modelo con precio conocido. Confirmá el gasto real en la consola del proveedor y
+configurá también un límite ahí.
+
 ## Crear un bot
 
 Elegí **Crear bot**, escribí su nombre y seleccioná un perfil. Las
@@ -105,7 +152,7 @@ entre bots de SEO. Elegí **Nuevo chat** para empezar otro tema.
 tu cuenta. En el menú de tu cuenta podés activar **Modo oscuro** para el
 chat y el panel. El navegador recuerda el tema y el estado de la barra lateral.
 
-Eliminar un bot conserva sus mensajes. Desde **Ver historial** podés
+Eliminar un bot borra sus tareas y conserva sus mensajes. Desde **Ver historial** podés
 borrar una conversación y sus propuestas. Los borradores guardados siguen
 en el panel. Conservá la fuente del evento antes de borrar el hilo.
 
@@ -116,7 +163,9 @@ selección adjunta y hasta seis intercambios anteriores completados del mismo
 hilo. Los textos largos se recortan. Si elegís un borrador, se envía su
 contenido en español. SEO recibe también el título y la descripción de la
 portada y hasta ocho fichas públicas por sección. No se adjuntan reservas,
-calendarios privados ni datos de acceso de los alojamientos.
+calendarios privados ni datos de acceso de los alojamientos. Las tareas
+agregan hasta 50 títulos ya cargados, borradores incluidos, y hasta 50 propuestas
+anteriores.
 
 Si cambiás de bot o de proveedor dentro del mismo chat, el próximo pedido
 incluye ese contexto. Con OpenRouter, también lo recibe el proveedor que
@@ -125,7 +174,7 @@ ejecuta el modelo elegido. Para empezar sin el historial, usá **Nuevo chat**.
 No incluyas nombres de huéspedes, códigos de reserva ni secretos en los
 mensajes o instrucciones. Las conversaciones y propuestas se guardan en la
 base de datos de Rails. Los bots no tienen acceso a una terminal, al correo
-ni a la publicación automática.
+ni a la publicación. Eso lo decide una persona desde la bandeja o el panel.
 
 ## Si un pedido falla
 
@@ -133,6 +182,11 @@ El pedido sigue en segundo plano si cerrás la página. Volvé al historial
 para ver la respuesta. Si falló, revisá el aviso y elegí **Reintentar**.
 Si lleva cinco minutos sin avanzar, revisá el proceso de tareas. Volver
 a guardar la misma propuesta no duplica el borrador.
+
+Si el servidor se reinicia a mitad de una respuesta, el pedido se retoma solo
+una vez, pasados diez minutos. Una tarea que falla vuelve a intentarlo a los
+cinco minutos. Si falla de nuevo, **Tareas** muestra el motivo y el botón
+**Reintentar**. Cada intento puede consumir crédito.
 
 Cada pedido usa la conexión y el modelo elegidos al enviarlo, incluso si
 cambiás el bot después. Si alguien reemplazó o eliminó la clave antes de

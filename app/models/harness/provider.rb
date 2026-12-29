@@ -45,6 +45,13 @@ class Harness::Provider < Data.define(:id, :name, :models, :prefix, :search_opti
     MODEL_ID.match?(model_id) && !NON_CHAT.match?(model_id)
   end
 
+  # OpenRouter reports the exact cost of each answer.
+  def priced?(model_id)
+    id == "openrouter" || RubyLLM.models.find(model_id, provider: id.to_sym).pricing.text_tokens.input.present?
+  rescue RubyLLM::ModelNotFoundError
+    false
+  end
+
   def chat(api_key:, role:, model_id:)
     unless supports?(role:, model_id:) && api_key.is_a?(String) && api_key.ascii_only? && api_key.match?(/\A[!-~]+\z/)
       raise Harness::Assistant::Error, "Revisá la clave y el modelo de la conexión."

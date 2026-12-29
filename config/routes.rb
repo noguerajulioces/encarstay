@@ -55,8 +55,16 @@ Rails.application.routes.draw do
     resources :turns, only: %i[ create show ] do
       post :retry, on: :member
     end
+    resources :routines do
+      resource :pause, only: %i[ create destroy ]
+      resource :run, only: :create
+    end
+    resource :budget, only: %i[ edit update ]
+    resource :inbox, only: :show
     resources :proposals, only: [] do
       resource :draft, only: :create
+      resource :publication, only: :create
+      resource :dismissal, only: %i[ create destroy ]
     end
   end
 

@@ -150,7 +150,52 @@ class Harness::ReplyJobTest < ActiveJob::TestCase
     end
   end
 
+  test "a scheduled request retries once after five minutes and then reports the failure" do
+    scheduled = schedule
+    with_assistant(->(_) { raise Harness::Assistant::Error, "Llegaste al límite del proveedor." }) do
+      assert_enqueued_with(job: Harness::ReplyJob, args: [ scheduled.id ], at: 5.minutes.from_now) do
+        freeze_time { Harness::ReplyJob.perform_now(scheduled.id) }
+      end
+      assert_equal [ "queued", 2 ], scheduled.reload.values_at(:status, :attempts)
+      assert_no_enqueued_jobs { Harness::ReplyJob.perform_now(scheduled.id) }
+    end
+    assert_equal [ "failed", "Llegaste al límite del proveedor." ], scheduled.reload.values_at(:status, :error_message)
+  end
+
+  test "a failed attempt that used up the budget is not paid for again" do
+    scheduled = schedule
+    @user.harness_usages.create!(model_id: "x", cost_micros: 10_000_000)
+    with_assistant(->(_) { raise "caída" }) { Harness::ReplyJob.perform_now(scheduled.id) }
+    assert_equal "failed", scheduled.reload.status
+  end
+
+  test "a recovered retry leaves no trace of the first error" do
+    scheduled = schedule
+    replies = [ -> { raise "caída" }, -> { result("Recuperado") } ]
+    with_assistant(->(_) { replies.shift.call }) { 2.times { Harness::ReplyJob.perform_now(scheduled.id) } }
+    assert_equal [ "completed", nil ], scheduled.reload.values_at(:status, :error_message)
+  end
+
+  test "an interrupted request resumes once by itself and then fails with a retry action" do
+    @turn.running!
+    Harness::ScheduleJob.perform_now
+    assert_equal "running", @turn.reload.status
+    travel 11.minutes
+    assert_enqueued_jobs(1, only: Harness::ReplyJob) { 2.times { Harness::ScheduleJob.perform_now } }
+    assert_equal [ "queued", 2 ], @turn.reload.values_at(:status, :attempts)
+    @turn.running!
+    travel 11.minutes
+    assert_no_enqueued_jobs(only: Harness::ReplyJob) { Harness::ScheduleJob.perform_now }
+    assert_equal "failed", @turn.reload.status
+    assert_match(/interrumpió/, @turn.error_message)
+    assert_predicate @turn, :retryable?
+  end
+
   private
+    def schedule
+      @user.harness_routines.create!(name: "Notas", prompt: "Escribí", days: [ 1 ], hour: 7, bot: @bot).run_now!
+    end
+
     def with_assistant(reply, &block)
       assistant = Class.new(Harness::Assistant)
       assistant.define_singleton_method(:reply) { |turn| reply.call(turn) }

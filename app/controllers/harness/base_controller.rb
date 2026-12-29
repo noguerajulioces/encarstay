@@ -1,6 +1,6 @@
 class Harness::BaseController < Admin::BaseController
   layout "harness"
-  helper_method :team, :conversations, :credentials, :eligible_credentials
+  helper_method :team, :conversations, :credentials, :eligible_credentials, :routines, :inbox
   around_action { |_, action| Harness.without_query_logging(&action) }
 
   private
@@ -24,6 +24,18 @@ class Harness::BaseController < Admin::BaseController
 
     def turns
       Harness::Turn.where(conversation: Current.user.harness_conversations)
+    end
+
+    def own_proposals
+      Harness::Proposal.where(turn: turns)
+    end
+
+    def routines
+      Current.user.harness_routines.includes(bot: :credential).alphabetically
+    end
+
+    def inbox
+      Current.user.harness_inbox
     end
 
     def find_bot(key)

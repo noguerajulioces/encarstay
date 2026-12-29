@@ -21,21 +21,20 @@ export default class extends Controller {
 
   disconnect() {
     this.composerObserver?.disconnect()
-    clearTimeout(this.timer)
     clearTimeout(this.debounce)
   }
 
   pendingTargetConnected(pending) {
     this.updateButton()
-    this.timer = setTimeout(() => {
+    pending.timer = setTimeout(() => {
       const frame = pending.closest("turbo-frame")
       if (frame.src) frame.reload()
       else frame.src = pending.dataset.url
     }, 2500)
   }
 
-  pendingTargetDisconnected() {
-    clearTimeout(this.timer)
+  pendingTargetDisconnected(pending) {
+    clearTimeout(pending.timer)
     this.updateButton()
   }
 

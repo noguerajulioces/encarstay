@@ -12,7 +12,7 @@ class Harness::ReplyJob < ApplicationJob
 
     Harness::Turn.transaction do
       turn.update!(status: :completed, answer: result.fetch(:answer))
-      turn.proposals.create!(result.fetch(:proposals))
+      turn.keep(result.fetch(:proposals))
     end
   rescue ActiveRecord::StaleObjectError
     nil
@@ -21,7 +21,6 @@ class Harness::ReplyJob < ApplicationJob
 
     Rails.logger.error("Harness::Turn #{turn_id} reply failed (#{error.class})")
     message = error.is_a?(Harness::Assistant::Error) ? error.message : "No se pudo completar el pedido. Volvé a intentarlo."
-    Harness::Turn.running.where(id: turn_id, lock_version: version)
-      .update_all(status: :failed, error_message: message, updated_at: Time.current)
+    turn.fail_attempt(message, version:)
   end
 end

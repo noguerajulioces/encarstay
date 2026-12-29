@@ -84,6 +84,9 @@
     <div class="sm:col-span-2"><%= form.label :address, "Dirección", class: "host-label" %><%= form.text_field :address, class: "host-field w-full" %></div>
     <div><%= form.label :area, "Zona / barrio", class: "host-label" %><%= form.text_field :area, placeholder: "Costanera, Centro…", class: "host-field w-full" %></div>
     <div><%= form.label :external_url, "Enlace externo", class: "host-label" %><%= form.url_field :external_url, placeholder: "https://…", class: "host-field w-full" %></div>
+    <% if guide_entry.source_url.present? %>
+      <p class="sm:col-span-2 text-sm">Lo propuso un bot. <%= link_to "Abrir la fuente", guide_entry.source_url, target: "_blank", rel: "noopener noreferrer", class: "underline" %> para comprobar los datos.</p>
+    <% end %>
     <div><%= form.label :latitude, "Latitud", class: "host-label" %><%= form.text_field :latitude, placeholder: "-27.33", class: "host-field w-full" %></div>
     <div><%= form.label :longitude, "Longitud", class: "host-label" %><%= form.text_field :longitude, placeholder: "-55.86", class: "host-field w-full" %></div>
   </div>

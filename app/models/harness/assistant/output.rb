@@ -6,6 +6,9 @@ class Harness::Assistant::Output
     "seo" => { "excerpt" => 500, "meta_description" => 160 }
   }.freeze
 
+  # These can lose a few words. A shortened title, date or body would change the meaning.
+  SUMMARIES = %w[ excerpt meta_description summary ].freeze
+
   def initialize(turn)
     @kind = Harness::Proposal::KINDS[turn.role]
     @kind = nil if @kind == "seo" && turn.reference["kind"] != "article"
@@ -28,6 +31,7 @@ class Harness::Assistant::Output
     items = payload.fetch("proposals", [])
     invalid! unless items.is_a?(Array) && items.size <= (@kind == "event" ? 5 : 1)
     invalid! if @kind.nil? && items.any?
+    items = items.map { |data| shorten(data) }
 
     answer = payload["answer"].strip
     if @kind == "event" && message.server_tool_calls.empty? && items.empty?
@@ -80,6 +84,15 @@ class Harness::Assistant::Output
     def valid_fields?(data)
       fields = FIELDS.fetch(@kind)
       data.is_a?(Hash) && data.size == fields.size && fields.all? { |key, limit| text?(data[key], limit) }
+    end
+
+    def shorten(data)
+      return data unless data.is_a?(Hash)
+
+      data.to_h do |key, value|
+        limit = FIELDS.dig(@kind, key) if SUMMARIES.include?(key) && value.is_a?(String)
+        [ key, limit ? value.strip.truncate(limit, separator: " ", omission: "…") : value ]
+      end
     end
 
     def text?(value, limit)

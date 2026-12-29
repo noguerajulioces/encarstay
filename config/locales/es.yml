@@ -56,6 +56,15 @@ es:
         name: "Nombre"
         provider: "Proveedor"
         api_key: "Clave de API"
+      harness/routine:
+        name: "Nombre"
+        bot: "El bot"
+        prompt: "El pedido"
+        days: "Días"
+        hour: "Hora"
+      harness/budget:
+        limit: "El tope"
+        limit_cents: "El tope"
       harness/turn:
         prompt: "Mensaje"
         request_id: "Solicitud"

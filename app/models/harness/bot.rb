@@ -4,6 +4,7 @@ class Harness::Bot < ApplicationRecord
 
   belongs_to :user
   belongs_to :credential, optional: true
+  has_many :routines
 
   normalizes :name, :instructions, with: ->(text) { text.strip }
   normalizes :model_id, with: ->(value) { value.strip.presence }

@@ -9,6 +9,9 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     def chat
       Harness::Provider.fetch(credential.provider).chat(api_key: "private-value", role:, model_id:)
     end
+
+    def scheduled? = false
+    def track(message) = nil
   end
   Previous = Data.define(:prompt, :bot_name, :answer, :proposals, :reference)
   Proposal = Data.define(:kind, :data)
@@ -188,7 +191,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
   test "incomplete or invalid responses never yield drafts" do
     article = { title: "Título", excerpt: "Extracto", body: "Artículo", meta_description: "Resumen" }
     [ nil, "malformed", { answer: "", proposals: [] }, { answer: "Listo", proposals: [ article.merge(published: true) ] },
-      { answer: "Listo", proposals: [ article.merge(meta_description: "a" * 161) ] } ].each do |payload|
+      { answer: "Listo", proposals: [ article.merge(title: "a" * 181) ] } ].each do |payload|
       respond_with(payload)
       assert_raises(Harness::Assistant::Error) { ask("writing") }
     end
@@ -196,6 +199,15 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     assert_raises(Harness::Assistant::Error) { ask("writing") }
     openai_response({ answer: "Listo", proposals: [ article ] }, status: "incomplete")
     assert_raises(Harness::Assistant::Error) { ask("writing", provider: "openai") }
+  end
+
+  test "a summary over its limit is shortened between words instead of losing the article" do
+    article = { "title" => "Título", "excerpt" => "Extracto", "body" => "Artículo", "meta_description" => "playa " * 30 }
+    respond_with({ answer: "Listo", proposals: [ article ] })
+    data = ask("writing")[:proposals].sole[:data]
+    assert_operator data["meta_description"].length, :<=, 160
+    assert_match(/playa…\z/, data["meta_description"])
+    assert_equal article.except("meta_description"), data.except("meta_description")
   end
 
   test "a provider echoing a key cannot put it into a saved answer or event source" do
