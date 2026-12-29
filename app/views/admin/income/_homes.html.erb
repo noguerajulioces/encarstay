@@ -1,14 +1,14 @@
 <div class="host-heading">
   <h2>Ingresos por propiedad</h2>
   <%= form_with url: admin_income_path, method: :get do %>
-    <%= hidden_field_tag :period, @period %>
+    <%= hidden_field_tag :period, @period, id: nil %>
     <%= select_tag :owner, options_for_select(Property::RECIPIENTS, @owner), include_blank: "Todos los propietarios", aria: { label: "Propietario" }, onchange: "this.form.requestSubmit()" %>
     <noscript><button>Ver</button></noscript>
   <% end %>
 </div>
 <% list = @valid.select { |s| !@owner || s.property.income_owner == @owner } %>
 <% groups = list.group_by(&:property) %>
-<table>
+<table class="host-table">
   <thead><tr><th>Propiedad</th><th>Propietario</th><th>Reservas</th><th>Neto</th><th>Limpieza</th><th>Julio</th><th>Mamá</th></tr></thead>
   <tbody>
     <% @properties.each do |home| %>

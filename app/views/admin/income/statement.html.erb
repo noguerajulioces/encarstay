@@ -13,7 +13,7 @@
   </div>
   <p class="income-sync">Importes oficiales del período en USD. Se presentan por separado para evitar duplicar los ingresos de las reservas. El informe no detalla la limpieza ni el reparto familiar.</p>
   <section class="income-summary">
-    <div class="host-today">
+    <div class="income-total">
       <span>Total oficial · Airbnb</span>
       <p>USD <strong><%= income_usd(summary["total"]) %></strong></p>
       <span><%= @statement.listings.size %> anuncios · <%= @statement.months.size %> meses</span>
@@ -41,12 +41,12 @@
       <p>Posible reparto ya descontado del total oficial<strong><%= income_usd(@statement.possible_distribution) %></strong></p>
     </section>
   <% end %>
-  <nav class="income-tabs" aria-label="Secciones del informe">
+  <nav class="host-tabs" aria-label="Secciones del informe">
     <a href="#anuncios">Por anuncio</a><a href="#mensual">Por mes y año</a><a href="#tipos">Tipos de ingreso</a><a href="#metodos">Métodos de cobro</a>
   </nav>
   <section class="income-box" id="anuncios">
     <div class="host-heading"><h2>Por anuncio</h2><small>Nombres del informe original</small></div>
-    <table>
+    <table class="host-table">
       <thead><tr><th>Alojamiento</th><th>Bruto</th><th>Ajustes</th><th>Servicio</th><th>Retenciones</th><th>Total</th></tr></thead>
       <tbody>
         <% @statement.listings.each do |name, row| %>
@@ -76,7 +76,7 @@
       <% sent = entries.sum { |key, _| @payments[key] } %>
       <details class="income-box mb-3" <%= "open" if year == @statement.ends_on.year.to_s %>>
         <summary class="cursor-pointer p-4 font-semibold"><%= year %> · USD <%= income_usd(total) %></summary>
-        <table>
+        <table class="host-table">
           <thead><tr><th>Mes</th><th>Bruto</th><th>Total Airbnb</th><th>Avisos Gmail</th><th>Diferencia</th></tr></thead>
           <tbody>
             <% entries.sort.each do |key, row| %>

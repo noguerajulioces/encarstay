@@ -1,32 +1,31 @@
 <div class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-6">
-  <section class="rounded-xl bg-white border border-sand-200 p-5">
-    <h2 class="font-semibold text-sand-900 mb-1">Bloquear fechas</h2>
+  <section class="host-panel">
+    <h2 class="host-subtitle mb-1">Bloquear fechas</h2>
     <p class="text-sm text-sand-500 mb-3">Los bloqueos se exportan por iCal. Si Airbnb no importa ese calendario, bloqueá también las fechas en Airbnb.</p>
     <%= form_with url: admin_blocks_path, method: :post, class: "space-y-3 text-sm" do %>
-      <%= select_tag :property_id, options_from_collection_for_select(@properties, :id, :name), aria: { label: "Alojamiento" }, class: "w-full rounded-lg border-sand-300 border px-3 py-2" %>
+      <%= select_tag :property_id, options_from_collection_for_select(@properties, :id, :name), aria: { label: "Alojamiento" }, class: "host-field w-full" %>
       <div class="grid sm:grid-cols-2 gap-2">
-        <%= date_field_tag :starts_on, nil, aria: { label: "Desde" }, required: true, class: "rounded-lg border-sand-300 border px-3 py-2" %>
-        <%= date_field_tag :ends_on, nil, aria: { label: "Hasta" }, required: true, class: "rounded-lg border-sand-300 border px-3 py-2" %>
+        <%= date_field_tag :starts_on, nil, aria: { label: "Desde" }, required: true, class: "host-field" %>
+        <%= date_field_tag :ends_on, nil, aria: { label: "Hasta" }, required: true, class: "host-field" %>
       </div>
-      <%= text_field_tag :reason, nil, placeholder: "Motivo (opcional)", class: "w-full rounded-lg border-sand-300 border px-3 py-2" %>
-      <%= submit_tag "Bloquear", class: "rounded-lg bg-sand-900 text-white font-medium px-4 py-2 cursor-pointer" %>
+      <%= text_field_tag :reason, nil, aria: { label: "Motivo (opcional)" }, placeholder: "Motivo (opcional)", class: "host-field w-full" %>
+      <%= submit_tag "Bloquear", class: "host-action" %>
     <% end %>
   </section>
 
-  <%# --- Active blocks list --- %>
-  <section class="rounded-xl bg-white border border-sand-200 p-5">
+  <section class="host-panel">
     <h3 class="text-sm font-medium text-sand-500 mt-2 mb-1">Bloqueos vigentes</h3>
     <% if @upcoming_blocks.any? %>
       <ul class="divide-y divide-sand-100 text-sm">
         <% @upcoming_blocks.each do |block| %>
           <li class="py-2 flex items-center justify-between">
-            <span><%= block.property.name %> · <%= l block.starts_on, format: :short %>→<%= l block.ends_on, format: :short %> <span class="text-sand-400"><%= block.reason %></span></span>
-            <%= button_to "Eliminar", admin_block_path(block), method: :delete, class: "text-sand-600 hover:text-rose-600 cursor-pointer" %>
+            <span><%= block.property.name %> · <%= l block.starts_on, format: :short %>→<%= l block.ends_on, format: :short %> <span class="text-sand-500"><%= block.reason %></span></span>
+            <%= button_to "Eliminar", admin_block_path(block), method: :delete, class: "text-sand-600 hover:text-rose-700 cursor-pointer" %>
           </li>
         <% end %>
       </ul>
     <% else %>
-      <p class="text-sm text-sand-400">Sin bloqueos vigentes.</p>
+      <p class="text-sm text-sand-500">Sin bloqueos vigentes.</p>
     <% end %>
   </section>
 </div>

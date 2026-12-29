@@ -12,7 +12,7 @@
     <% end %>
   </div>
   <section class="income-summary">
-    <div class="host-today">
+    <div class="income-total">
       <span>Neto conjunto · Antes del reparto</span>
       <p>USD <strong><%= income_usd(@ledger.combined) %></strong></p>
       <span><%= @ledger.payments.size %> pagos · <%= @lines.size %> movimientos</span>
@@ -25,7 +25,7 @@
   <p class="income-sync">El neto incluye la limpieza y los ajustes, con las comisiones ya descontadas. Se usa el año de ingreso de Airbnb. Los correos de Gmail se muestran por separado.</p>
   <section class="income-box">
     <div class="host-heading"><h2>Neto por propiedad · USD</h2><small>Elegí un importe para ver sus movimientos</small></div>
-    <table>
+    <table class="host-table">
       <thead><tr><th>Alojamiento</th><% @years.each do |year| %><th><%= year %></th><% end %><th>Total</th></tr></thead>
       <% [ ["tbody", @listings], ["tfoot", { nil => @lines }] ].each do |section, listings| %>
         <%= content_tag section do %>
@@ -49,7 +49,7 @@
       <%= link_to "Ver todo", admin_income_path(tab: "ledger", anchor: "movimientos") if @listing || @year %>
     </div>
     <p class="income-sync">Los importes negativos de coanfitrión reflejan el reparto y se excluyen del neto conjunto.</p>
-    <table>
+    <table class="host-table">
       <thead><tr><th>Fecha y reserva</th><th>Movimiento</th><th>Limpieza incluida</th><th>Monto USD</th></tr></thead>
       <tbody>
         <% @items.each do |line| %>

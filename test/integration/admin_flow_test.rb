@@ -14,6 +14,43 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_admin_session_path
   end
 
+  test "workspace preferences apply on the first render of both private areas only" do
+    sign_in
+    get admin_root_path
+    assert_select "body.work-dark, .work-layout.is-compact", count: 0
+
+    cookies[:work_theme] = "dark"
+    cookies[:work_sidebar] = "compact"
+    [ admin_root_path, harness_root_path, harness_credentials_path ].each do |path|
+      get path
+      assert_response :success
+      assert_includes response.headers.fetch("Cache-Control"), "no-store"
+      assert_select "meta[name=turbo-cache-control][content=no-cache]"
+      assert_select "body.workspace.work-dark .work-layout.is-compact" do
+        assert_select "button[role=switch][aria-checked=true]", text: /Modo oscuro/
+        assert_select "a[href=?]", harness_credentials_path, text: /Claves de API/
+      end
+    end
+    get root_path
+    assert_response :success
+    assert_select "body.workspace, .work-layout, link[rel=stylesheet][href*=workspace]", count: 0
+  end
+
+  test "saving and deleting in admin editors use separate forms in the browser" do
+    sign_in
+    category = Category.create!(name_es: "Festivales")
+    user = User.create!(name: "Otra", email: "otra@example.org", password: "secret123", password_confirmation: "secret123")
+
+    [ edit_admin_category_path(category), edit_admin_user_path(user) ].each do |path|
+      get path
+      assert_response :success
+      forms = Nokogiri::HTML5(response.body).css("main form")
+      assert_equal [ [ "patch" ], [ "delete" ] ], forms.map { |form| form.css("input[name=_method]").map { |input| input["value"] } }
+      assert_equal forms.first["action"], forms.last["action"]
+      assert forms.last["data-turbo-confirm"].present?
+    end
+  end
+
   test "every admin page renders" do
     sign_in
     booking = create_booking

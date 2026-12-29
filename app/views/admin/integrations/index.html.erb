@@ -1,11 +1,11 @@
 <% content_for :title, "Integraciones" %>
-<h1 class="text-2xl font-bold">Airbnb y Gmail</h1>
+<h1 class="host-title">Airbnb y Gmail</h1>
 <p class="mt-1 text-sm text-sand-600">El calendario de Airbnb trae las fechas. Los correos que coinciden con una estadía aportan el primer nombre y los horarios.</p>
 <% if Rails.env.development? && request.local? && AirbnbPreview.current %>
   <%= link_to "Ver prueba privada de Airbnb →", admin_airbnb_preview_path, class: "inline-block mt-4 font-medium text-brand-600 underline", data: { turbo: false } %>
 <% end %>
-<section class="my-6 rounded-2xl border border-sand-200 bg-white p-5 space-y-3">
-  <h2 class="font-semibold">Correos de Airbnb</h2>
+<section class="host-panel my-6 space-y-3">
+  <h2 class="host-subtitle">Correos de Airbnb</h2>
   <% if @gmail %>
     <%= link_to "Ver ingresos e historial de cobros →", admin_income_path, class: "host-link" %>
     <% if @gmail.failed_at %>
@@ -22,20 +22,20 @@
       <p class="text-amber-900">Avisos sin interpretar en el último lote · <%= @gmail.unrecognized %>. Revisá los cambios en Airbnb.</p>
     <% end %>
     <div class="flex flex-wrap gap-4 items-center">
-      <%= button_to "Sincronizar ahora", admin_gmail_sync_path, class: "rounded-lg bg-sand-900 text-white px-4 py-2 cursor-pointer" %>
+      <%= button_to "Sincronizar ahora", admin_gmail_sync_path, class: "host-action" %>
       <%= button_to "Desconectar Gmail", admin_gmail_path, method: :delete, class: "text-rose-800 cursor-pointer",
         data: { turbo_confirm: "Se borrarán la conexión, los nombres y los movimientos importados desde Gmail. El historial del CSV y las fechas del calendario se conservan. ¿Continuar?" } %>
     </div>
   <% elsif @configured %>
     <p class="text-sm">Google autoriza la lectura de todo el buzón. Solo consultamos avisos de reservas de Airbnb en español. No guardamos los mensajes. Para ingresos leemos todo el historial de reservas y cobros de Airbnb.</p>
-    <%= button_to "Conectar Gmail", admin_gmail_path, form: { data: { turbo: false } }, class: "rounded-lg bg-sand-900 text-white px-4 py-2 cursor-pointer" %>
+    <%= button_to "Conectar Gmail", admin_gmail_path, form: { data: { turbo: false } }, class: "host-action" %>
   <% else %>
     <p class="text-sm">Gmail está desconectado. Configurá las credenciales de Google en el servidor y registrá esta dirección de retorno.</p>
     <code class="break-all text-sm"><%= admin_gmail_callback_url %></code>
   <% end %>
 </section>
-<h2 class="font-semibold mb-3">Calendarios por propiedad</h2>
-<div class="divide-y divide-sand-200 rounded-2xl bg-white border border-sand-200 mb-6">
+<h2 class="host-subtitle mb-3">Calendarios por propiedad</h2>
+<div class="host-sheet divide-y divide-sand-200 mb-6">
   <% @properties.each do |property| %>
     <div class="flex flex-wrap justify-between items-center gap-2 p-4 text-sm">
       <%= link_to property.name, admin_property_path(property, anchor: "calendarios"), class: "font-semibold underline" %>

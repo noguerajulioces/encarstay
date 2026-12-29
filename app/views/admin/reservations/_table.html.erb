@@ -2,7 +2,7 @@
   <p class="stay-empty"><%= show_listing ? "No hay reservas para estos filtros." : "No hay estadías actuales ni próximas registradas." %></p>
 <% else %>
   <div class="stay-sheet">
-    <table>
+    <table class="host-table">
       <thead><tr>
         <th>Huésped y reserva</th>
         <% if show_listing %><th>Propiedad</th><% end %>
@@ -38,7 +38,7 @@
     <dialog id="stay-<%= index %>" class="stay-detail" aria-labelledby="guest-<%= index %>">
       <div class="host-heading">
         <span class="stay-badge <%= stay.state %>"><%= AirbnbReservationRegister::STATES.fetch(stay.state) %></span>
-        <form method="dialog" data-turbo="false"><button aria-label="Cerrar">×</button></form>
+        <form method="dialog" data-turbo="false"><button aria-label="Cerrar"><%= icon :x, klass: "size-5" %></button></form>
       </div>
       <h2 id="guest-<%= index %>"><%= stay.guest || "Sin nombre" %></h2>
       <p><%= stay.listing %></p>

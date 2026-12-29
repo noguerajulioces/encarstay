@@ -3,8 +3,8 @@
 <div class="host-home">
   <header class="host-heading">
     <div>
-      <p class="host-overline"><%= l(@today, format: :long) %> · Encarnación</p>
       <h1>Hola, <%= Current.user.name.split.first %></h1>
+      <p class="host-overline"><%= l(@today, format: :long) %> · Encarnación</p>
     </div>
     <%= link_to admin_calendar_path, class: "host-action" do %>
       <%= icon :calendar, klass: "size-4" %> Ver calendario
@@ -12,11 +12,11 @@
   </header>
 
   <section class="host-today" aria-label="Resumen de Airbnb para hoy">
-    <p>Hoy en tus alojamientos</p>
+    <h2 class="host-subtitle">Hoy en tus alojamientos</h2>
     <dl>
-      <div><dt>Llegadas</dt><dd><%= today.fetch(:arrival, "—") %></dd></div>
-      <div><dt>Salidas</dt><dd><%= today.fetch(:departure, "—") %></dd></div>
-      <div><dt>Ocupados esta noche</dt><dd><%= today.fetch(:occupied, "—") %></dd></div>
+      <div><dt><%= icon :arrow, klass: "size-4 rotate-45" %> Llegadas</dt><dd><%= today.fetch(:arrival, "—") %></dd></div>
+      <div><dt><%= icon :arrow, klass: "size-4 -rotate-45" %> Salidas</dt><dd><%= today.fetch(:departure, "—") %></dd></div>
+      <div><dt><%= icon :bed, klass: "size-4" %> Ocupados esta noche</dt><dd><%= today.fetch(:occupied, "—") %></dd></div>
     </dl>
     <% if @agenda.synced < @properties.size || @properties.empty? %>
       <p class="host-caveat"><%= icon :info, klass: "size-4 shrink-0" %> <%= @agenda.synced.zero? ? "Sin calendarios de Airbnb al día" : "Solo se cuentan los calendarios actualizados" %></p>
@@ -24,7 +24,7 @@
   </section>
 
   <div class="host-overview">
-    <section class="host-sheet" id="agenda">
+    <section class="host-section" id="agenda">
       <div class="host-row-heading">
         <h2>Próximos 7 días</h2>
         <span><%= l(@today, format: :short) %> – <%= l(@today + 6, format: :short) %></span>
@@ -35,7 +35,7 @@
           <% if @agenda.synced.zero? %>
             <h3>Conectá tu calendario de Airbnb</h3>
             <p>Acá vas a ver las llegadas y salidas de cada alojamiento.</p>
-            <%= link_to "Configurar calendarios", admin_integrations_path, class: "host-link" %>
+            <%= link_to "Configurar calendarios", admin_integrations_path, class: "host-secondary" %>
           <% else %>
             <h3>Sin llegadas ni salidas esta semana</h3>
             <p>Los calendarios conectados no tienen movimientos para estas fechas.</p>
@@ -47,7 +47,7 @@
     </section>
 
     <div class="host-aside">
-      <section class="host-sheet">
+      <section class="host-section">
         <div class="host-row-heading"><h2>Conexiones</h2><%= link_to "Gestionar", admin_integrations_path, class: "host-link" %></div>
         <ul class="host-connect">
           <% [
@@ -58,7 +58,7 @@
           ].each do |symbol, label, status, ok, path| %>
             <li><%= link_to path do %>
               <%= icon symbol, klass: "size-5" %>
-              <span><%= label %></span><b class="<%= ok ? "ready" : "attention" %>"><%= status %></b>
+              <span><%= label %></span><b class="<%= "ready" if ok %>"><%= status %></b>
               <%= icon :chevron_right, klass: "size-4" %>
             <% end %></li>
           <% end %>
@@ -68,10 +68,10 @@
     </div>
   </div>
 
-  <section class="host-sheet">
+  <section class="host-section">
     <div class="host-row-heading"><h2>Mis alojamientos</h2><%= link_to "Ver todos", admin_properties_path, class: "host-link" %></div>
     <% if @properties.empty? %>
-      <p class="p-6"><%= link_to "Agregar propiedad", new_admin_property_path, class: "host-link" %></p>
+      <p class="py-5"><%= link_to "Agregar propiedad", new_admin_property_path, class: "host-link" %></p>
     <% else %>
       <%= render partial: "admin/properties/host_row", collection: @properties, as: :home %>
     <% end %>

@@ -4,45 +4,24 @@
     <title><%= content_for(:title) ? "#{content_for(:title)} · Panel" : "Encar Stays · Anfitrión" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex">
+    <meta name="turbo-cache-control" content="no-cache">
     <meta name="turbo-refresh-method" content="morph">
     <meta name="turbo-refresh-scroll" content="preserve">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= yield :head %>
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <%= stylesheet_link_tag "application", "tailwind", "host", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "application", "tailwind", "workspace", "host", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="h-full bg-sand-100 text-sand-800 antialiased">
+  <body class="<%= class_names("workspace host-shell", "work-dark": dark_workspace?) %>">
     <% if Current.user %>
-      <div class="host-shell">
-        <aside class="host-sidebar">
-          <%= link_to image_tag("encar-stays-lockup-green.png", alt: "Encar Stays"), admin_root_path, class: "host-brand" %>
-          <p class="host-overline">Anfitrión</p>
-          <%= render "admin/navigation" %>
-        </aside>
-        <div class="host-workspace">
-          <header class="host-mobile">
-            <%= link_to image_tag("encar-stays-lockup-green.png", alt: "Encar Stays"), admin_root_path, class: "host-brand" %>
-            <details>
-              <summary><%= icon :menu, klass: "size-5" %> Menú</summary>
-              <div><%= render "admin/navigation" %></div>
-            </details>
-          </header>
-          <div id="flash" class="empty:hidden [&>*]:px-6 [&>*]:py-2 [&>*]:rounded-none [&>*]:border-x-0 [&>*]:border-t-0">
-            <%= render "shared/flash_messages" %>
-          </div>
-
-          <main class="host-main"><%= yield %></main>
-        </div>
-      </div>
-    <% else %>
-      <div class="min-h-full flex items-center justify-center p-5">
-        <% if alert.present? %><div class="fixed top-5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2 text-sm"><%= alert %></div><% end %>
-        <% if notice.present? %><div class="fixed top-5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 text-sm"><%= notice %></div><% end %>
+      <%= render "shared/workspace", harness: false do %>
         <%= yield %>
-      </div>
+      <% end %>
+    <% else %>
+      <main class="work-login"><%= yield %></main>
     <% end %>
   </body>
 </html>

@@ -1,40 +1,36 @@
-<% primary = [
-  [ :home, "Resumen", admin_root_path ],
-  [ :calendar, "Calendario", admin_calendar_path ],
-  [ :ticket, "Reservas", admin_reservations_path ],
-  [ :income, "Ingresos", admin_income_path ],
-  [ :grid, "Propiedades", admin_properties_path ],
-  [ :tv, "Pantallas", admin_screens_path ],
-  [ :compass, "Guía de la ciudad", admin_guide_entries_path ],
-  [ :envelope, "Integraciones", admin_integrations_path ],
-  [ :sparkles, "Equipo de bots", harness_root_path ]
-] %>
-<% secondary = [
-  [ "Blog", admin_posts_path ], [ "Categorías", admin_categories_path ],
-  [ "Suscriptores", admin_subscribers_path ], [ "Campañas", admin_campaigns_path ],
-  [ "Usuarios", admin_users_path ], [ "Historial local", admin_bookings_path ]
-] %>
-<nav class="host-nav" aria-label="Panel del anfitrión">
-  <% primary.each do |symbol, title, path| %>
-    <% selected = request.path == path || (path != admin_root_path && request.path.start_with?("#{path}/")) %>
-    <%= link_to path, aria: { current: ("page" if selected) } do %>
-      <%= icon symbol, klass: "size-5" %> <%= title %>
+<% sections = {
+  nil => [
+    [ :home, "Resumen", admin_root_path ],
+    [ :chat, "Equipo de bots", harness_root_path ]
+  ],
+  "Alojamientos" => [
+    [ :calendar, "Calendario", admin_calendar_path ],
+    [ :ticket, "Reservas", admin_reservations_path ],
+    [ :income, "Ingresos", admin_income_path ],
+    [ :grid, "Propiedades", admin_properties_path ],
+    [ :tv, "Pantallas", admin_screens_path ],
+    [ :history, "Historial local", admin_bookings_path ]
+  ],
+  "Contenido" => [
+    [ :compass, "Guía de la ciudad", admin_guide_entries_path ],
+    [ :article, "Blog", admin_posts_path ],
+    [ :tag, "Categorías", admin_categories_path ],
+    [ :envelope, "Suscriptores", admin_subscribers_path ],
+    [ :campaign, "Campañas", admin_campaigns_path ]
+  ],
+  "Administración" => [
+    [ :settings, "Integraciones", admin_integrations_path ],
+    [ :users, "Usuarios", admin_users_path ]
+  ]
+} %>
+<nav aria-label="Panel del anfitrión">
+  <% sections.each do |section, links| %>
+    <% if section %><h2 class="work-label"><%= section %></h2><% end %>
+    <% links.each do |symbol, title, path| %>
+      <% selected = request.path == path || (path != admin_root_path && request.path.start_with?("#{path}/")) %>
+      <%= link_to path, class: "work-item", title: title, aria: { current: ("page" if selected) } do %>
+        <%= work_icon symbol %><span><%= title %></span>
+      <% end %>
     <% end %>
-  <% end %>
-  <%= tag.details open: secondary.any? { |_, path| request.path == path || request.path.start_with?("#{path}/") } do %>
-    <summary><%= icon :chevron_down, klass: "size-5" %> Más opciones</summary>
-    <% secondary.each do |title, path| %>
-      <%= link_to title, path, aria: { current: ("page" if current_page?(path)) } %>
-    <% end %>
-  <% end %>
-  <%= link_to root_path, target: "_blank", rel: "noopener", class: "host-public" do %>
-    <%= icon :external_link, klass: "size-5" %> Ver sitio web
   <% end %>
 </nav>
-<div class="host-account">
-  <span aria-hidden="true"><%= Current.user.name.first.upcase %></span>
-  <div>
-    <strong><%= Current.user.name %></strong>
-    <%= button_to "Cerrar sesión", admin_session_path, method: :delete %>
-  </div>
-</div>

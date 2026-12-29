@@ -5,9 +5,9 @@
     <div><p class="host-overline">Finanzas · USD</p><h1>Ingresos</h1></div>
     <div class="flex flex-wrap items-center gap-3">
       <%= form_with url: admin_income_path, method: :get do %>
-        <%= hidden_field_tag :tab, @tab %>
-        <%= hidden_field_tag :owner, @owner if @owner %>
-        <%= hidden_field_tag :home, @home.id if @home %>
+        <%= hidden_field_tag :tab, @tab, id: nil %>
+        <%= hidden_field_tag :owner, @owner, id: nil if @owner %>
+        <%= hidden_field_tag :home, @home.id, id: nil if @home %>
         <%= select_tag :period, options_for_select(income_periods, @period), aria: { label: "Período" }, onchange: "this.form.requestSubmit()" %>
         <noscript><button>Ver</button></noscript>
       <% end %>
@@ -40,7 +40,7 @@
     <% end %>
   <% end %>
   <section class="income-summary">
-    <div class="host-today">
+    <div class="income-total">
       <span>Ingreso neto previsto</span>
       <p>USD <strong><%= income_usd(@net) %></strong></p>
       <span><%= @valid.size %> reservas · <%= @valid.sum(&:nights) %> noches · <%= @valid.map(&:property).uniq.size %> propiedades</span>
@@ -65,7 +65,7 @@
   <% if @valid.size != @ready.size %>
     <div class="income-warning">USD <%= income_usd(@unassigned) %> sin distribuir. <%= link_to "Asignar propietarios", admin_income_path(**@options, configure: 1), class: "host-link" %></div>
   <% end %>
-  <nav class="income-tabs" aria-label="Informes de ingresos">
+  <nav class="host-tabs" aria-label="Informes de ingresos">
     <% Admin::IncomeController::TABS.each do |key, title| %>
       <%= link_to admin_income_path(period: @period, tab: key), aria: { current: ("page" if key == @tab) } do %>
         <%= title %><%= " (#{@review.size + @issues.size})" if key == "review" %>
