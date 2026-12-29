@@ -34,6 +34,10 @@
 /node_modules/
 /vendor/uiarc/*
 !/vendor/uiarc/LICENSE
+!/vendor/uiarc/registry.json
+/vendor/uiarc-gallery/*
+!/vendor/uiarc-gallery/descriptions.json
+!/vendor/uiarc-gallery/dist/
 /bin/uiarc
 /app/assets/builds/*
 !/app/assets/builds/.keep
