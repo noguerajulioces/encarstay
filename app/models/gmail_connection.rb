@@ -19,13 +19,13 @@ class GmailConnection < ApplicationRecord
   end
 
   def import_page!(mailbox: nil)
-    snapshot = [ synced_at, started_at, page_token ]
+    snapshot = import_position
     start = started_at || Time.current
     since = synced_at ? synced_at - 10.minutes : start - 1.year
     mailbox ||= AirbnbMailbox.new(GmailAuthorization.new.access_token(refresh_token))
     page = mailbox.page(since:, page_token:)
     with_lock do
-      return false unless snapshot == [ synced_at, started_at, page_token ]
+      return false unless snapshot == import_position
       self.unrecognized = 0 unless started_at
       page.messages.each do |message|
         notice = AirbnbNotice.parse(**message.to_h)
@@ -46,12 +46,18 @@ class GmailConnection < ApplicationRecord
       save!
       page_token.present?
     end
-  rescue AirbnbMailbox::Error, GmailAuthorization::Error, ActiveSupport::MessageEncryptor::InvalidMessage
-    self.class.where(id: id, synced_at: snapshot.first).update_all(failed_at: Time.current, page_token: nil, started_at: nil)
+  rescue AirbnbMailbox::Error, GmailAuthorization::Error, ActiveSupport::MessageEncryptor::InvalidMessage => error
+    updates = { failed_at: Time.current }
+    updates.merge!(page_token: nil, started_at: nil) unless error.is_a?(AirbnbMailbox::TemporaryError)
+    self.class.where(id: id).where(snapshot).update_all(updates)
     raise
   end
 
   private
+    def import_position
+      slice(:synced_at, :started_at, :page_token)
+    end
+
     def encryptor
       key = Rails.application.key_generator.generate_key("gmail-airbnb-v1", 32)
       ActiveSupport::MessageEncryptor.new(key, cipher: "aes-256-gcm", serializer: :json)

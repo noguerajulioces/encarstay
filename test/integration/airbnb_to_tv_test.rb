@@ -14,7 +14,7 @@ class AirbnbToTvTest < ActionDispatch::IntegrationTest
   class Google
     Reply = Data.define(:code, :body)
 
-    attr_accessor :subject
+    attr_accessor :subject, :next_page_token, :rate_limited
     attr_reader :queries
 
     def initialize
@@ -45,7 +45,8 @@ class AirbnbToTvTest < ActionDispatch::IntegrationTest
       url = URI(path)
       if url.path.end_with?("/messages")
         @queries << URI.decode_www_form(url.query).to_h.fetch("q")
-        Reply.new("200", { messages: [ { id: "one" } ] }.to_json)
+        return Reply.new("429", "too many requests") if rate_limited
+        Reply.new("200", { messages: [ { id: "one" } ], nextPageToken: next_page_token }.to_json)
       else
         mail = Mail.new
         mail.charset = "UTF-8"
@@ -122,6 +123,48 @@ class AirbnbToTvTest < ActionDispatch::IntegrationTest
         get tv_path
         assert_select "[data-private]", 0
         assert_select "a.scan", 1
+      end
+    end
+  end
+
+  test "a multi-page import paces requests even when the scheduled sync overlaps it" do
+    stub_const(Object, :GmailAuthorization, TestAuthorization) do
+      stub_const(Net, :HTTP, @google) do
+        GmailConnection.create!(refresh_token: "token-test")
+        @google.next_page_token = "second"
+        assert_enqueued_with(job: SyncAirbnbEmailsJob, at: 30.seconds.from_now) do
+          SyncAirbnbEmailsJob.perform_now
+        end
+        refute GmailConnection.fresh?
+        travel 15.seconds
+        SyncAirbnbEmailsJob.perform_now
+        assert_equal 1, @google.queries.size
+        @google.next_page_token = nil
+        travel 15.seconds
+        perform_enqueued_jobs(only: SyncAirbnbEmailsJob, at: Time.current)
+        assert_equal 2, @google.queries.size
+        assert_equal 1, AirbnbReservation.count
+        assert GmailConnection.fresh?
+      end
+    end
+  end
+
+  test "the worker backs off when Gmail throttles it and recovers on the next attempt" do
+    stub_const(Object, :GmailAuthorization, TestAuthorization) do
+      stub_const(Net, :HTTP, @google) do
+        GmailConnection.create!(refresh_token: "token-test")
+        @google.rate_limited = true
+        retry_window = 1.minute.from_now..70.seconds.from_now
+        assert_enqueued_with(job: SyncAirbnbEmailsJob, at: ->(time) { retry_window.cover?(time) }) do
+          SyncAirbnbEmailsJob.perform_now
+        end
+        assert_empty AirbnbReservation.all
+        refute GmailConnection.fresh?
+        @google.rate_limited = false
+        travel 70.seconds
+        perform_enqueued_jobs(only: SyncAirbnbEmailsJob, at: Time.current)
+        assert_equal 1, AirbnbReservation.count
+        assert GmailConnection.fresh?
       end
     end
   end
