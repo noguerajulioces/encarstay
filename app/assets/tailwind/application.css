@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../../../vendor/uiarc";
 
 /* ==========================================================================
    ENCAR STAYS — Sistema de color (Tailwind v4, CSS-first).

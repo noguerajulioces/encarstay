@@ -1,0 +1,15 @@
+/* The shared Button measures the new label. Only the inset changes for a spinner-only phase. */
+button.button[data-size] { border-radius: var(--radius-pill); overflow: clip; min-width: var(--control-height-md); transition: padding-inline var(--duration-spring) var(--ease-spring), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
+button.button[data-size="sm"] { min-width: var(--control-height-sm); }
+button.button[data-size="lg"] { min-width: var(--control-height-lg); }
+button.button[data-folded] { padding-inline: 0; }
+.button[aria-busy="true"] { cursor: progress; }
+.icon { display: grid; place-items: center; width: 16px; height: 16px; }
+.icon[data-tone="success"] { color: var(--success); }
+.icon[data-tone="warning"] { color: var(--warning); }
+.icon[data-tone="danger"] { color: var(--danger); }
+/* A quiet ring: a faint full track with one bright arc turning around it. */
+.spinner { display: block; width: 14px; height: 14px; border: 1.5px solid color-mix(in oklab, currentColor 24%, transparent); border-top-color: currentColor; border-radius: 50%; animation: swap-spin .75s linear infinite; }
+@keyframes swap-spin { to { transform: rotate(360deg); } }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } .spinner { animation: none; } }

@@ -32,6 +32,9 @@
 
 # Ignore assets.
 /node_modules/
+/vendor/uiarc/*
+!/vendor/uiarc/LICENSE
+/bin/uiarc
 /app/assets/builds/*
 !/app/assets/builds/.keep
 /public/assets
