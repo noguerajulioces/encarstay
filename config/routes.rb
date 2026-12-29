@@ -43,6 +43,18 @@ Rails.application.routes.draw do
 
   get "sitemap.xml", to: "sitemaps#show", as: :sitemap, defaults: { format: "xml" }
 
+  namespace :harness do
+    root "conversations#show"
+    resources :bots, except: %i[ index show ]
+    resources :conversations, only: %i[ index show destroy ]
+    resources :turns, only: %i[ create show ] do
+      post :retry, on: :member
+    end
+    resources :proposals, only: [] do
+      resource :draft, only: :create
+    end
+  end
+
   # --- Admin panel ---
   namespace :admin do
     root "dashboard#show"

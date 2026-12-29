@@ -1,0 +1,24 @@
+<footer id="<%= dom_id(proposal, :actions) %>" aria-live="polite">
+  <% if error %>
+    <p role="alert"><%= error %></p>
+  <% elsif (record = proposal.record) %>
+    <% editor = proposal.kind == "event" ? edit_admin_guide_entry_path(record) : edit_admin_post_path(record) %>
+    <%= link_to (record.published? ? "Abrir en el panel" : "Abrir borrador"), editor, class: "studio-button" %>
+  <% elsif proposal.record_id? %>
+    <span>El borrador se eliminó del panel.</span>
+  <% elsif proposal.kind == "seo" && turn.reference["published"] %>
+    <span>Revisaste un artículo publicado. Solo podés editarlo en el panel.</span>
+    <% if (post = Post.find_by(id: turn.reference["post_id"])) %>
+      <%= link_to "Abrir en el panel", edit_admin_post_path(post), class: "studio-link" %>
+    <% end %>
+  <% elsif proposal.kind == "seo" && turn.reference["proposal_id"] %>
+    <%= button_to "Guardar borrador con mejoras", harness_proposal_draft_path(proposal), class: "studio-button" %>
+  <% else %>
+    <%= button_to (proposal.kind == "seo" ? "Aplicar al borrador" : "Guardar borrador"), harness_proposal_draft_path(proposal), class: "studio-button" %>
+  <% end %>
+  <% if proposal.kind == "event" %>
+    <%= link_to "Pasar a Redacción", harness_conversation_path(turn.conversation_id, bot: "writing", proposal_id: proposal.id, anchor: dom_id(proposal)), class: "studio-link" %>
+  <% elsif proposal.kind == "article" && (!proposal.record_id? || record) %>
+    <%= link_to "Revisar con SEO y GEO", harness_conversation_path(turn.conversation_id, bot: "seo", proposal_id: proposal.id, anchor: dom_id(proposal)), class: "studio-link" %>
+  <% end %>
+</footer>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <title><%= content_for(:title) %> · Equipo de bots · Encar Stays</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="turbo-cache-control" content="no-cache">
+    <meta name="referrer" content="no-referrer">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag "tailwind", "harness", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body class="studio" data-controller="harness">
+    <a href="#chat" class="sr-only focus:not-sr-only">Saltar al contenido</a>
+    <aside class="team" id="equipo" aria-label="Equipo de bots" data-harness-target="menu">
+      <div class="team-brand">
+        <%= link_to image_tag("encar-stays-lockup-green.png", alt: "Encar Stays"), harness_root_path %>
+        <button type="button" aria-label="Cerrar menú" popovertarget="equipo" popovertargetaction="hide" class="team-toggle"><%= icon :x %></button>
+      </div>
+      <%= link_to harness_root_path(bot: @conversation && @bot&.key), class: "studio-button team-new" do %>
+        <span aria-hidden="true">+</span> Nueva conversación
+      <% end %>
+      <div class="team-list">
+        <nav aria-label="Equipo">
+          <h2 class="studio-label">Equipo de bots</h2>
+          <% team.each do |bot| %>
+            <%= link_to chat_path(bot, proposal: @proposal), class: "team-bot", aria: { current: ("page" if @conversation && @bot.key == bot.key) } do %>
+              <%= bot_avatar(bot.role) %>
+              <span><strong><%= bot.name %></strong><small><%= HarnessHelper::PROFILES.fetch(bot.role)[:label] %></small></span>
+            <% end %>
+          <% end %>
+          <%= link_to new_harness_bot_path, class: "team-add", aria: { current: ("page" if current_page?(new_harness_bot_path)) } do %>
+            <span aria-hidden="true">+</span> Crear bot
+          <% end %>
+        </nav>
+        <nav aria-label="Historial" class="team-history">
+          <div class="flex items-center justify-between">
+            <h2 class="studio-label">Recientes</h2>
+            <%= link_to "Ver todas", harness_conversations_path, class: "studio-link" %>
+          </div>
+          <% recent = conversations.limit(12) %>
+          <% if recent.empty? %>
+            <p>Tus conversaciones aparecerán acá.</p>
+          <% end %>
+          <% recent.each do |conversation| %>
+            <%= link_to conversation.title, harness_conversation_path(conversation), class: "team-chat", aria: { current: ("page" if @conversation == conversation) } %>
+          <% end %>
+        </nav>
+      </div>
+      <div class="team-account">
+        <span aria-hidden="true"><%= Current.user.name.first.upcase %></span>
+        <div><strong><%= Current.user.name %></strong><%= button_to "Cerrar sesión", admin_session_path, method: :delete %></div>
+      </div>
+    </aside>
+
+    <main class="studio-main" id="chat">
+      <header class="studio-bar">
+        <button type="button" aria-label="Abrir equipo e historial" class="team-toggle" popovertarget="equipo"><%= icon :menu %></button>
+        <%= yield :heading %>
+        <%= link_to admin_root_path, class: "studio-link studio-back", aria: { label: "Volver al panel" } do %>
+          <%= icon :chevron_left, klass: "size-4" %> <span>Volver al panel</span>
+        <% end %>
+      </header>
+      <% if alert.present? || notice.present? %>
+        <div class="studio-flash"><%= render "shared/flash_messages" %></div>
+      <% end %>
+      <%= yield %>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+<% data = proposal.data %>
+<article class="proposal" id="<%= dom_id(proposal) %>">
+  <% if proposal.kind == "event" %>
+    <% date = Time.zone.rfc3339(data["starts_at"]) %>
+    <time datetime="<%= date.iso8601 %>" class="studio-label"><%= l(date, format: :long) %></time>
+    <h3><%= data["title"] %></h3>
+    <p class="venue"><%= icon :pin, klass: "size-4" %> <%= data["address"] %></p>
+    <p><%= data["summary"] %></p>
+    <details><summary>Ver descripción</summary><p><%= data["description"] %></p></details>
+    <%= link_to data["source_url"], target: "_blank", rel: "noopener noreferrer", class: "studio-link source" do %>
+      <%= icon :external_link, klass: "size-4" %> <%= data["source_title"] %> · <%= URI.parse(data["source_url"]).host %>
+    <% end %>
+  <% else %>
+    <span class="studio-label"><%= proposal.kind == "article" ? "Artículo para el blog" : "Propuesta de SEO y GEO" %></span>
+    <h3><%= data["title"] || turn.reference.dig("data", "title") %></h3>
+    <% if data["body"] %>
+      <details><summary>Leer artículo completo</summary><p class="reply-text"><%= data["body"] %></p></details>
+    <% end %>
+    <dl>
+      <dt>Extracto</dt><dd><%= data["excerpt"] %></dd>
+      <dt>Metadescripción · <%= data["meta_description"].size %>/160</dt><dd><%= data["meta_description"] %></dd>
+    </dl>
+  <% end %>
+  <%= render "harness/turns/actions", proposal: proposal, turn: turn, error: nil %>
+</article>

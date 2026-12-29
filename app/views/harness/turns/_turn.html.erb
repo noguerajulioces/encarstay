@@ -1,0 +1,32 @@
+<%= turbo_frame_tag turn, target: "_top" do %>
+  <div class="question">
+    <% if turn.reference.present? %>
+      <span class="material-title"><%= turn.reference.dig("data", "title") %></span>
+    <% end %>
+    <p><%= turn.prompt %></p>
+  </div>
+  <section class="reply">
+    <header>
+      <%= bot_avatar(turn.role) %>
+      <strong><%= turn.bot_name %></strong>
+      <time datetime="<%= turn.created_at.iso8601 %>"><%= l(turn.created_at, format: :short) %></time>
+    </header>
+    <% if turn.completed? %>
+      <p class="reply-text"><%= turn.answer %></p>
+      <% if turn.role == "research" && turn.proposals.any? %>
+        <p class="source-note">Comprobá la fecha y el lugar en cada fuente antes de publicar.</p>
+      <% end %>
+      <%= render partial: "harness/turns/proposal", collection: turn.proposals, as: :proposal, locals: { turn: turn } %>
+    <% elsif turn.failed? || turn.retryable? %>
+      <p role="alert"><%= turn.error_message.presence || "El bot está tardando más de lo esperado. Podés volver a intentarlo." %></p>
+      <% if turn.retryable? %>
+        <%= button_to "Reintentar", retry_harness_turn_path(turn), class: "studio-link", disabled: !Harness::Assistant.configured? %>
+      <% end %>
+    <% else %>
+      <p class="pending" role="status" data-harness-target="pending" data-url="<%= harness_turn_path(turn) %>">
+        <%= turn.role == "research" ? "Consultando fuentes…" : "Preparando la respuesta…" %>
+        <%= link_to "Actualizar", harness_conversation_path(turn.conversation), class: "studio-link" %>
+      </p>
+    <% end %>
+  </section>
+<% end %>

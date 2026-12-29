@@ -1,0 +1,34 @@
+<% content_for :title, @conversation.title.presence || @bot.name %>
+<% profile = HarnessHelper::PROFILES.fetch(@bot.role) %>
+<% content_for :heading do %>
+  <%= bot_avatar(@bot.role) %>
+  <div class="studio-title">
+    <h1><%= @bot.name %></h1>
+    <p><%= @conversation.title.presence || profile[:label] %></p>
+  </div>
+  <% if @bot.persisted? %>
+    <%= link_to "Editar bot", edit_harness_bot_path(@bot), class: "studio-link" %>
+  <% end %>
+<% end %>
+
+<div class="studio-chat">
+  <div class="studio-log" data-harness-target="log" data-action="turbo:before-frame-render->harness#trackReading turbo:frame-render->harness#revealAnswer">
+    <% if @conversation.persisted? %>
+      <div class="studio-width transcript" role="log" aria-label="Mensajes de la conversación">
+        <%= render partial: "harness/turns/turn", collection: @conversation.turns.order(:id).includes(:proposals), as: :turn %>
+      </div>
+    <% else %>
+      <div class="studio-width welcome">
+        <%= bot_avatar(@bot.role) %>
+        <h2><%= @bot.persisted? ? "Hablá con #{@bot.name}" : profile[:heading] %></h2>
+        <p><%= @bot.persisted? ? @bot.instructions.truncate(180) : profile[:description] %></p>
+        <ul>
+          <% profile[:prompts].each do |prompt| %>
+            <li><button type="button" data-action="harness#suggest"><span><%= prompt %></span><%= icon :arrow, klass: "size-4" %></button></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+  <%= render "harness/conversations/composer" %>
+</div>
