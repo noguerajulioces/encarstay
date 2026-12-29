@@ -4,8 +4,8 @@ class GmailAuthorization
   SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
   class Error < StandardError; end
 
-  def initialize(client_id: ENV["GOOGLE_CLIENT_ID"] || Rails.application.credentials.dig(:gmail, :client_id),
-    client_secret: ENV["GOOGLE_CLIENT_SECRET"] || Rails.application.credentials.dig(:gmail, :client_secret), http: Net::HTTP)
+  def initialize(client_id: ENV["GOOGLE_CLIENT_ID"].presence || Rails.application.credentials.dig(:gmail, :client_id),
+    client_secret: ENV["GOOGLE_CLIENT_SECRET"].presence || Rails.application.credentials.dig(:gmail, :client_secret), http: Net::HTTP)
     @client_id, @client_secret, @http = client_id, client_secret, http
   end
 

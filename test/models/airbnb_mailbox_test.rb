@@ -102,6 +102,28 @@ class AirbnbMailboxTest < ActiveSupport::TestCase
     end
   end
 
+  test "rate limits and temporary failures can be retried without exposing Google's response" do
+    responses = [
+      Gmail::Response.new("429", "private"),
+      Gmail::Response.new("403", '{"error":{"errors":[{"reason":"userRateLimitExceeded"}]}}'),
+      Gmail::Response.new("503", "private"),
+      Net::ReadTimeout.new("private")
+    ]
+    responses.each do |response|
+      error = assert_raises(AirbnbMailbox::TemporaryError) do
+        AirbnbMailbox.new("access", http: Gmail.new(response)).page(since: Time.current)
+      end
+      assert_nil error.cause
+      refute_match(/private|access|userRateLimitExceeded/, error.message)
+    end
+
+    denied = Gmail::Response.new("403", '{"error":{"errors":[{"reason":"forbidden"}]}}')
+    error = assert_raises(AirbnbMailbox::Error) do
+      AirbnbMailbox.new("access", http: Gmail.new(denied)).page(since: Time.current)
+    end
+    assert_instance_of AirbnbMailbox::Error, error
+  end
+
   private
     def gmail_message(from: "Airbnb <automated@airbnb.com>", auth: AUTH, extra: nil, type: "text/plain; charset=UTF-8", body: "Hola, Lucía")
       raw = [ auth && "Authentication-Results: #{auth}", extra, "From: #{from}",

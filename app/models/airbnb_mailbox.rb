@@ -4,6 +4,7 @@ require "net/http"
 
 class AirbnbMailbox
   class Error < StandardError; end
+  class TemporaryError < Error; end
 
   Page = Data.define(:messages, :next_page_token)
   Message = Data.define(:subject, :body, :received_at)
@@ -27,6 +28,10 @@ class AirbnbMailbox
       end
       Page.new(messages, list["nextPageToken"])
     end
+  rescue TemporaryError
+    raise
+  rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, EOFError, SystemCallError
+    raise TemporaryError, "No se pudo contactar con Gmail.", cause: nil
   rescue StandardError
     raise Error, "No se pudo consultar Gmail.", cause: nil
   end
@@ -43,8 +48,19 @@ class AirbnbMailbox
   private
     def get(connection, path, **query)
       response = connection.get("#{path}?#{URI.encode_www_form(query.compact)}", @headers)
+      if temporarily_unavailable?(response)
+        raise TemporaryError, "Gmail no está disponible temporalmente.", cause: nil
+      end
       raise Error unless response.code == "200"
       JSON.parse(response.body)
+    end
+
+    def temporarily_unavailable?(response)
+      return true if response.code == "429" || response.code.start_with?("5")
+      return false unless response.code == "403"
+
+      errors = JSON.parse(response.body).dig("error", "errors")
+      Array(errors).any? { |error| %w[ rateLimitExceeded userRateLimitExceeded ].include?(error["reason"]) }
     end
 
     def authenticated?(mail)

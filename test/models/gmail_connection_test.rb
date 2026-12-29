@@ -62,6 +62,25 @@ class GmailConnectionTest < ActiveSupport::TestCase
     refute_includes @link.attributes.values, "private message"
   end
 
+  test "a temporary outage preserves the next page and the original query window" do
+    first = mailbox([], "next")
+    assert @link.import_page!(mailbox: first)
+    api = Object.new
+    def api.page(**)
+      raise AirbnbMailbox::TemporaryError
+    end
+    assert_raises(AirbnbMailbox::TemporaryError) { @link.import_page!(mailbox: api) }
+    assert @link.reload.failed_at
+    refute GmailConnection.fresh?
+
+    travel 1.minute
+    last = mailbox([])
+    refute @link.import_page!(mailbox: last)
+    assert_equal "next", last.token
+    assert_equal first.since.to_i, last.since.to_i
+    assert GmailConnection.fresh?
+  end
+
   private
     def mailbox(messages, token = nil)
       Struct.new(:result, :since, :token) do
