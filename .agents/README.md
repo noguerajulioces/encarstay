@@ -1,0 +1,1 @@
+Skills de [pstack para Codex](https://github.com/alexanderop/pstack/tree/e9b6d5d29c06e11e2b2af67c80cef8c38712a02e). La raíz local de pstack es `.agents/`. Invocá `$poteto-mode` al inicio de una tarea.
