@@ -8,8 +8,8 @@ const isPressed = button => button.getAttribute("aria-pressed") === "true"
 application.register("uiarc", class extends Controller {
   static values = { user: String, preview: String }
   static targets = [
-    "search", "group", "filter", "count", "saved", "notice", "empty", "dialog", "title", "purpose",
-    "bookmark", "dark", "mobile", "area", "source", "position", "stage", "progress"
+    "search", "group", "filter", "count", "saved", "selectionBar", "notice", "copy", "list", "empty", "dialog", "title", "purpose",
+    "bookmark", "dark", "mobile", "area", "source", "position", "stage", "progress", "frameTemplate"
   ]
 
   connect() {
@@ -27,28 +27,34 @@ application.register("uiarc", class extends Controller {
   }
 
   disconnect() {
-    this.clear()
+    this.removeFrame()
     this.template = null
   }
 
   filter(event) {
     const value = event.currentTarget.dataset.filter
     this.activeFilter = value === "saved" && this.activeFilter === "saved" ? "all" : value
+    if (this.activeFilter === "saved") this.searchTarget.value = this.groupTarget.value = ""
     if (value === "block" || (value === "ui" && this.groupTarget.value === "blocks")) this.groupTarget.value = ""
-    this.apply()
+    this.search()
   }
 
   category() {
     const group = this.groupTarget.value
     if (group && (this.activeFilter === "block" || (this.activeFilter === "ui" && group === "blocks"))) this.activeFilter = "all"
-    this.apply()
+    this.search()
   }
 
   reset() {
     this.activeFilter = "all"
     this.searchTarget.value = this.groupTarget.value = ""
-    this.apply()
+    this.search()
     this.searchTarget.focus()
+  }
+
+  search() {
+    if (this.element.getBoundingClientRect().top < 0) this.element.scrollIntoView({ block: "start" })
+    this.apply()
   }
 
   apply() {
@@ -76,10 +82,29 @@ application.register("uiarc", class extends Controller {
     this.emptyTarget.querySelector("p").textContent = noneSaved
       ? "Usá el marcador de cada tarjeta para volver a verla acá."
       : "Probá con otra palabra o cambiá los filtros."
-    this.noticeTarget.hidden = !this.temporary && this.activeFilter !== "saved"
+    this.savedTarget.textContent = this.bookmarks.size
+    this.selectionBarTarget.hidden = !this.temporary && this.activeFilter !== "saved"
+    this.copyTarget.hidden = this.activeFilter !== "saved" || !count
+    this.listTarget.hidden = true
     this.noticeTarget.textContent = this.temporary
       ? "El navegador bloqueó el almacenamiento. Los cambios se perderán al salir de la galería."
       : "Tus guardados se conservan en este navegador para tu cuenta."
+  }
+
+  async copyList() {
+    const selection = this.results
+    const names = selection.map(piece => "- " + piece.title + " (" + piece.slug + ")")
+    const text = ["UIArc · Encar Stays", ...names].join("\n")
+    try {
+      await navigator.clipboard.writeText(text)
+      if (selection === this.results) this.noticeTarget.textContent = "Lista copiada al portapapeles."
+    } catch {
+      if (selection !== this.results) return
+      this.noticeTarget.textContent = "Copiá la lista seleccionada."
+      this.listTarget.value = text
+      this.listTarget.hidden = false
+      this.listTarget.select()
+    }
   }
 
   sync(event) {
@@ -122,7 +147,6 @@ application.register("uiarc", class extends Controller {
       pressed(this.bookmarkTarget, saved)
       this.bookmarkTarget.title = label
     }
-    this.savedTarget.textContent = this.bookmarks.size
   }
 
   open(event) {
@@ -133,8 +157,8 @@ application.register("uiarc", class extends Controller {
     this.show(this.selection.findIndex(piece => piece.card === card))
   }
 
-  previous() { this.show(this.index - 1) }
-  next() { this.show(this.index + 1) }
+  previous() { if (this.selection.length > 1) this.show(this.index - 1) }
+  next() { if (this.selection.length > 1) this.show(this.index + 1) }
 
   show(index) {
     const size = this.selection.length
@@ -143,7 +167,7 @@ application.register("uiarc", class extends Controller {
     this.titleTarget.textContent = piece.title
     this.purposeTarget.textContent = piece.purpose
     this.sourceTarget.href = this.sourceTarget.dataset.base + piece.source
-    this.areaTarget.textContent = piece.area ? "Adaptado en " + piece.area : "Datos de ejemplo"
+    this.areaTarget.textContent = piece.area ? " · Adaptado en " + piece.area : ""
     this.positionTarget.textContent = (this.index + 1) + " de " + size
     this.positionTarget.parentElement.querySelectorAll("button").forEach(button => button.disabled = size === 1)
     this.mark(piece)
@@ -163,10 +187,8 @@ application.register("uiarc", class extends Controller {
   async restart() {
     this.removeFrame()
     const { title, slug, group } = this.active
-    const frame = this.frame = document.createElement("iframe")
+    const frame = this.frame = this.frameTemplateTarget.content.firstElementChild.cloneNode()
     frame.title = "Ejemplo de " + title
-    frame.setAttribute("sandbox", "allow-scripts")
-    frame.referrerPolicy = "no-referrer"
     this.progressTarget.textContent = "Cargando ejemplo…"
     this.progressTarget.hidden = false
     this.stageTarget.setAttribute("aria-busy", "true")
@@ -187,7 +209,7 @@ application.register("uiarc", class extends Controller {
   }
 
   receive(event) {
-    if (!this.frame || event.source !== this.frame.contentWindow || event.origin !== "null") return
+    if (!this.frame?.contentWindow || event.source !== this.frame.contentWindow || event.origin !== "null") return
     const { type, name, theme } = event.data ?? {}
     if (type === "example-ready" && name === this.active.slug) {
       clearTimeout(this.timer)

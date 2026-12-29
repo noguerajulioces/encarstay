@@ -22,7 +22,7 @@
       <label>
         <%= work_icon :search %>
         <input class="host-field" type="search" aria-label="Buscar en la galería" placeholder="Buscar por nombre o función"
-            data-uiarc-target="search" data-action="input->uiarc#apply" autocomplete="off">
+            data-uiarc-target="search" data-action="input->uiarc#search" autocomplete="off">
       </label>
       <select class="host-field" aria-label="Categoría" data-uiarc-target="group" data-action="uiarc#category">
         <option value="">Todas las categorías</option>
@@ -42,7 +42,13 @@
   </div>
 
   <noscript>Activá JavaScript para buscar, guardar y probar los ejemplos.</noscript>
-  <p class="uiarc-notice" data-uiarc-target="notice" hidden role="status"></p>
+  <div class="uiarc-selection" data-uiarc-target="selectionBar" hidden>
+    <p class="uiarc-notice" data-uiarc-target="notice" role="status"></p>
+    <button type="button" class="host-secondary" data-uiarc-target="copy" data-action="uiarc#copyList">
+      <%= work_icon :copy %>Copiar lista
+    </button>
+    <textarea class="host-field" data-uiarc-target="list" rows="4" aria-label="Lista de guardados" readonly hidden></textarea>
+  </div>
 
   <section class="uiarc-grid" aria-label="Componentes y bloques"
       style="--uiarc-light: url('<%= thumbnails_admin_uiarc_path(theme: "light") %>'); --uiarc-dark: url('<%= thumbnails_admin_uiarc_path(theme: "dark") %>')">
@@ -62,7 +68,7 @@
         <footer>
           <span><%= UiarcGallery::GROUPS.fetch(piece.group) %></span>
           <% if piece.area %>
-            <span class="uiarc-area" title="Adaptado en Encar Stays"><%= piece.area %></span>
+            <span class="uiarc-area" title="Adaptado en <%= piece.area %>"><%= work_icon :check %>En la app</span>
           <% end %>
           <span class="uiarc-try" aria-hidden="true">Probar <%= work_icon :chevron_right %></span>
         </footer>
@@ -76,6 +82,7 @@
     <button type="button" class="host-secondary" data-action="uiarc#reset">Ver todos los ejemplos</button>
   </div>
   <footer class="uiarc-credits">
+    <a href="#main">Volver arriba</a>
     <span>UIArc de Elia Kuratli</span>
     <%= link_to "Licencias", licenses_admin_uiarc_path, target: "_blank", rel: "noopener" %>
   </footer>

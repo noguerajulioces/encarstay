@@ -36,11 +36,17 @@ class AdminUiarcTest < ActionDispatch::IntegrationTest
     assert_select "article[data-kind=block][data-group=blocks]", count: 15
     assert_select "article[data-area]", count: 39
     assert_select "article[data-slug=command-palette][data-area=Chat]", /Buscá y elegí acciones/
+    assert_select 'dialog template iframe[sandbox="allow-scripts"][referrerpolicy="no-referrer"]', count: 1
+    assert_select "article button[aria-haspopup=dialog]", count: 139
+    assert_select "article button[aria-pressed=false]", count: 139
+    assert_select 'button[data-filter="unused"]', text: "Sin usar"
+    assert_select 'button[data-filter="saved"]', text: /Guardados/
+    assert_select 'button[data-action="uiarc#copyList"]', text: /Copiar lista/
     assert_select "iframe[srcdoc], script[src=?]", preview_admin_uiarc_path, count: 0
     refute response.body.include?("__EXAMPLE__")
   end
 
-  test "the public site and chat do not load the gallery or its demos" do
+  test "the public site, chat and admin dashboard do not load gallery assets" do
     sign_in
     [ root_path, harness_root_path, admin_root_path ].each do |path|
       get path

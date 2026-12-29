@@ -20,10 +20,13 @@
   </header>
   <div class="uiarc-stage" data-uiarc-target="stage">
     <div class="uiarc-progress" data-uiarc-target="progress" role="status">Cargando ejemplo…</div>
+    <template data-uiarc-target="frameTemplate">
+      <iframe sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+    </template>
   </div>
   <footer>
     <div class="uiarc-info">
-      <span data-uiarc-target="area"></span>
+      <span>Datos de ejemplo<span data-uiarc-target="area"></span></span>
       <a data-uiarc-target="source" data-base="https://github.com/kuratlielia/uiarc/blob/<%= UiarcGallery::REVISION %>/"
           target="_blank" rel="noopener noreferrer">Código <%= work_icon :external_link %></a>
     </div>

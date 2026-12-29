@@ -55,7 +55,10 @@
   font-size: var(--arc-text-sm);
 }
 .uiarc-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.uiarc-notice { margin: .15rem 0 1rem; }
+.uiarc-selection { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+.uiarc-selection p { flex: 1 1 12rem; }
+.uiarc-selection textarea { width: 100%; }
+.uiarc-selection button { flex: none; }
 .uiarc-grid {
   --sheet: var(--uiarc-light);
   display: grid;
@@ -95,7 +98,17 @@
 .uiarc .uiarc-bookmark[aria-pressed=true] { color: var(--link-accent); }
 .uiarc-card p { color: var(--muted); font-size: var(--arc-text-sm); margin: .1rem 1rem 1rem; }
 .uiarc-card footer { margin-top: auto; padding: 0 1rem 1rem; gap: .5rem; color: var(--muted); font-size: var(--arc-text-xs); flex-wrap: wrap; }
-.uiarc-area { font-weight: 500; border-radius: .4rem; background: var(--accent-soft); padding: .125rem .4rem; color: var(--link-accent); }
+.uiarc-area {
+  display: flex;
+  gap: .2rem;
+  align-items: center;
+  font-weight: 500;
+  border-radius: .4rem;
+  background: var(--accent-soft);
+  padding: .125rem .4rem;
+  color: var(--link-accent);
+}
+.uiarc-area svg { width: .8rem; height: .8rem; }
 .uiarc-try { gap: .125rem; margin-left: auto; color: var(--ink); font-size: var(--arc-text-sm); font-weight: 500; }
 .uiarc-try svg, .uiarc-info svg { width: .88rem; height: .88rem; }
 @media (hover: hover) {
@@ -104,7 +117,7 @@
 }
 .uiarc-empty { text-align: center; padding-block: 3rem; }
 .uiarc-empty p { color: var(--muted); margin: .5rem 0 1.5rem; }
-.uiarc-credits { padding: 1.5rem 0; }
+.uiarc-credits { padding: 1.5rem 0; flex-wrap: wrap; }
 .uiarc-credits a:hover, .uiarc-info a:hover { text-decoration: underline; }
 
 html:has(.uiarc-dialog[open]) { overflow: hidden; }
@@ -160,12 +173,21 @@ html:has(.uiarc-dialog[open]) { overflow: hidden; }
 }
 @container (max-width: 34rem) {
   .uiarc-grid { grid-template-columns: minmax(0, 1fr); }
-  .uiarc-search { flex-wrap: wrap; }
-  .uiarc-search label { flex-basis: 100%; }
+  .uiarc-search, .uiarc-toolbar { display: contents; }
+  .uiarc-search label { grid-column: 1/-1; }
   .uiarc-search select.host-field { width: 100%; min-height: 2.35rem; }
-  .uiarc-filters { width: 100%; }
-  .uiarc-controls { position: static; }
-  .uiarc-card { scroll-margin-top: 1rem; }
+  .uiarc-filters { grid-column: 1/-1; grid-row: 3; justify-content: space-between; }
+  .uiarc-controls { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem .75rem; }
+  .uiarc-filters button { padding-inline: .43rem; font-size: var(--arc-text-xs); min-height: 2.25rem; }
+  .uiarc-card { scroll-margin-top: 11rem; }
+  .uiarc .host-heading { align-items: center; row-gap: .25rem; }
+  .uiarc-credits { gap: .4rem; font-size: var(--arc-text-xs); }
+}
+@container (max-width: 21.5rem) {
+  .uiarc-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .uiarc-filters button { grid-column: span 2; padding-inline: 0; }
+  .uiarc-filters button:nth-last-child(-n+2) { grid-column: span 3; }
+  .uiarc-card { scroll-margin-top: 13rem; }
 }
 @media (max-width: 44rem) {
   .uiarc-dialog {
@@ -176,7 +198,7 @@ html:has(.uiarc-dialog[open]) { overflow: hidden; }
     height: 100dvh;
     max-height: none;
   }
-  .uiarc-dialog > header { display: grid; padding: .8rem 1rem .45rem; gap: .45rem; }
+  .uiarc-dialog > header { display: grid; grid-template-columns: minmax(0, 1fr); padding: .8rem 1rem .45rem; gap: .45rem; }
   .uiarc-tools { justify-content: end; }
   .uiarc-tools .uiarc-bookmark { margin-right: auto; }
   .uiarc-dialog > footer { padding: .55rem .8rem; }
