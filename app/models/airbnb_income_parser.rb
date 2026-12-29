@@ -14,7 +14,11 @@ class AirbnbIncomeParser
     return payout if subject.match?(/\ATe enviamos un cobro/i)
     return [ "ignored", {} ] if @text.match?(/\A(?:%opentrack% )?Se confirmó tu reservación ¡Todo listo para viajar/i)
 
-    notice = AirbnbNotice.parse(**@message.to_h)
+    return [ "ignored", {} ] if subject.match?(/\AReservación confirmada para /i) && !@text.match?(/PAGO AL ANFITRIÓN/i)
+
+    # Older Spanish subjects had two periods after the month or direction marks.
+    subject = subject.delete("\u2066\u2067\u2068\u2069").sub(/\.\.\z/, ".")
+    notice = AirbnbNotice.parse(**@message.to_h.merge(subject:))
     return [ "unknown", {} ] unless notice
     return [ notice.kind.to_s, { code: notice.code } ] unless notice.kind == :confirmed
 
@@ -55,10 +59,15 @@ class AirbnbIncomeParser
       section = @text.split(/(?:Detalles Monto|Details Amount)/i, 2).last
       section, _, ending = section.partition(/(?:Monto pagado|Amount paid) \(USD\)/i)
       total = cents(ending[/\A (#{PRICE})/, 1])
-      entries = section.scan(%r{(Home|Reservation) (\d{2}/\d{2}/\d{4}) - (\d{2}/\d{2}/\d{4}) (#{AirbnbNotice::CODE}) [^$]{1,350}?(?:ID del anuncio|Listing ID): ?(\d{1,24}) (#{PRICE})}i)
-      lines = entries.map do |_, start, finish, code, listing, amount|
+      entries = section.scan(%r{(Home|Reservation|Cancellation Fee) (\d{2}/\d{2}/\d{4}) - (\d{2}/\d{2}/\d{4}) (#{AirbnbNotice::CODE}) [^$]{1,350}?(?:ID del anuncio|Listing ID): ?(\d{1,24}) (#{PRICE})}i)
+      lines = entries.map do |label, start, finish, code, listing, amount|
         { code: code.upcase, listing_id: listing, starts_on: Date.strptime(start, "%m/%d/%Y"),
-          ends_on: Date.strptime(finish, "%m/%d/%Y"), type: "rent", amount: cents(amount) }
+          ends_on: Date.strptime(finish, "%m/%d/%Y"), type: label == "Cancellation Fee" ? "adjustment" : "rent", amount: cents(amount) }
+      end
+      # Resolution payouts can lack a reservation code. Keep them in the bank
+      # transfer, but never attribute them to another stay in the same batch.
+      section.scan(%r{Resolution Payout \d{2}/\d{2}/\d{4} - \d{2}/\d{2}/\d{4} Resolution Payout (?:ID del anuncio|Listing ID): ?(\d{1,24}) (#{PRICE})}i) do |listing, amount|
+        lines << { listing_id: listing, type: "resolution", amount: cents(amount) }
       end
       return [ "unmatched", { total: } ] unless total && lines.any? && lines.size == section.scan(PRICE).size &&
         lines.sum { |line| line[:amount] } == total

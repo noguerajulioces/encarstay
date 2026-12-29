@@ -10,6 +10,9 @@
     <% end %>
   </div>
 <% end %>
+<% if !stay.reason && stay.cleaning_only_payout? %>
+  <p>El cobro posterior separó la parte del coanfitrión. El anfitrión recibió un envío equivalente a la limpieza y el neto total se mantuvo.</p>
+<% end %>
 <% if stay.allocatable? %>
   <div class="income-block">
     <h3>Reparto interno · USD</h3>

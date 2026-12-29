@@ -76,6 +76,18 @@ class AirbnbIncomeTest < ActionDispatch::IntegrationTest
     assert_empty AirbnbIncomeEvent.all
   end
 
+  test "a later cohost deduction reconciles only when the host keeps the exact cleaning fee" do
+    original = @confirm.body.sub("Comisión del coanfitrión -$144.94", "").sub("GANAS $20.00", "GANAS $164.94")
+    import(@confirm.with(body: original), @payment)
+    stay = report.stays.first
+    assert stay.cleaning_only_payout?
+    assert_equal "Conciliado", stay.status
+    assert_equal 2000, stay.share("Julio")
+    assert_equal 14494, stay.share("Mamá")
+    import(@confirm.with(body: original), @payment.with(body: @payment.body.sub("144.94", "144.95").sub("35.00", "34.99")))
+    assert_equal "Diferencia de cobro", report.stays.first.reason
+  end
+
   test "historical commission and short stay cleaning come from the notice, never from defaults" do
     text = @confirm.body.gsub("Tarifa de limpieza $20.00", "Tarifa de limpieza para estancias cortas $4.00")
       .sub("(15.5%) -$30.26", "(3.0%) -$5.38").sub("Comisión del coanfitrión -$144.94", "").sub("GANAS $20.00", "GANAS $173.82")
@@ -103,6 +115,20 @@ class AirbnbIncomeTest < ActionDispatch::IntegrationTest
     import(@confirm, @payment.with(subject: "Cancelada: reservación HM12345678"))
     assert_equal "Cancelada", report.stays.sole.reason
     refute report.stays.sole.allocatable?
+  end
+
+  test "old punctuation and mixed settlement with a resolution outside a reservation" do
+    old = @confirm.with(subject: "Reservación confirmada - ⁨Ana & Cía.⁩ llega el 27 dic..")
+    transfer = @payment.with(subject: "Enviamos un pago de $35.00.", body: <<~BODY)
+      Detalles Monto Home 12/27/2026 - 12/30/2026 HM12345678 - Guest - House ID del anuncio: 123 $20.00
+      Resolution Payout 12/01/2026 - 12/05/2026 Resolution Payout ID del anuncio: 123 $15.00
+      Monto pagado (USD) $35.00
+    BODY
+    import(old, transfer)
+    assert_equal 16494, report.stays.sole.net
+    assert_equal 2000, report.stays.sole.sent
+    assert_equal 3500, report.payouts.sole["total"]
+    assert_equal "resolution", report.payouts.sole["lines"].last["type"]
   end
 
   test "private report, links, date filters and settings for both beneficiaries" do

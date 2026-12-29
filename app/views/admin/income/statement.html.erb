@@ -1,0 +1,105 @@
+<% content_for :title, "Informe oficial de Airbnb" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<% summary = @statement.summary %>
+<% difference = summary["total"] - @payments.values.sum %>
+<div class="income statement">
+  <%= link_to "← Ingresos y reparto", admin_income_path(period: "all"), class: "host-link" %>
+  <div class="host-heading">
+    <div>
+      <p class="host-overline">Ganancias · <%= @statement.starts_on.strftime("%d/%m/%Y") %> – <%= @statement.ends_on.strftime("%d/%m/%Y") %></p>
+      <h1>Informe de Airbnb</h1>
+    </div>
+    <small>Emitido el <%= @statement.issued_on.strftime("%d/%m/%Y") %></small>
+  </div>
+  <p class="income-sync">Importes oficiales del período en USD. Se presentan por separado para evitar duplicar los ingresos de las reservas. El informe no detalla la limpieza ni el reparto familiar.</p>
+  <section class="income-summary">
+    <div class="host-today">
+      <span>Total oficial · Airbnb</span>
+      <p>USD <strong><%= income_usd(summary["total"]) %></strong></p>
+      <span><%= @statement.listings.size %> anuncios · <%= @statement.months.size %> meses</span>
+    </div>
+    <div class="income-split">
+      <% { "gross" => "Ingresos brutos", "adjustments" => "Ajustes", "service" => "Tarifas por servicio", "tax" => "Impuestos retenidos" }.each do |key, label| %>
+        <p><%= label %><strong><%= income_usd(summary[key]) %></strong></p>
+      <% end %>
+    </div>
+  </section>
+  <% if @statement.possible_distribution.positive? %>
+    <section class="income-box income-split">
+      <h2>Neto conjunto estimado · USD <%= income_usd(@statement.combined_estimate) %></h2>
+      <p class="income-sync">Este escenario supone que todo el ajuste relativo a los servicios del anfitrión corresponde al reparto familiar. El informe no identifica al destinatario. No se asigna este monto a ningún propietario.</p>
+      <p>Después de tarifas y retenciones<strong><%= income_usd(@statement.after_service) %></strong></p>
+      <% resolutions = @statement.types.fetch("Resoluciones", 0) %>
+      <p>Resoluciones<strong><%= income_usd(resolutions) %></strong></p>
+      <p>Otros ajustes por diferencia<strong><%= income_usd(@statement.combined_estimate - @statement.after_service - resolutions) %></strong></p>
+      <p>Posible reparto ya descontado del total oficial<strong><%= income_usd(@statement.possible_distribution) %></strong></p>
+    </section>
+  <% end %>
+  <nav class="income-tabs" aria-label="Secciones del informe">
+    <a href="#anuncios">Por anuncio</a><a href="#mensual">Por mes y año</a><a href="#tipos">Tipos de ingreso</a><a href="#metodos">Métodos de cobro</a>
+  </nav>
+  <section class="income-box" id="anuncios">
+    <div class="host-heading"><h2>Por anuncio</h2><small>Nombres del informe original</small></div>
+    <table>
+      <thead><tr><th>Alojamiento</th><th>Bruto</th><th>Ajustes</th><th>Servicio</th><th>Retenciones</th><th>Total</th></tr></thead>
+      <tbody>
+        <% @statement.listings.each do |name, row| %>
+          <tr>
+            <td><%= name %></td>
+            <td data-label="Bruto"><%= income_usd(row["gross"]) %></td>
+            <td data-label="Ajustes"><%= income_usd(row["adjustments"]) %></td>
+            <td data-label="Servicio"><%= income_usd(row["service"]) %></td>
+            <td data-label="Retenciones"><%= income_usd(row["tax"]) %></td>
+            <td data-label="Total"><strong class="<%= 'text-rose-800' if row['total'].negative? %>"><%= income_usd(row["total"]) %></strong></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot><tr><td>Total USD</td>
+        <% AirbnbStatement::FIELDS.zip(["Bruto", "Ajustes", "Servicio", "Retenciones", "Total"]).each do |key, label| %>
+          <td data-label="<%= label %>"><%= income_usd(summary[key]) %></td>
+        <% end %>
+      </tr></tfoot>
+    </table>
+  </section>
+  <section id="mensual">
+    <h2>Informe y avisos de cobro</h2>
+    <div class="income-report-link"><span>Envíos según Gmail · USD <%= income_usd(@payments.values.sum) %></span><b>Diferencia · USD <%= income_usd(difference) %></b></div>
+    <p class="income-sync">La diferencia es el total de Airbnb menos los envíos informados por correo. Las fechas de registro y de envío pueden variar. Una diferencia no implica una deuda ni confirma un depósito.</p>
+    <% @statement.months.group_by { |month, _| month.first(4) }.sort.reverse_each do |year, entries| %>
+      <% total = entries.sum { |_, row| row["total"] } %>
+      <% sent = entries.sum { |key, _| @payments[key] } %>
+      <details class="income-box mb-3" <%= "open" if year == @statement.ends_on.year.to_s %>>
+        <summary class="cursor-pointer p-4 font-semibold"><%= year %> · USD <%= income_usd(total) %></summary>
+        <table>
+          <thead><tr><th>Mes</th><th>Bruto</th><th>Total Airbnb</th><th>Avisos Gmail</th><th>Diferencia</th></tr></thead>
+          <tbody>
+            <% entries.sort.each do |key, row| %>
+              <tr>
+                <td><%= l(Date.iso8601("#{key}-01"), format: "%B").capitalize %><%= " · hasta el #{@statement.ends_on.day}" if key == @statement.ends_on.strftime("%Y-%m") && @statement.ends_on != @statement.ends_on.end_of_month %></td>
+                <td data-label="Bruto"><%= income_usd(row["gross"]) %></td>
+                <td data-label="Total Airbnb"><strong><%= income_usd(row["total"]) %></strong></td>
+                <td data-label="Avisos Gmail"><%= link_to income_usd(@payments[key]), admin_income_path(period: key, tab: "payouts") if @payments.key?(key) %><%= "—" unless @payments.key?(key) %></td>
+                <td data-label="Diferencia"><%= income_usd(row["total"] - @payments[key]) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+          <tfoot><tr><td>Total del período</td><td data-label="Bruto"><%= income_usd(entries.sum { |_, row| row["gross"] }) %></td>
+            <td data-label="Total Airbnb"><%= income_usd(total) %></td><td data-label="Avisos Gmail"><%= income_usd(sent) %></td><td data-label="Diferencia"><%= income_usd(total - sent) %></td>
+          </tr></tfoot>
+        </table>
+      </details>
+    <% end %>
+  </section>
+  <div class="grid gap-4 md:grid-cols-2">
+    <section class="income-box income-split" id="tipos">
+      <h2>Tipos de ingreso</h2>
+      <% @statement.types.each do |label, amount| %><p><%= label %><strong><%= income_usd(amount) %></strong></p><% end %>
+    </section>
+    <section class="income-box income-split" id="metodos">
+      <h2>Métodos de cobro</h2>
+      <% @statement.methods_breakdown.each do |method| %>
+        <p><%= method["name"] %><strong><%= method["currency"] %> <%= income_usd(method["total"]) %></strong></p>
+      <% end %>
+    </section>
+  </div>
+</div>
