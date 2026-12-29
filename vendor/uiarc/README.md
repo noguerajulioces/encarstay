@@ -2,7 +2,15 @@
 
 Este directorio contiene el [registro de UIArc](https://github.com/kuratlielia/uiarc/tree/963a958c16ff3300c671851ad593e439d42a6bad) de Elia Kuratli bajo [licencia MIT](LICENSE). La copia incluye `registry.json`, `package.json` y los archivos originales que declaran los 124 componentes, los 15 bloques y las dos entradas base de esa revisión.
 
-El panel y el chat adaptan las piezas a ERB, CSS y Stimulus. Los archivos TypeScript sirven de referencia y para reutilizar los originales en un proyecto React. Quedan fuera de los recursos de Rails, del escaneo de Tailwind y de la imagen de producción.
+El panel y el chat adaptan las piezas a ERB, CSS y Stimulus. Los archivos TypeScript sirven de referencia, de base para las demostraciones y para reutilizar los originales en un proyecto React. Las fuentes TypeScript quedan fuera de los recursos de Rails, del escaneo de Tailwind y de la imagen de producción.
+
+## Probar las piezas en el panel
+
+Entrá en **Administración → Galería UIArc** (`/admin/uiarc`). Buscá por el nombre de UIArc o por una función en español. **En la app** muestra las adaptaciones de la tabla de abajo. **Sin usar** muestra las demás piezas del catálogo. Abrí una tarjeta para probar el ejemplo, cambiar su tema, simular un ancho de 390 px en escritorio o reiniciar la prueba. Las flechas del diálogo recorren los resultados del filtro.
+
+El marcador de cada tarjeta agrega la pieza a **Guardados**. La selección se conserva por cuenta en el navegador actual. **Copiar lista** copia los nombres y los identificadores de los resultados guardados visibles. Las acciones dentro de la demostración usan datos ficticios y se descartan al reiniciar, cerrar o pasar a otro ejemplo.
+
+La galería incluye los 124 componentes y los 15 bloques. Las dos entradas base del registro son dependencias compartidas. El [directorio de ejemplos](../uiarc-gallery/README.md) explica cómo volver a compilar la galería y actualizar las miniaturas.
 
 ## Consultar el catálogo
 
