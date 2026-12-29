@@ -1,7 +1,9 @@
 <% content_for :title, @conversation.title.presence || @bot&.name || "Chat" %>
 <% content_for :heading do %>
   <details class="bot-switch" data-workspace-target="menu">
-    <summary class="work-title" aria-label="Cambiar de bot"><span><%= @bot&.name || "Elegir bot" %></span><%= work_icon :chevron_down %></summary>
+    <summary class="work-title" aria-label="Cambiar de bot">
+      <%= bot_icon(@bot.role) if @bot %><span><%= @bot&.name || "Elegir bot" %></span><%= work_icon :chevron_down %>
+    </summary>
     <div class="work-menu">
       <% team.each do |bot| %>
         <%= link_to chat_path(bot, proposal: @proposal), class: "work-item" do %>

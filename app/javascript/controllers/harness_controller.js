@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["log", "prompt", "form", "send", "pending", "picker", "route", "search"]
+  static targets = ["log", "prompt", "form", "send", "pending", "picker", "route", "search", "query", "result"]
 
   connect() {
     if (!this.hasPromptTarget) return
@@ -117,24 +117,46 @@ export default class extends Controller {
 
   search() {
     this.searchTarget.showModal()
-    this.searchTarget.querySelector("input[type=search]").focus()
+    this.queryTarget.focus()
+  }
+
+  moveResult(event) {
+    if (event.isComposing || this.debounce || this.searchTarget.querySelector("turbo-frame[busy]")) return
+
+    const items = [this.queryTarget, ...this.resultTargets]
+    const index = items.indexOf(event.target)
+    if (index === -1) return
+
+    event.preventDefault()
+    items[index + (event.key === "ArrowDown" ? 1 : -1)]?.focus()
   }
 
   filter(event) {
     const form = event.target.form
     clearTimeout(this.debounce)
-    this.debounce = setTimeout(() => form.requestSubmit(), 180)
+    this.debounce = setTimeout(() => {
+      this.debounce = null
+      form.requestSubmit()
+    }, 180)
   }
 
   async copy(event) {
     const button = event.currentTarget
+    const status = button.querySelector("[role=status]")
     const answer = button.closest(".reply").querySelector(".reply-text")
+    clearTimeout(button.copyTimer)
     try {
       await navigator.clipboard.writeText(answer.innerText)
-      button.querySelector("span").textContent = "Copiado"
+      button.dataset.copyState = "copied"
+      status.textContent = "Copiado"
+      button.copyTimer = setTimeout(() => {
+        delete button.dataset.copyState
+        status.textContent = ""
+      }, 1800)
     } catch {
+      delete button.dataset.copyState
       window.getSelection().selectAllChildren(answer)
-      button.querySelector("span").textContent = "Seleccionado para copiar"
+      status.textContent = "Seleccionado para copiar"
     }
   }
 }

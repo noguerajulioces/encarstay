@@ -22,6 +22,11 @@ class HarnessTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label='Equipo'] a", /Agenda local/
     assert_select "nav[aria-label='Equipo'] a", /Redacción/
     assert_select "nav[aria-label='Equipo'] a", /SEO y GEO/
+    assert_select "a[aria-keyshortcuts='Meta+K Control+K'][href=?]", harness_conversations_path
+    assert_select "dialog[aria-label='Buscar chats']" do
+      assert_select "input[type=search][aria-controls=chat-results]"
+      assert_select "turbo-frame#chat-results[target=_top][aria-live=polite]"
+    end
     get admin_root_path
     assert_select "a[href=?]", harness_root_path
     delete admin_session_path

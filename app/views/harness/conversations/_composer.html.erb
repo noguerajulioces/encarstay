@@ -8,7 +8,7 @@
       <div class="selected-material">
         <%= work_icon(@proposal.kind == "event" ? :calendar : :article) %>
         <span><%= @proposal.data["title"] %></span>
-        <%= link_to chat_path(@bot), aria: { label: "Quitar selección" } do %><%= work_icon :x %><% end %>
+        <%= link_to chat_path(@bot), class: "work-tool", aria: { label: "Quitar selección" } do %><%= work_icon :x %><% end %>
       </div>
     <% end %>
     <%= label_tag :prompt, "Mensaje para #{@bot.name}", class: "sr-only" %>

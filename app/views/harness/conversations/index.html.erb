@@ -6,8 +6,11 @@
     <button class="work-pill" data-action="harness#search"><%= work_icon :search %>Buscar chats</button>
   </div>
   <% if @conversations.empty? %>
-    <p>Cuando le escribas a un bot, vas a poder retomar el chat desde acá.</p>
-    <%= link_to "Nuevo chat", harness_root_path, class: "studio-button" %>
+    <div class="studio-empty">
+      <%= work_icon :history %>
+      <p>Cuando le escribas a un bot, vas a poder retomar el chat desde acá.</p>
+      <%= link_to "Nuevo chat", harness_root_path, class: "studio-button" %>
+    </div>
   <% end %>
   <% @conversations.first(30).each do |conversation| %>
     <div class="settings-row">
