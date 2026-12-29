@@ -15,12 +15,12 @@ class SyncNotifications
     @items = monitored.filter_map do |source|
       next if source.current_for_display?
       issue = source.last_status.present? && source.last_status != "ok" ? :failed : :stale
-      item(:calendar, source.id, issue, source.last_synced_at, source.property)
+      item(:calendar, source, issue, source.last_synced_at)
     end
     return unless gmail
 
-    @items << item(:gmail, gmail.id, mail_status, gmail.synced_at) if mail_status.in?(%i[ failed stale ])
-    @items << item(:income, gmail.id, :failed, gmail.income_synced_at) if gmail.income_failed_at
+    @items << item(:gmail, gmail, mail_status, gmail.synced_at) if mail_status.in?(%i[ failed stale ])
+    @items << item(:income, gmail, :failed, gmail.income_synced_at) if gmail.income_failed_at
   end
 
   def self.mark(user, keys, read:)
@@ -36,8 +36,13 @@ class SyncNotifications
   end
 
   private
-    def item(kind, id, issue, synced_at, property = nil)
-      key = Digest::SHA256.hexdigest([ kind, id, issue, synced_at&.utc&.iso8601(6) ].join("/"))
+    def item(kind, source, issue, synced_at)
+      identity = [ kind, source.id, issue, synced_at&.utc&.iso8601(6) ]
+      if kind == :calendar
+        identity << source.ical_url
+        property = source.property
+      end
+      key = Digest::SHA256.hexdigest(identity.join("/"))
       Item.new(kind, issue, synced_at, property, key, @read_keys.include?(key))
     end
 end

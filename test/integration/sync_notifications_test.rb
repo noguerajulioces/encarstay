@@ -173,6 +173,26 @@ class SyncNotificationsTest < ActionDispatch::IntegrationTest
     assert_select ".sync-list li", count: 1, text: /Sincronización atrasada/
   end
 
+  test "a different feed has its own first failure even before either feed succeeds" do
+    @source.update!(ical_url: "https://example.test/first-private-feed.ics")
+    @source.update!(last_status: "error")
+    get admin_root_path
+    keys = notification_keys
+    post admin_notification_read_path, params: { notifications: keys }
+    @source.update!(last_status: "error: retry")
+    get admin_root_path
+    assert_select ".sync-count", count: 0
+
+    @source.update!(ical_url: "https://example.test/replacement-private-feed.ics")
+    @source.update!(last_status: "error")
+    post admin_notification_read_path, params: { notifications: keys }
+    follow_redirect!
+    assert_select ".sync-count", "1"
+    refute_equal keys, notification_keys
+    refute_includes response.body, "private-feed"
+    refute_includes users(:admin).reload.read_sync_notifications.join, "private-feed"
+  end
+
   test "an old bulk form can only mark the keys that are still displayed and rejects arbitrary input" do
     GmailConnection.create!(refresh_token: "dummy", failed_at: Time.current)
     get admin_root_path
