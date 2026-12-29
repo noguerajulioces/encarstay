@@ -277,6 +277,35 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the calendar blocks nights up to the release date and asks before removing the block" do
+    sign_in
+    start = Date.current.next_month.change(day: 12)
+    finish = start + 2
+    post admin_blocks_path, params: { property_id: @property.id, starts_on: start, ends_on: finish }
+    block = @property.blocks.last
+
+    get admin_calendar_path(month: start.strftime("%Y-%m"))
+    assert_select "form[action=?]", admin_blocks_path do
+      assert_select "input[type=date][name=starts_on][required]"
+      assert_select "input[type=date][name=ends_on][required]"
+      assert_select "label[for=ends_on]", /sin incluir/
+      assert_select "table[role=grid][aria-multiselectable=true]"
+    end
+    assert_select "tr[data-property=?]", @property.slug do
+      assert_select "td[data-night=maintenance][data-date=?]", start.iso8601
+      assert_select "td[data-night=maintenance][data-date=?]", (start + 1).iso8601
+      assert_select "td[data-night=maintenance][data-date=?]", finish.iso8601, count: 0
+    end
+    assert_select "li", /2 noches/
+    assert_select "li details:not([open])" do
+      assert_select "summary", /Cancelar/
+      assert_select "form[action=?]", admin_block_path(block) do
+        assert_select "input[name=_method][value=delete]"
+        assert_select "button[type=submit]", "Confirmar eliminación"
+      end
+    end
+  end
+
   test "blocking and unblocking dates" do
     sign_in
     assert_difference "Block.count", 1 do

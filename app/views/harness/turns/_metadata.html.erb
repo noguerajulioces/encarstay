@@ -1,0 +1,5 @@
+<dl>
+  <dt>Extracto</dt><dd><%= data["excerpt"].presence || "Sin extracto" %></dd>
+  <dt>Metadescripción · <%= data["meta_description"].to_s.size %>/160</dt>
+  <dd><%= data["meta_description"].presence || "Sin metadescripción" %></dd>
+</dl>

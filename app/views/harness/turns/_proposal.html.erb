@@ -24,10 +24,28 @@
         <p class="reply-text"><%= data["body"] %></p>
       </details>
     <% end %>
-    <dl>
-      <dt>Extracto</dt><dd><%= data["excerpt"] %></dd>
-      <dt>Metadescripción · <%= data["meta_description"].size %>/160</dt><dd><%= data["meta_description"] %></dd>
-    </dl>
+    <% if proposal.kind == "seo" %>
+      <% versions = { original: [ "Original", turn.reference.fetch("data") ], proposal: [ "Propuesta", data ] } %>
+      <fieldset class="seo-comparison">
+        <legend class="sr-only">Comparar el extracto y la metadescripción</legend>
+        <div class="seo-segments">
+          <% versions.each do |key, (label, _)| %>
+            <label>
+              <%= radio_button_tag dom_id(proposal, :version), key, key == :proposal, aria: { controls: dom_id(proposal, key) } %>
+              <span><%= label %></span>
+            </label>
+          <% end %>
+        </div>
+        <% versions.each do |key, (label, version)| %>
+          <div id="<%= dom_id(proposal, key) %>" data-version="<%= key %>" role="region" aria-label="<%= label %>">
+            <%= render "harness/turns/metadata", data: version %>
+            <% if key == :original %><small>Versión al momento de la consulta</small><% end %>
+          </div>
+        <% end %>
+      </fieldset>
+    <% else %>
+      <%= render "harness/turns/metadata", data: data %>
+    <% end %>
   <% end %>
   <%= render "harness/turns/actions", proposal: proposal, turn: turn, error: nil %>
 </article>

@@ -31,10 +31,11 @@
         </div>
       </details>
       <% if !@proposal && @bot.role == "seo" %>
-        <%= select_tag :post_id, article_options, include_blank: "Revisar el sitio", aria: { label: "Elegir artículo o revisar el sitio" } %>
+        <%= render "harness/conversations/material_picker", name: :post_id, label: "Elegir artículo o revisar el sitio",
+            options: article_options, blank: "Revisar el sitio" %>
       <% elsif !@proposal && @bot.role == "writing" && (events = GuideEntry.events.published.upcoming).any? %>
-        <%= select_tag :event_id, options_from_collection_for_select(events, :id, :title_es, params[:event_id]),
-            include_blank: "Elegir evento", aria: { label: "Evento de la guía" } %>
+        <%= render "harness/conversations/material_picker", name: :event_id, label: "Evento de la guía",
+            options: options_from_collection_for_select(events, :id, :title_es, params[:event_id]), blank: "Elegir evento" %>
       <% elsif @bot.role == "research" %>
         <span class="web-search" title="Búsqueda web"><%= work_icon :globe %><span>Búsqueda web</span></span>
       <% end %>

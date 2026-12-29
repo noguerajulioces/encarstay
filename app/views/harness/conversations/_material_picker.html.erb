@@ -1,0 +1,23 @@
+<%= javascript_include_tag "material_picker", type: "module", preload_links_header: false %>
+<div class="material-picker" data-controller="combobox" data-action="focusout->combobox#leave pointerdown@window->combobox#outside">
+  <%= select_tag name, options, include_blank: blank, aria: { label: label },
+      data: { combobox_target: "select", action: "change->combobox#close" } %>
+  <div hidden data-combobox-target="editor">
+    <div class="material-control">
+      <label for="<%= name %>_query" aria-hidden="true"><%= work_icon :search %></label>
+      <input type="text" id="<%= name %>_query" role="combobox" aria-label="<%= label %>" aria-controls="<%= name %>_choices" aria-expanded="false"
+          placeholder="<%= name == :post_id ? "Buscar artículo…" : "Buscar evento…" %>"
+          aria-autocomplete="list" autocomplete="off" spellcheck="false" data-combobox-target="input"
+          data-action="focus->combobox#open click->combobox#open input->combobox#search keydown->combobox#key">
+      <button type="button" aria-label="Quitar selección" data-combobox-target="clear" data-action="combobox#clear">
+        <%= work_icon :x %>
+      </button>
+      <label for="<%= name %>_query" aria-hidden="true"><%= work_icon :chevron_down %></label>
+    </div>
+    <div class="material-popup" hidden data-combobox-target="popup">
+      <div id="<%= name %>_choices" role="listbox" aria-label="<%= label %>" data-combobox-target="list"
+          data-action="pointerdown->combobox#retainFocus click->combobox#pick"></div>
+      <p role="status" hidden data-combobox-target="empty">Sin resultados. Probá con otro título.</p>
+    </div>
+  </div>
+</div>

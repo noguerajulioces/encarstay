@@ -181,6 +181,32 @@ class HarnessTest < ActionDispatch::IntegrationTest
     assert_select "button[aria-label='Copiar respuesta']"
   end
 
+  test "searchable material pickers keep the blank option, selected record and submitted IDs" do
+    sign_in
+    event = GuideEntry.events.create!(title_es: "Carnaval de Encarnación", starts_at: 1.day.from_now, published: true)
+    GuideEntry.events.create!(title_es: "Ensayo", starts_at: 1.day.ago, published: true)
+    GuideEntry.events.create!(title_es: "Evento privado", starts_at: 2.days.from_now, published: false)
+    get harness_root_path(bot: "writing", event_id: event.id)
+    assert_select "form[action=?]", harness_turns_path do
+      assert_select "select#event_id[name=event_id]" do
+        assert_select "option", count: 2
+        assert_select "option[value='']", "Elegir evento"
+        assert_select "option[selected][value=?]", event.id.to_s, text: "Carnaval de Encarnación"
+      end
+      assert_select "input[role=combobox][aria-controls=event_id_choices]:not([name])"
+      assert_select "#event_id_choices[role=listbox]"
+    end
+
+    get harness_root_path(bot: "seo", post_id: posts(:borrador).id)
+    assert_select "select#post_id[name=post_id]" do
+      assert_select "option[value='']", "Revisar el sitio"
+      assert_select "option[selected][value=?]", posts(:borrador).id.to_s, text: "Borrador · Artículo en borrador"
+      assert_select "option[value=?]", posts(:verano).id.to_s, text: "Publicado · Verano en Encarnación"
+    end
+    assert_select "input[role=combobox][aria-controls=post_id_choices]:not([name])"
+    assert_select "#post_id_choices[role=listbox]"
+  end
+
   test "SEO only edits the unchanged draft the host selected" do
     sign_in
     connect_bots
@@ -190,6 +216,20 @@ class HarnessTest < ActionDispatch::IntegrationTest
     proposal = Harness::Proposal.sole
     assert_select "button", text: "Aplicar al borrador"
     draft.update!(excerpt_es: "Versión de la editora")
+    get harness_turn_path(proposal.turn)
+    assert_select "article fieldset" do
+      assert_select "input[type=radio][value=original]"
+      assert_select "input[type=radio][value=proposal][checked]"
+      assert_select "[aria-label=Original]" do
+        assert_select "dd", "Sin extracto"
+        assert_select "dd", "Sin metadescripción"
+      end
+      assert_select "[aria-label=Propuesta]" do
+        assert_select "dd", "Festival en Encarnación"
+        assert_select "dd", "Cuándo y dónde escuchar música en la playa San José."
+      end
+    end
+    refute_includes response.body, "Versión de la editora"
     post harness_proposal_draft_path(proposal), as: :turbo_stream
     assert_turbo_stream action: :replace, target: "actions_harness_proposal_#{proposal.id}"
     assert_includes response.body, "El borrador cambió"
@@ -219,6 +259,10 @@ class HarnessTest < ActionDispatch::IntegrationTest
     end
     suggestion = chat.proposals.find_by!(kind: "seo")
     assert_select "button", text: "Guardar borrador con mejoras"
+    assert_select "#harness_proposal_#{suggestion.id} [aria-label=Original]" do
+      assert_select "dd", "Qué hacer en febrero"
+      assert_select "dd", "La agenda de febrero."
+    end
     assert_difference "Post.count", 1 do
       post harness_proposal_draft_path(suggestion), as: :turbo_stream
       [ original, suggestion ].each do |item|
@@ -271,6 +315,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", event_path(entry), count: 0
     get harness_conversation_path(research.conversation, bot: "writing", proposal_id: festival.id)
     assert_select "input[name=proposal_id][value=?]", festival.id.to_s
+    assert_select "form.composer [role=combobox], form.composer select", count: 0
     custom_path = harness_conversation_path(research.conversation, bot: writer.key, proposal_id: festival.id,
       anchor: "harness_proposal_#{festival.id}")
     assert_select "a[href=?]", custom_path, text: /Cronista/
