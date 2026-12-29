@@ -48,9 +48,12 @@
     </div>
   <% end %>
 </div>
-<h2 class="font-semibold">Confirmaciones importadas</h2>
-<p class="text-sm text-sand-600 mb-3">Las fechas de los correos son las originales. Para mostrar un nombre se exige una coincidencia única con el calendario vigente.</p>
-<% if @reservations.empty? %><p class="text-sm">Todavía no hay confirmaciones vigentes.</p><% end %>
-<% @reservations.each do |stay| %>
-  <p class="border-b border-sand-200 py-3 text-sm"><strong><%= stay.first_name %></strong> · Anuncio <%= stay.listing_id %> · <%= stay.starts_on.strftime("%d/%m/%Y") %> a <%= stay.ends_on.strftime("%d/%m/%Y") %> <%= "· Cambio comunicado" if stay.changed_at %></p>
+<%= turbo_frame_tag "confirmations" do %>
+  <h2 id="confirmations-title" class="font-semibold">Confirmaciones importadas (<%= @total %>)</h2>
+  <p class="mt-1 mb-3 text-sm text-sand-600">Las fechas son las del correo original. Si hubo cambios, verificá la reserva en Airbnb.</p>
+  <% if @reservations.empty? %>
+    <p class="text-sm">Todavía no hay confirmaciones vigentes.</p>
+  <% else %>
+    <%= render "confirmations" %>
+  <% end %>
 <% end %>

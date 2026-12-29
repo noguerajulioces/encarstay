@@ -1,4 +1,8 @@
 module ApplicationHelper
+  def navigation_click(goal)
+    { action: "click->navigation#track", navigation_goal_param: goal }
+  end
+
   # Renders a JSON-LD structured-data block, escaping "<" so a stray "</script>"
   # in the data can't break out of the tag.
   def json_ld(data)
