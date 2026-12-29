@@ -1,0 +1,17 @@
+<div id="chat-route" data-harness-target="route" data-configured="<%= bot.configured? %>">
+  <%= hidden_field_tag :expected_route, bot.route_token %>
+  <% if bot.configured? %>
+    <% title = "#{provider_name(bot.credential)} · #{bot.credential.name} · #{bot.model_id}" %>
+    <%= link_to edit_harness_bot_configuration_path(bot.key), title:, aria: { label: "Cambiar modelo. #{title}" },
+        data: { turbo_frame: "model-picker", action: "harness#configure" } do %>
+      <span class="route-name"><%= bot.credential.name %></span>
+      <span><%= bot.model_id %></span><%= work_icon :chevron_down %>
+    <% end %>
+  <% else %>
+    <% choose = eligible_credentials(bot).any? %>
+    <%= link_to choose ? edit_harness_bot_configuration_path(bot.key) : new_harness_credential_path(bot: bot.key),
+        class: "connect-key", data: { turbo_frame: "model-picker", action: "harness#configure" } do %>
+      <%= work_icon(choose ? :settings : :key) %><span><%= choose ? "Elegir modelo" : "Agregar clave" %></span>
+    <% end %>
+  <% end %>
+</div>

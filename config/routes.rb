@@ -45,8 +45,13 @@ Rails.application.routes.draw do
 
   namespace :harness do
     root "conversations#show"
-    resources :bots, except: %i[ index show ]
-    resources :conversations, only: %i[ index show destroy ]
+    resources :credentials, except: :show
+    resources :bots, except: %i[ index show ] do
+      resource :configuration, only: %i[ edit update ]
+    end
+    resources :conversations, only: %i[ index show destroy ] do
+      post :search, on: :collection
+    end
     resources :turns, only: %i[ create show ] do
       post :retry, on: :member
     end

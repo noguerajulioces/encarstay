@@ -6,23 +6,21 @@ class Harness::BotsController < Harness::BaseController
   end
 
   def create
-    @bot = Current.user.harness_bots.new(bot_params)
-    if @bot.save
-      redirect_to harness_root_path(bot: @bot.key), notice: "Agregaste a #{@bot.name} al equipo.", status: :see_other
-    else
-      render :new, status: :unprocessable_entity
-    end
+    @bot = Current.user.harness_bots.new
+    save_bot!
+    redirect_to harness_root_path(bot: @bot.key), notice: "Agregaste a #{@bot.name} al equipo.", status: :see_other
+  rescue ActiveRecord::RecordInvalid
+    render :new, status: :unprocessable_entity
   end
 
   def edit
   end
 
   def update
-    if @bot.update(bot_params)
-      redirect_to harness_root_path(bot: @bot.key), notice: "Se guardaron los cambios.", status: :see_other
-    else
-      render :edit, status: :unprocessable_entity
-    end
+    save_bot!
+    redirect_to harness_root_path(bot: @bot.key), notice: "Se guardaron los cambios.", status: :see_other
+  rescue ActiveRecord::RecordInvalid
+    render :edit, status: :unprocessable_entity
   end
 
   def destroy
@@ -32,10 +30,13 @@ class Harness::BotsController < Harness::BaseController
 
   private
     def set_bot
-      @bot = Current.user.harness_bots.find(params[:id])
+      @bot = Current.user.harness_bots.where(built_in: false).find(params[:id])
     end
 
-    def bot_params
-      params.expect(bot: %i[ name instructions role ])
+    def save_bot!
+      fields = params.expect(bot: %i[ name instructions role credential_token model_id ])
+      @bot.assign_attributes(fields.slice(:name, :instructions, :role))
+      assign_model!(@bot, fields)
+      @bot.save!
     end
 end

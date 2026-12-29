@@ -1,0 +1,8 @@
+<%= turbo_frame_tag "chat-results", target: "_top", "aria-live": "polite" do %>
+  <% results.each do |chat| %>
+    <%= link_to harness_conversation_path(chat), class: "work-item" do %>
+      <%= work_icon :chat %><span><%= chat.title %></span>
+    <% end %>
+  <% end %>
+  <% if results.empty? %><p>No hay chats para mostrar.</p><% end %>
+<% end %>

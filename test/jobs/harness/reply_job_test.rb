@@ -6,7 +6,9 @@ class Harness::ReplyJobTest < ActiveJob::TestCase
 
   setup do
     @user = users(:admin)
-    @bot = @user.harness_bots.create!(name: "Blog", role: "writing", instructions: "Usá voseo.")
+    @credential = Harness::Credential.create!(provider: "anthropic", name: "Editorial", api_key: "local-test")
+    @bot = @user.harness_bots.create!(name: "Blog", role: "writing", instructions: "Usá voseo.",
+      credential: @credential, model_id: "claude-sonnet-5-6")
     @conversation = @user.harness_conversations.new
     @turn = @conversation.ask!(bot: @bot, prompt: "Escribí sobre música", request_id: SecureRandom.uuid)
   end
@@ -85,8 +87,53 @@ class Harness::ReplyJobTest < ActiveJob::TestCase
                         "Harness::Turn.count" => -2, "Harness::Proposal.count" => -1 }) do
       @user.destroy!
     end
+    assert @credential.reload.active?
     with_assistant(->(_) { flunk "a deleted user's work reached the provider" }) do
       Harness::ReplyJob.perform_now(delayed.id)
+    end
+  end
+
+  test "changing the bot cannot reroute a queued request or its retry" do
+    replacement = Harness::Credential.create!(provider: "openai", name: "Nuevo", api_key: "other-key")
+    @bot.update!(credential: replacement, model_id: "gpt-5.4-mini")
+    @bot.destroy!
+    provider = Class.new do
+      def self.fetch(id)
+        raise KeyError unless id == "anthropic"
+        self
+      end
+
+      def self.supports?(role:, model_id:)
+        role == "writing" && model_id == "claude-sonnet-5-6"
+      end
+
+      def self.chat(api_key:, role:, model_id:)
+        raise "Unexpected credential" unless api_key == "local-test"
+        "#{role} / #{model_id}"
+      end
+    end
+    stub_const(Harness, :Provider, provider) do
+      with_assistant(->(turn) { result(turn.chat) }) do
+        @turn.failed!
+        assert @turn.retry!
+        Harness::ReplyJob.perform_now(@turn.id)
+      end
+    end
+    assert_equal "writing / claude-sonnet-5-6", @turn.reload.answer
+  end
+
+  test "rotated and revoked credentials stop queued jobs and retries" do
+    @credential.update!(api_key: "replacement")
+    second = @user.harness_conversations.new.ask!(bot: @bot.reload, prompt: "Otro", request_id: SecureRandom.uuid)
+    with_assistant(->(turn) { result(turn.chat) }) do
+      [ @turn, second ].each do |turn|
+        @credential.revoke! if turn == second
+        Harness::ReplyJob.perform_now(turn.id)
+        assert_equal "failed", turn.reload.status
+        assert_match(/conexión/, turn.error_message)
+        refute turn.routable?
+        assert_no_enqueued_jobs { refute turn.retry! }
+      end
     end
   end
 

@@ -1,5 +1,5 @@
 class Harness::Assistant::Output
-  INVALID = "Claude devolvió una respuesta incompleta. Probá con un pedido más breve."
+  INVALID = "La respuesta quedó incompleta. Probá con un pedido más breve."
   FIELDS = {
     "event" => { "title" => 180, "starts_at" => 40, "address" => 300, "summary" => 500, "description" => 3000, "source_url" => 2048 },
     "article" => { "title" => 180, "excerpt" => 500, "body" => 16_000, "meta_description" => 160 },
@@ -21,7 +21,7 @@ class Harness::Assistant::Output
   end
 
   def read(message)
-    invalid! if message.finish_reason && message.finish_reason != :stop
+    invalid! unless message.finish_reason == :stop
     payload = message.parsed
     invalid! unless payload.is_a?(Hash) && text?(payload["answer"], 8000)
     invalid! if payload.except("answer", "proposals").any?
@@ -33,10 +33,10 @@ class Harness::Assistant::Output
     if @kind == "event" && message.server_tool_calls.empty? && items.empty?
       answer = "#{answer}\n\nSin búsqueda web en esta respuesta."
     elsif @kind == "event"
-      sources = message.web_sources.index_by(&:url)
-      if sources.empty? && message.server_tool_calls.any? { |call| call.type == "web_search_tool_result" && call.result.is_a?(Hash) }
-        raise Harness::Assistant::Error, "Falló la búsqueda web. Revisá el acceso en Anthropic y volvé a intentarlo."
+      if message.server_tool_calls.any? { |call| failed_search?(call) }
+        raise Harness::Assistant::Error, "Falló la búsqueda web. Revisá los permisos de la conexión y volvé a intentarlo."
       end
+      sources = message.web_sources.index_by(&:url)
       events = items.filter_map { |data| event(data, sources) }
       answer = "Omití los eventos cuya fecha, lugar o fuente no pude verificar." if events.size < items.size
       answer = "No encontré fuentes para verificar los eventos. Probá con otra fecha o lugar." if sources.empty?
@@ -51,6 +51,13 @@ class Harness::Assistant::Output
   end
 
   private
+    def failed_search?(call)
+      case call.type
+      when "web_search_tool_result" then call.result.is_a?(Hash)
+      when "web_search_call" then call.raw["status"] != "completed"
+      end
+    end
+
     def object(properties)
       { type: "object", properties:, required: properties.keys, additionalProperties: false }
     end

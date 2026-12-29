@@ -3,10 +3,7 @@ module HarnessProvider
 
   included do
     setup do
-      @old_key, @old_model = ENV.values_at("ANTHROPIC_API_KEY", "HARNESS_MODEL")
       @old_adapter = RubyLLM.config.faraday_adapter
-      ENV["ANTHROPIC_API_KEY"] = "test-only"
-      ENV.delete("HARNESS_MODEL")
       stubs = @http = Faraday::Adapter::Test::Stubs.new
       RubyLLM.config.faraday_adapter = Class.new(Faraday::Adapter::Test) do
         define_method(:initialize) { |app| super(app, stubs) }
@@ -15,7 +12,6 @@ module HarnessProvider
 
     teardown do
       RubyLLM.config.faraday_adapter = @old_adapter
-      ENV["ANTHROPIC_API_KEY"], ENV["HARNESS_MODEL"] = @old_key, @old_model
     end
   end
 

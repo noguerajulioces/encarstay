@@ -1,43 +1,36 @@
-<% content_for :heading do %>
-  <div class="studio-title"><h1>Equipo de bots</h1></div>
-<% end %>
-<div class="studio-page studio-width">
-  <h2><%= content_for(:title) %></h2>
-  <p>Elegí qué puede hacer este bot y cómo querés que trabaje. Solo vos vas a verlo en tu equipo.</p>
-  <%= form_with model: @bot, scope: :bot, class: "profile-form" do |form| %>
-    <% if @bot.errors.any? %>
-      <ul role="alert"><% @bot.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
-    <% end %>
+<% content_for :heading do %><%= link_to "Equipo de bots", harness_root_path, class: "work-title" %><% end %>
+<section class="studio-page studio-width">
+  <h1><%= content_for(:title) %></h1>
+  <p>Solo vos vas a ver este bot y sus conversaciones.</p>
+  <%= form_with model: @bot, scope: :bot, class: "profile-form", data: { controller: "model-picker" } do |form| %>
+    <%= render "harness/errors", record: @bot %>
     <div>
       <%= form.label :name, "Nombre" %>
       <%= form.text_field :name, required: true, maxlength: 60, placeholder: "Ej. Agenda cultural" %>
     </div>
-    <fieldset>
-      <legend>Perfil y permisos</legend>
-      <% { "assistant" => "Responde con el contexto del chat.",
-           "research" => "Busca en la web y propone eventos.",
-           "writing" => "Prepara borradores para el blog.",
-           "seo" => "Revisa el sitio y propone metadatos para artículos." }.each do |role, description| %>
-        <label>
-          <%= form.radio_button :role, role, required: true %>
-          <%= bot_avatar(role) %>
-          <span><strong><%= HarnessHelper::PROFILES.fetch(role)[:label] %></strong><small><%= description %></small></span>
-        </label>
-      <% end %>
-    </fieldset>
+    <div>
+      <%= form.label :role, "Perfil y permisos" %>
+      <%= form.select :role, HarnessHelper::PROFILES.map { |role, profile| [ profile[:label], role, { data: { description: profile[:description] } } ] },
+          {}, required: true, data: { model_picker_target: "role", action: "model-picker#changeRole" } %>
+      <small data-model-picker-target="description"></small>
+    </div>
     <div>
       <%= form.label :instructions, "Instrucciones" %>
-      <%= form.text_area :instructions, rows: 5, required: true, maxlength: 4000,
-          placeholder: "Ej. Priorizá conciertos y obras de teatro para familias. Indicá si las entradas son gratuitas o si falta confirmar el precio." %>
-      <p>Las instrucciones orientan al bot. El perfil determina qué herramientas tiene disponibles.</p>
+      <%= form.text_area :instructions, rows: 4, required: true, maxlength: 4000,
+          placeholder: "Ej. Priorizá eventos para familias e indicá si las entradas son gratuitas." %>
     </div>
-    <div class="flex items-center gap-5">
+    <% if credentials.any? || @bot.credential_id? %>
+      <%= render "harness/bots/model", bot: @bot, form: form %>
+    <% else %>
+      <p>Podés crear el bot ahora y agregar una clave desde el chat.</p>
+    <% end %>
+    <div class="form-actions">
+      <%= link_to "Cancelar", harness_root_path(bot: @bot.key.presence), class: "work-pill" %>
       <%= form.submit @bot.persisted? ? "Guardar cambios" : "Crear bot", class: "studio-button" %>
-      <%= link_to "Cancelar", @bot.persisted? ? harness_root_path(bot: @bot.key) : harness_root_path, class: "studio-link" %>
     </div>
   <% end %>
   <% if @bot.persisted? %>
-    <%= button_to "Eliminar bot", harness_bot_path(@bot), method: :delete, class: "studio-delete",
+    <%= button_to "Eliminar bot", harness_bot_path(@bot), method: :delete, class: "studio-delete edit-bot",
         form: { data: { turbo_confirm: "¿Eliminar este bot? Sus mensajes se conservan en el historial." } } %>
   <% end %>
-</div>
+</section>

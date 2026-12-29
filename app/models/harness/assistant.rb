@@ -1,11 +1,6 @@
 class Harness::Assistant
   class Error < StandardError; end
 
-  WEB_SEARCH = {
-    max_uses: 4,
-    user_location: { type: "approximate", city: "Encarnación", region: "Itapúa", country: "PY", timezone: "America/Asuncion" }
-  }.freeze
-
   TASKS = {
     "research" => <<~TEXT,
       Buscá en la web próximos eventos de Encarnación. Priorizá organizadores y fuentes locales.
@@ -29,18 +24,11 @@ class Harness::Assistant
   }.freeze
 
   class << self
-    def configured?
-      api_key.present?
-    end
-
     def reply(turn)
-      raise Error, "Configurá la clave de Anthropic para usar los bots." unless configured?
-
+      chat = turn.chat
       output = Output.new(turn)
-      chat = client.chat(model: ENV["HARNESS_MODEL"].presence || "claude-sonnet-5-6", provider: :anthropic)
       chat.with_instructions(instructions(turn.role)).with_schema(output.schema)
       chat.with_tool_options(rounds: 1).with_max_output_tokens(6000)
-      chat.with_provider_tools(web_search: WEB_SEARCH) if turn.role == "research"
       turn.history.each do |past|
         proposals = past.proposals.map { |item| context_item(item.kind, item.data, limit: 2000) }
         previous = { bot: past.bot_name, answer: past.answer.truncate(2000), proposals: }
@@ -49,35 +37,20 @@ class Harness::Assistant
       end
       output.read(chat.ask(request(turn).to_json))
     rescue RubyLLM::UnauthorizedError, RubyLLM::ForbiddenError
-      raise Error, "Anthropic rechazó el acceso. Revisá la clave y los permisos.", cause: nil
+      raise Error, "El proveedor rechazó el acceso. Revisá la clave y los permisos.", cause: nil
     rescue RubyLLM::BadRequestError, RubyLLM::UnsupportedServerToolError
-      message = "Anthropic rechazó el pedido. Revisá el modelo"
+      message = "El proveedor rechazó el pedido. Revisá el modelo"
       message += " y el acceso a la búsqueda web" if turn.role == "research"
       raise Error, "#{message}.", cause: nil
     rescue RubyLLM::ConfigurationError, RubyLLM::ModelNotFoundError
-      raise Error, "Revisá el modelo de Anthropic y su configuración.", cause: nil
+      raise Error, "Revisá el modelo y la configuración de la conexión.", cause: nil
     rescue RubyLLM::RateLimitError
-      raise Error, "Llegaste al límite de Anthropic. Volvé a intentar en unos minutos.", cause: nil
+      raise Error, "Llegaste al límite del proveedor. Volvé a intentar en unos minutos.", cause: nil
     rescue RubyLLM::Error, RubyLLM::ToolRoundLimitError
-      raise Error, "No se pudo completar el pedido en Anthropic. Volvé a intentarlo.", cause: nil
+      raise Error, "El proveedor no pudo completar el pedido. Volvé a intentarlo.", cause: nil
     end
 
     private
-      def api_key
-        ENV["ANTHROPIC_API_KEY"].presence || Rails.application.credentials.dig(:anthropic, :api_key)
-      end
-
-      def client
-        RubyLLM.context do |config|
-          config.anthropic_api_key = api_key
-          config.connect_timeout = 10
-          config.request_timeout = 120
-          config.max_retries = 0
-          config.log_bodies = false
-          config.redact_error_messages = true
-        end
-      end
-
       def instructions(role)
         <<~TEXT
           Trabajás para Encar Stays en Encarnación, Paraguay. Hora local: #{Time.current.iso8601}.

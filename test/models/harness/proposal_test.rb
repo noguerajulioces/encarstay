@@ -3,6 +3,7 @@ require "test_helper"
 class Harness::ProposalTest < ActiveSupport::TestCase
   setup do
     @user = users(:admin)
+    @credential = Harness::Credential.create!(provider: "anthropic", name: "Editorial", api_key: "local-test")
     @conversation = @user.harness_conversations.new
   end
 
@@ -134,6 +135,7 @@ class Harness::ProposalTest < ActiveSupport::TestCase
 
     def propose(role, kind, data, reference: {})
       bot = Harness::Bot.team_for(@user).find { |candidate| candidate.role == role }
+      bot.update!(credential: @credential, model_id: "claude-sonnet-5-6") unless bot.configured?
       turn = @conversation.ask!(bot:, prompt: "Prepará una propuesta", request_id: SecureRandom.uuid, reference:)
       turn.update!(status: :completed, answer: "Lista")
       turn.proposals.create!(kind:, data:)

@@ -7,13 +7,13 @@ class Harness::TurnsController < Harness::BaseController
     params.expect(:bot)
     open_chat(params[:conversation_id])
     @prompt = params.permit(:prompt)[:prompt]
-    return show_error("Conectá Anthropic para enviar el mensaje.") unless Harness::Assistant.configured?
-
     turn = @conversation.ask!(
       bot: @bot, prompt: @prompt, request_id: params[:request_id].to_s,
-      reference: reference
+      reference: reference, expected_route: params[:expected_route].to_s
     )
     redirect_to harness_conversation_path(turn.conversation), status: :see_other
+  rescue Harness::Conversation::ConfigurationError => error
+    show_error(error.message)
   rescue ActiveRecord::RecordInvalid => error
     show_error(error.record.errors.full_messages.to_sentence)
   rescue Harness::Conversation::Busy
@@ -22,13 +22,13 @@ class Harness::TurnsController < Harness::BaseController
 
   def retry
     turn = turns.find(params[:id])
-    if Harness::Assistant.configured?
+    if turn.routable?
       turn.retry!
       if request.format.turbo_stream?
         return render turbo_stream: turbo_stream.replace(turn, partial: "harness/turns/turn", locals: { turn: turn })
       end
     else
-      flash[:alert] = "Conectá Anthropic antes de reintentar."
+      flash[:alert] = "La clave original ya no está disponible. Revisá el modelo y enviá un mensaje nuevo."
     end
     redirect_to harness_conversation_path(turn.conversation), status: :see_other
   end

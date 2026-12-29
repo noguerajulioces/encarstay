@@ -1,27 +1,28 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["menu", "log", "prompt", "form", "send", "pending"]
+  static targets = ["log", "prompt", "form", "send", "pending", "picker", "route", "search"]
 
   connect() {
-    this.mobile = window.matchMedia("(max-width: 780px)")
-    this.syncMenu = () => this.menuTarget.toggleAttribute("popover", this.mobile.matches)
-    this.syncMenu()
-    this.mobile.addEventListener("change", this.syncMenu)
     if (!this.hasPromptTarget) return
-
+    this.composerObserver = new ResizeObserver(([entry]) => {
+      if (this.composerWidth === entry.contentRect.width) return
+      this.composerWidth = entry.contentRect.width
+      this.resize()
+    })
+    this.composerObserver.observe(this.formTarget)
     this.resize()
+    if (!this.hasLogTarget) return
+
     const selected = this.logTarget.querySelector(".proposal:target")
-    if (selected) {
-      selected.scrollIntoView({ block: "start", behavior: "instant" })
-    } else if (this.logTarget.querySelector(".transcript")) {
-      this.logTarget.scrollTop = this.logTarget.scrollHeight
-    }
+    if (selected) selected.scrollIntoView({ block: "start", behavior: "instant" })
+    else this.logTarget.scrollTop = this.logTarget.scrollHeight
   }
 
   disconnect() {
-    this.mobile.removeEventListener("change", this.syncMenu)
+    this.composerObserver?.disconnect()
     clearTimeout(this.timer)
+    clearTimeout(this.debounce)
   }
 
   pendingTargetConnected(pending) {
@@ -51,12 +52,13 @@ export default class extends Controller {
 
   suggest(event) {
     this.promptTarget.value = event.currentTarget.innerText.trim()
+    event.currentTarget.closest("details").open = false
     this.resize()
     this.promptTarget.focus()
   }
 
   keypress(event) {
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing || this.mobile.matches) return
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || matchMedia("(max-width: 780px)").matches) return
 
     event.preventDefault()
     if (!this.sendTarget.disabled) this.formTarget.requestSubmit(this.sendTarget)
@@ -70,7 +72,69 @@ export default class extends Controller {
 
   updateButton() {
     if (!this.hasSendTarget) return
-    this.sendTarget.disabled = this.sendTarget.dataset.configured !== "true" ||
+    this.sendTarget.disabled = this.routeTarget.dataset.configured !== "true" ||
       this.hasPendingTarget || !this.promptTarget.value.trim()
+  }
+
+  configure(event) {
+    const menu = event.currentTarget.closest("details")
+    if (menu) menu.open = false
+    this.pickerTarget.showModal()
+  }
+
+  routeTargetConnected() {
+    if (this.hasPickerTarget && this.pickerTarget.open) {
+      this.pickerTarget.close()
+      this.promptTarget.focus()
+    }
+    this.updateButton()
+  }
+
+  clearPicker() {
+    const frame = this.pickerTarget.querySelector("turbo-frame")
+    frame.removeAttribute("src")
+    frame.textContent = "Cargando…"
+  }
+
+  forgetKey(event) {
+    event.target.querySelector("input[type=password]").value = ""
+  }
+
+  close(event) {
+    event.currentTarget.closest("dialog").close()
+  }
+
+  backdrop(event) {
+    if (event.target === event.currentTarget) event.target.close()
+  }
+
+  shortcut(event) {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !document.querySelector("dialog[open]")) {
+      event.preventDefault()
+      this.search()
+    }
+  }
+
+  search() {
+    this.searchTarget.showModal()
+    this.searchTarget.querySelector("input[type=search]").focus()
+  }
+
+  filter(event) {
+    const form = event.target.form
+    clearTimeout(this.debounce)
+    this.debounce = setTimeout(() => form.requestSubmit(), 180)
+  }
+
+  async copy(event) {
+    const button = event.currentTarget
+    const answer = button.closest(".reply").querySelector(".reply-text")
+    try {
+      await navigator.clipboard.writeText(answer.innerText)
+      button.querySelector("span").textContent = "Copiado"
+    } catch {
+      window.getSelection().selectAllChildren(answer)
+      button.querySelector("span").textContent = "Seleccionado para copiar"
+    }
   }
 }

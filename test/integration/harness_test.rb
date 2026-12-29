@@ -30,11 +30,11 @@ class HarnessTest < ActionDispatch::IntegrationTest
   end
 
   test "a host can set up bots and read history without a provider key" do
-    ENV.delete("ANTHROPIC_API_KEY")
     sign_in
     get harness_root_path
     assert_select "button[type=submit][disabled]", /Enviar/
-    assert_includes response.body, "ANTHROPIC_API_KEY"
+    assert_select "a[href=?]", new_harness_credential_path(bot: "research"), /Agregar clave/
+    refute_includes response.body, "ANTHROPIC_API_KEY"
     assert_no_enqueued_jobs do
       post harness_turns_path, params: turn_params("research", "Buscá eventos")
       assert_response :unprocessable_entity
@@ -56,7 +56,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
 
   test "another host cannot see or control a private bot, conversation, reply or draft" do
     owner = User.create!(name: "Ana", email: "ana@example.org", password: "secret123", password_confirmation: "secret123")
-    bot = owner.harness_bots.create!(name: "Cronista", role: "writing", instructions: "Escribí para familias.")
+    bot = owner.harness_bots.create!(name: "Cronista", role: "writing", instructions: "Escribí para familias.", **connection)
     chat = owner.harness_conversations.new
     turn = chat.ask!(bot:, prompt: "Itinerario privado", request_id: SecureRandom.uuid)
     turn.update!(status: :completed, answer: "Aquí está.")
@@ -100,7 +100,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
 
   test "permissions are fixed by the selected bot and history survives removing it" do
     sign_in
-    bot = users(:admin).harness_bots.create!(name: "Guía", role: "assistant", instructions: "Usá frases breves.")
+    bot = users(:admin).harness_bots.create!(name: "Guía", role: "assistant", instructions: "Usá frases breves.", **connection)
     respond_with({ answer: "<script>ejemplo()</script>" })
     ask(bot.key, "Hola", role: "research", post_id: posts(:borrador).id, reference: { kind: "article" })
     turn = Harness::Turn.sole
@@ -113,6 +113,8 @@ class HarnessTest < ActionDispatch::IntegrationTest
     delete harness_bot_path(bot)
     get harness_conversation_path(turn.conversation)
     assert_select ".reply strong", text: "Guía"
+    assert_select ".missing-bot", /elegí otro bot/
+    assert_select "textarea[name=prompt]", count: 0
     assert_select "nav[aria-label=Equipo]", text: /Agenda local/
     delete harness_conversation_path(turn.conversation)
     get harness_turn_path(turn)
@@ -121,6 +123,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
 
   test "invalid, missing and overlapping requests do not create extra jobs" do
     sign_in
+    connect_bots
     assert_no_enqueued_jobs do
       post harness_turns_path, params: { prompt: "Hola", request_id: SecureRandom.uuid }
       assert_response :bad_request
@@ -147,6 +150,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
 
   test "a failed request can be retried in its frame without losing the conversation" do
     sign_in
+    connect_bots
     @http.post("/v1/messages") do
       [ 401, { "Content-Type" => "application/json" }, { type: "error", error: { message: "private-value" } }.to_json ]
     end
@@ -168,11 +172,13 @@ class HarnessTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs only: Harness::ReplyJob
     get harness_turn_path(turn)
     assert_select ".reply-text", text: "Recuperado"
-    assert_select "button", count: 0
+    assert_select "button", text: "Reintentar", count: 0
+    assert_select "button[aria-label='Copiar respuesta']"
   end
 
   test "SEO only edits the unchanged draft the host selected" do
     sign_in
+    connect_bots
     draft = posts(:borrador)
     respond_with({ answer: "Aclaré el lugar.", proposals: [ metadata ] })
     ask("seo", "Revisá esta nota", post_id: draft.id)
@@ -197,6 +203,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
 
   test "a host can review an unsaved article and save both proposals as one draft" do
     sign_in
+    connect_bots
     respond_with({ answer: "Preparé el artículo.", proposals: [ article ] })
     ask("writing", "Escribí sobre el festival.")
     original = Harness::Proposal.sole
@@ -230,7 +237,8 @@ class HarnessTest < ActionDispatch::IntegrationTest
 
   test "a web result travels through writing and SEO before the host publishes" do
     sign_in
-    writer = users(:admin).harness_bots.create!(name: "Cronista", role: "writing", instructions: "Mencioná la fuente.")
+    connect_bots
+    writer = users(:admin).harness_bots.create!(name: "Cronista", role: "writing", instructions: "Mencioná la fuente.", **connection)
     url = "https://agenda.example.org/festival"
     event = { title: "Festival del río", starts_at: "2027-02-12T19:00:00-03:00", address: "Playa San José",
       summary: "Música en vivo.", description: "Un encuentro junto al Paraná.", source_url: url }
@@ -253,6 +261,9 @@ class HarnessTest < ActionDispatch::IntegrationTest
     assert_equal Time.zone.local(2027, 2, 12, 19), entry.starts_at
     follow_redirect!
     assert_select "a[href=?]", edit_admin_guide_entry_path(entry)
+    get edit_admin_guide_entry_path(entry)
+    assert_select ".host-heading", /Borrador/
+    assert_select "a[href=?]", event_path(entry), count: 0
     get harness_conversation_path(research.conversation, bot: "writing", proposal_id: festival.id)
     assert_select "input[name=proposal_id][value=?]", festival.id.to_s
     custom_path = harness_conversation_path(research.conversation, bot: writer.key, proposal_id: festival.id,
@@ -290,6 +301,8 @@ class HarnessTest < ActionDispatch::IntegrationTest
     assert_not draft.published?
     get edit_admin_post_path(draft)
     assert_response :success
+    assert_select ".host-heading", /Borrador/
+    assert_select "a[href=?]", post_path(draft), count: 0
     assert_select "input[name='post[meta_description_es]'][value=?]", draft.meta_description_es
     get event_path(entry)
     assert_response :not_found
@@ -301,6 +314,12 @@ class HarnessTest < ActionDispatch::IntegrationTest
     get harness_conversation_path(research.conversation)
     assert_select "turbo-frame[id^=harness_turn_]", count: 3
     assert_select "a[href=?]", url
+    entry.update!(published: true)
+    draft.update!(published: true)
+    get edit_admin_guide_entry_path(entry)
+    assert_select "a[href=?]", event_path(entry), text: /Ver en el sitio/
+    get edit_admin_post_path(draft)
+    assert_select "a[href=?]", post_path(draft), text: /Ver en el sitio/
   end
 
   private
@@ -317,8 +336,18 @@ class HarnessTest < ActionDispatch::IntegrationTest
       post admin_session_path, params: { email: email, password: "secret123" }
     end
 
+    def connection
+      credential = @credential ||= Harness::Credential.create!(name: "Equipo", provider: "anthropic", api_key: "test-only")
+      { credential:, model_id: "claude-sonnet-5-6" }
+    end
+
+    def connect_bots
+      Harness::Bot.team_for(users(:admin)).each { |bot| bot.update!(connection) }
+    end
+
     def turn_params(bot, prompt, **options)
-      { bot: bot, prompt: prompt, request_id: SecureRandom.uuid, **options }
+      route = Harness::Bot.team_for(users(:admin)).find { |member| member.key == bot }&.route_token
+      { bot:, prompt:, expected_route: route, request_id: SecureRandom.uuid, **options }
     end
 
     def ask(bot, prompt, **options)

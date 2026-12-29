@@ -4,14 +4,17 @@ require "support/harness_provider"
 class HarnessAssistantTest < ActiveSupport::TestCase
   include HarnessProvider
 
-  Turn = Data.define(:role, :bot_name, :instructions, :prompt, :history, :reference)
+  Credential = Data.define(:provider)
+  Turn = Data.define(:role, :bot_name, :instructions, :prompt, :history, :reference, :credential, :model_id) do
+    def chat
+      Harness::Provider.fetch(credential.provider).chat(api_key: "private-value", role:, model_id:)
+    end
+  end
   Previous = Data.define(:prompt, :bot_name, :answer, :proposals, :reference)
   Proposal = Data.define(:kind, :data)
 
   test "Agenda only trusts a future event linked to an actual HTTPS result from this search" do
-    event = { "title" => "Noche de guitarra", "starts_at" => 2.days.from_now.iso8601,
-      "source_url" => "https://agenda.example.org/guitarra", "address" => "Plaza de Armas",
-      "summary" => "Concierto en la plaza.", "description" => "Concierto al aire libre." }
+    event = concert
     unsafe = "https://agenda.example.org@evil.example.org/guitarra"
     results = [ event["source_url"], unsafe ].map { |url| { type: "web_search_result", url:, title: "Agenda de la ciudad" } }
     respond_with({ answer: "Hay cinco eventos.", proposals: [
@@ -38,6 +41,55 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     reply = ask("research")
     assert_match(/fuentes/, reply[:answer])
     assert_empty reply[:proposals]
+  end
+
+  test "OpenAI research only proposes events returned by a completed Responses search" do
+    event = concert
+    other = "https://otro.example.org/concierto"
+    calls = [
+      { type: "web_search_call", id: "ws_1", status: "completed",
+        action: { type: "search", query: "Encarnación", sources: [ { type: "url", url: event["source_url"] } ] } },
+      { type: "web_search_call", id: "ws_2", status: "completed", action: { type: "open_page", url: other } }
+    ]
+    openai_response({ answer: "Hay dos eventos.", proposals: [ event, event.merge("source_url" => other) ] }, calls:)
+    reply = ask("research", provider: "openai")
+    assert_equal "gpt-5.4-mini", @provider_request["model"]
+    assert_equal false, @provider_request["store"]
+    assert_includes @provider_request["include"], "web_search_call.action.sources"
+    assert_equal 4, @provider_request["max_tool_calls"]
+    assert_equal "web_search", @provider_request["tools"].sole["type"]
+    assert_equal "Encarnación", @provider_request["tools"].sole.dig("user_location", "city")
+    refute @provider_request["tools"].sole.key?("max_uses")
+    assert_equal "json_schema", @provider_request.dig("text", "format", "type")
+    assert_equal true, @provider_request.dig("text", "format", "strict")
+    assert_equal "array", @provider_request.dig("text", "format", "schema", "properties", "proposals", "type")
+    assert_equal({ kind: "event", data: event.merge("source_title" => "agenda.example.org") }, reply[:proposals].sole)
+    assert_match(/verificar/, reply[:answer])
+  end
+
+  test "a failed OpenAI search is not mistaken for a completed one" do
+    calls = [ { type: "web_search_call", id: "ws_1", status: "failed", action: { type: "search", query: "Encarnación" } } ]
+    openai_response({ answer: "Concierto confirmado.", proposals: [] }, calls:)
+    error = assert_raises(Harness::Assistant::Error) { ask("research", provider: "openai") }
+    assert_match(/búsqueda web/, error.message)
+    refute_match(/Anthropic|private-value/, error.message)
+  end
+
+  test "Gemini uses its own authenticated endpoint and schema without web search" do
+    @http.post("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent") do |env|
+      assert_equal "private-value", env.request_headers["x-goog-api-key"]
+      refute env.request_headers.key?("Authorization")
+      refute_includes env.url.to_s, "private-value"
+      refute_includes env.body, "private-value"
+      body = JSON.parse(env.body)
+      assert_equal "application/json", body.dig("generationConfig", "responseMimeType")
+      assert_equal [ "answer" ], body.dig("generationConfig", "responseJsonSchema", "required")
+      assert_nil body["tools"]
+      content = { role: "model", parts: [ { text: { answer: "Puedo ayudarte." }.to_json } ] }
+      result = { candidates: [ { content:, finishReason: "STOP" } ] }
+      [ 200, { "Content-Type" => "application/json" }, result.to_json ]
+    end
+    assert_equal({ answer: "Puedo ayudarte.", proposals: [] }, ask("assistant", provider: "gemini"))
   end
 
   test "writing receives the selected event and the preceding messages without search or client tools" do
@@ -142,6 +194,20 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     end
     respond_with({ answer: "Listo", proposals: [ article ] }, stop_reason: "max_tokens")
     assert_raises(Harness::Assistant::Error) { ask("writing") }
+    openai_response({ answer: "Listo", proposals: [ article ] }, status: "incomplete")
+    assert_raises(Harness::Assistant::Error) { ask("writing", provider: "openai") }
+  end
+
+  test "a provider echoing a key cannot put it into a saved answer or event source" do
+    openai_response({ answer: "Tu clave es private-value." })
+    event = concert
+    results = [ { type: "web_search_result", url: event["source_url"], title: "private-value" } ]
+    respond_with({ answer: "Listo", proposals: [ event ] }, search: results)
+
+    error = assert_raises(Harness::Assistant::Error) { ask("assistant", provider: "openai") }
+    refute_includes error.full_message, "private-value"
+    error = assert_raises(Harness::Assistant::Error) { ask("research") }
+    refute_includes error.full_message, "private-value"
   end
 
   test "provider errors omit rejected credentials" do
@@ -151,6 +217,25 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     error = assert_raises(Harness::Assistant::Error) { ask("writing") }
     assert_match(/clave/, error.message)
     refute_includes error.message, "private-value"
+    assert_nil error.cause
+  end
+
+  test "OpenAI access errors do not disclose the rejected key or provider response" do
+    previous_logger = RubyLLM.config.logger
+    log = StringIO.new
+    RubyLLM.config.logger = Logger.new(log, level: :debug)
+    @http.post("https://api.openai.com/v1/responses") do |env|
+      error = { message: "Invalid key: #{env.request_headers.fetch('Authorization')}", code: "invalid_api_key" }
+      [ 401, { "Content-Type" => "application/json" }, { error: }.to_json ]
+    end
+    error = assert_raises(Harness::Assistant::Error) { ask("writing", provider: "openai") }
+    assert_match(/clave/, error.message)
+    refute_match(/Anthropic|private-value|Bearer/, error.full_message)
+    assert_nil error.cause
+    assert_includes log.string, "/v1/responses"
+    refute_match(/private-value|Bearer|Respondé en español/, log.string)
+  ensure
+    RubyLLM.config.logger = previous_logger
   end
 
   test "a rate limit is recoverable and does not trigger extra requests" do
@@ -164,8 +249,43 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     assert_equal 1, attempts
   end
 
+  test "OpenRouter sends a structured, tool-free chat to the explicitly selected model" do
+    @http.post("https://openrouter.ai/api/v1/chat/completions") do |env|
+      assert_equal "Bearer private-value", env.request_headers["Authorization"]
+      refute_includes env.body, "private-value"
+      request = JSON.parse(env.body)
+      assert_equal "openai/gpt-5.4-mini", request["model"]
+      assert_equal true, request.dig("provider", "require_parameters")
+      assert_equal "json_schema", request.dig("response_format", "type")
+      assert_nil request["tools"]
+      answer = { answer: "Hola" }.to_json
+      choice = { message: { role: "assistant", content: answer }, finish_reason: "stop", index: 0 }
+      [ 200, { "Content-Type" => "application/json" }, { model: request["model"], choices: [ choice ] }.to_json ]
+    end
+    assert_equal "Hola", ask("assistant", provider: "openrouter").fetch(:answer)
+  end
+
   private
-    def ask(role, history: [], reference: {})
-      Harness::Assistant.reply(Turn.new(role, "Mi bot", "Buscá en la web.", "Respondé en español.", history, reference))
+    def concert
+      { "title" => "Noche de guitarra", "starts_at" => 2.days.from_now.iso8601,
+        "source_url" => "https://agenda.example.org/guitarra", "address" => "Plaza de Armas",
+        "summary" => "Concierto en la plaza.", "description" => "Concierto al aire libre." }
+    end
+
+    def ask(role, history: [], reference: {}, provider: "anthropic")
+      model_id = Harness::Provider.fetch(provider).models.first
+      turn = Turn.new(role, "Mi bot", "Buscá en la web.", "Respondé en español.", history, reference, Credential.new(provider), model_id)
+      Harness::Assistant.reply(turn)
+    end
+
+    def openai_response(payload, calls: [], status: "completed")
+      @http.post("https://api.openai.com/v1/responses") do |env|
+        assert_equal "Bearer private-value", env.request_headers["Authorization"]
+        refute_includes env.body, "private-value"
+        @provider_request = JSON.parse(env.body)
+        message = { type: "message", role: "assistant", content: [ { type: "output_text", text: payload.to_json } ] }
+        result = { status:, model: @provider_request.fetch("model"), output: [ *calls, message ] }
+        [ 200, { "Content-Type" => "application/json" }, result.to_json ]
+      end
     end
 end

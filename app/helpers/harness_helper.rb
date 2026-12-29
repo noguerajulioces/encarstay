@@ -44,8 +44,20 @@ module HarnessHelper
     end
   end
 
-  def bot_avatar(role)
-    render "harness/avatar", role: role
+  def bot_icon(role)
+    work_icon({ "research" => :calendar, "writing" => :article, "seo" => :trend }.fetch(role, :chat))
+  end
+
+  def provider_name(credential)
+    Harness::Provider.fetch(credential.provider).name
+  end
+
+  def credential_options
+    credentials.map do |credential|
+      provider = Harness::Provider.fetch(credential.provider)
+      [ "#{credential.name} · #{provider.name}", credential.selection_token,
+        { data: { provider: provider.id, models: provider.models, search: provider.web_search? } } ]
+    end
   end
 
   def article_options(posts = Post.select(:id, :title_es, :published).order(:published, updated_at: :desc))
