@@ -21,16 +21,18 @@ panel compartido.
    Podés elegir otra clave del mismo proveedor o pasar a otro proveedor.
    Podés guardar varias claves por proveedor, cada una con su propio nombre.
 
-| Proveedor | Eventos con búsqueda web | Redacción, SEO y chat |
+| Proveedor | Búsqueda web para Agenda local y Redacción | Redacción, SEO y chat |
 | --- | --- | --- |
 | [Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) | Sí | Sí |
 | [OpenAI](https://developers.openai.com/api/docs/guides/tools-web-search) | Sí | Sí |
 | [Google Gemini](https://ai.google.dev/gemini-api/docs/structured-output) | No | Sí |
 | [OpenRouter](https://openrouter.ai/docs/guides/features/structured-outputs) | No | Sí |
 
-Para investigar eventos, usá uno de los modelos del selector y verificá
+Para investigar eventos y lugares, usá uno de los modelos del selector y verificá
 que tu cuenta tenga acceso a la búsqueda web. Cada pedido permite hasta
 cuatro búsquedas con Encarnación, Itapúa, como ubicación de referencia.
+**Redacción** también busca con esos modelos. Con los demás escribe solo con
+lo que le pases.
 Para los demás perfiles, **Otro modelo…** acepta un identificador de texto
 que admita respuestas estructuradas. En OpenRouter usá `proveedor/modelo`.
 La aplicación verifica el formato. El proveedor confirma el acceso cuando
@@ -54,15 +56,18 @@ para los bots. Los demás no ven sus conversaciones ni sus instrucciones.
 
 ## De una búsqueda a una nota
 
-1. Abrí **Agenda local**. Probá con «Buscá conciertos en Encarnación para el
-   próximo fin de semana. Priorizá fuentes de los organizadores».
+1. Abrí **Agenda local**. Probá con «Buscá conciertos en Itapúa para el
+   próximo fin de semana. Priorizá fuentes de los organizadores» o con
+   «Proponé lugares para visitar cerca de Trinidad y Jesús».
 2. Abrí el enlace de cada ficha y comprobá el lugar, la fecha, la hora y
    quién organiza el evento. La ficha solo admite una URL HTTPS devuelta por
    esa búsqueda. Que la URL exista entre los resultados no confirma los datos.
-3. Usá **Guardar borrador** si querés agregar el evento a la guía. También
+3. Usá **Guardar borrador** si querés agregar el evento o el lugar a la guía. También
    podés pasar directamente la ficha elegida a **Redacción**. Revisá el mensaje
-   sugerido antes de enviarlo. Pedile que incluya la fuente y explique cómo
-   llegar sin inventar horarios ni precios.
+   sugerido antes de enviarlo. El bot busca cómo llegar, horarios y precios.
+   **Datos y fuentes** muestra cada dato con el enlace de donde salió. Uno
+   marcado **Sin fuente comprobada** no corresponde a ninguna página de esa
+   búsqueda: confirmalo por tu cuenta o quitalo de la nota.
 4. En la nota, elegí **Revisar con SEO y GEO**. El bot propone un extracto y
    una metadescripción en español. Si todavía no guardaste la nota, **Guardar
    borrador con mejoras** crea un único artículo con ambas propuestas.
@@ -97,7 +102,7 @@ Una tarea en pausa no recupera las ejecuciones que se perdió.
 
 | Bot | Qué recibe en cada ejecución |
 | --- | --- |
-| Agenda local | Los próximos eventos cargados y los que ya propuso, para no repetirlos |
+| Agenda local | Los próximos eventos, los lugares cargados y lo que ya propuso, para no repetirlos |
 | Redacción | El próximo evento publicado sin nota y los títulos del blog |
 | SEO y GEO | El próximo borrador sin extracto o metadescripción. Si no hay, revisa el sitio y responde en el historial |
 
@@ -106,14 +111,16 @@ Una tarea en pausa no recupera las ejecuciones que se perdió.
 Cada cuenta ve los borradores de sus propias tareas. Abrí uno para leerlo
 completo y consultar la fuente.
 
-- **Publicar evento** y **Publicar nota** lo muestran en el sitio.
+- **Publicar evento**, **Publicar lugar** y **Publicar nota** lo muestran en el sitio.
   **Aplicar al borrador** guarda las mejoras de SEO sin publicar el artículo.
 - **Editar** pasa el borrador al panel sin publicarlo.
 - **Descartar** lo saca de la bandeja. Podés deshacerlo en el momento.
 
 Si un evento tiene el mismo título y día que otro cargado o ya propuesto,
 no llega a la bandeja. Si coincide en fuente y día con otro título, aparece como
-**Posible duplicado** y vos decidís. Un evento que ya empezó no se puede
+**Posible duplicado** y vos decidís. Un lugar con el mismo nombre que otro
+tampoco llega. Si el nombre se parece, como «Playa San José» y «Playa San José de
+Encarnación», también aparece como posible duplicado. Un evento que ya empezó no se puede
 publicar desde la bandeja. Eliminar una tarea conserva sus borradores. Borrar
 su conversación del historial también borra los que sigan pendientes.
 
@@ -136,12 +143,12 @@ instrucciones definen cómo trabaja. El perfil fija sus permisos.
 
 | Perfil | Qué puede proponer |
 | --- | --- |
-| Eventos y fuentes | Hasta cinco eventos futuros con una fuente por ficha. Es el único perfil con búsqueda web. |
-| Artículos del blog | Una nota en español con cuerpo, extracto y metadescripción. |
+| Eventos y lugares | Eventos futuros y lugares de Itapúa, con una fuente por ficha. Necesita un modelo con búsqueda web. |
+| Artículos del blog | Una nota en español con cuerpo, extracto, metadescripción y las fuentes de los datos que buscó en la web. |
 | Visibilidad en buscadores | Recomendaciones para el sitio y metadatos si elegís una nota. |
 | Asistente de texto | Respuestas en el chat. |
 
-Por ejemplo, creá **Agenda familiar** con el perfil **Eventos y fuentes**
+Por ejemplo, creá **Agenda familiar** con el perfil **Eventos y lugares**
 y la instrucción «Priorizá talleres y actividades para chicos. Indicá si la
 entrada es gratuita o falta confirmar el precio».
 
@@ -154,7 +161,8 @@ chat y el panel. El navegador recuerda el tema y el estado de la barra lateral.
 
 Eliminar un bot borra sus tareas y conserva sus mensajes. Desde **Ver historial** podés
 borrar una conversación y sus propuestas. Los borradores guardados siguen
-en el panel. Conservá la fuente del evento antes de borrar el hilo.
+en el panel. Los eventos y lugares conservan su fuente. Las fuentes de una nota se
+borran con el hilo, así que comprobá sus datos antes.
 
 ## Qué recibe el proveedor
 
@@ -164,8 +172,8 @@ hilo. Los textos largos se recortan. Si elegís un borrador, se envía su
 contenido en español. SEO recibe también el título y la descripción de la
 portada y hasta ocho fichas públicas por sección. No se adjuntan reservas,
 calendarios privados ni datos de acceso de los alojamientos. Las tareas
-agregan hasta 50 títulos ya cargados, borradores incluidos, y hasta 50 propuestas
-anteriores.
+agregan hasta 50 títulos ya cargados de cada tipo, borradores incluidos, y hasta 50
+propuestas anteriores.
 
 Si cambiás de bot o de proveedor dentro del mismo chat, el próximo pedido
 incluye ese contexto. Con OpenRouter, también lo recibe el proveedor que

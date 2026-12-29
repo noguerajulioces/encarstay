@@ -7,6 +7,7 @@
       { include_blank: required ? "Elegí una clave" : "Sin configurar", selected: selected&.selection_token },
       required: required, data: { model_picker_target: "credential", action: "model-picker#change" } %>
   <%= tag.small web_search_hint, hidden: bot.role != "research", data: { model_picker_target: "hint" } %>
+  <%= tag.small writing_search_hint, hidden: bot.role != "writing", data: { model_picker_target: "writingHint" } %>
   <small data-model-picker-target="router" hidden>OpenRouter envía el pedido al proveedor que sirve el modelo. Para elegir otro, usá el formato <code>proveedor/modelo</code>.</small>
 </div>
 <div data-model-picker-target="fields">

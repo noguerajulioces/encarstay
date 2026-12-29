@@ -32,6 +32,10 @@ class Harness::Bot < ApplicationRecord
     credential.present? && credential.supports?(role:, model_id:)
   end
 
+  def searches?
+    configured? && credential.searches?(role:, model_id:)
+  end
+
   def route_token
     [ credential.selection_token, model_id ].join(":") if configured?
   end

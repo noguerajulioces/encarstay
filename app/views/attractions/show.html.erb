@@ -10,7 +10,7 @@
     "description" => (strip_tags(@attraction.description.to_s).squish.presence || @attraction.summary),
     "image" => (@attraction.cover_image.attached? ? rails_blob_url(@attraction.cover_image) : nil),
     "url" => attraction_url(@attraction),
-    "address" => { "@type" => "PostalAddress", "streetAddress" => @attraction.address.presence, "addressLocality" => "Encarnación", "addressCountry" => "PY" }.compact,
+    "address" => { "@type" => "PostalAddress", "streetAddress" => @attraction.address.presence, "addressRegion" => "Itapúa", "addressCountry" => "PY" }.compact,
     "geo" => (@attraction.latitude.present? && @attraction.longitude.present? ? { "@type" => "GeoCoordinates", "latitude" => @attraction.latitude.to_f, "longitude" => @attraction.longitude.to_f } : nil)
   }.compact) %>
   <%= json_ld({

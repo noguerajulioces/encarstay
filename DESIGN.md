@@ -40,6 +40,8 @@ Palabras: tranquilo, claro, directo (supuesto, a partir de la interfaz actual). 
 - 2026-12-29: las tareas programadas guardan borradores y no publican. Una fecha equivocada perjudica al viajero.
 - 2026-12-29: las tareas eligen días con casillas en lugar de un solo día, porque las pantallas aprobadas incluyen «Martes y viernes».
 - 2026-12-29: la bandeja es privada de cada cuenta, igual que los chats. Lo publicado por otra persona aparece como posible duplicado.
+- 2026-12-29: cada dato de una nota se muestra con su enlace, y el que no salió de la búsqueda queda marcado en ámbar. Ocultarlo dejaría una afirmación sin respaldo en el texto.
+- 2026-12-29: los atractivos se llaman «Lugar» en la bandeja, igual que en el editor de la guía.
 
 ## Open questions
 

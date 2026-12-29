@@ -172,7 +172,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
       assert_turbo_stream action: :replace, target: turn
     end
     get harness_turn_path(turn)
-    assert_select "[role=status]", /Preparando/
+    assert_select "[role=status]", /Consultando fuentes/
     respond_with({ answer: "Recuperado", proposals: [] })
     perform_enqueued_jobs only: Harness::ReplyJob
     get harness_turn_path(turn)
@@ -205,6 +205,18 @@ class HarnessTest < ActionDispatch::IntegrationTest
     end
     assert_select "input[role=combobox][aria-controls=post_id_choices]:not([name])"
     assert_select "#post_id_choices[role=listbox]"
+  end
+
+  test "the chat says when a writer can search the web" do
+    sign_in
+    credential = Harness::Credential.create!(provider: "anthropic", name: "Editorial", api_key: "local-test")
+    bot = Harness::Bot.team_for(users(:admin)).find { |candidate| candidate.role == "writing" }
+    bot.update!(credential:, model_id: "claude-sonnet-5-6")
+    get harness_root_path(bot: "writing")
+    assert_select ".web-search", /Búsqueda web/
+    bot.update!(model_id: "claude-otro-modelo")
+    get harness_root_path(bot: "writing")
+    assert_select ".web-search", false
   end
 
   test "SEO only edits the unchanged draft the host selected" do
@@ -288,8 +300,8 @@ class HarnessTest < ActionDispatch::IntegrationTest
     sign_in
     connect_bots
     url = "https://agenda.example.org/fin-de-semana"
-    event = { address: "Costanera", summary: "Música en vivo.", description: "Entrada libre.", source_url: url }
-    respond_with({ answer: "Encontré tres eventos.", proposals: [
+    event = { area: "Encarnación", address: "Costanera", summary: "Música en vivo.", description: "Entrada libre.", source_url: url }
+    respond_with({ answer: "Encontré tres eventos.", attractions: [], events: [
       event.merge(title: "Cierre", starts_at: "2027-02-13T21:00:00-03:00"),
       event.merge(title: "Apertura", starts_at: "2027-02-12T23:55:00-03:00"),
       event.merge(title: "Concierto", starts_at: "2027-02-13T00:05:00-03:00")
@@ -334,9 +346,9 @@ class HarnessTest < ActionDispatch::IntegrationTest
     connect_bots
     writer = users(:admin).harness_bots.create!(name: "Cronista", role: "writing", instructions: "Mencioná la fuente.", **connection)
     url = "https://agenda.example.org/festival"
-    event = { title: "Festival del río", starts_at: "2027-02-12T19:00:00-03:00", address: "Playa San José",
+    event = { title: "Festival del río", starts_at: "2027-02-12T19:00:00-03:00", area: "Encarnación", address: "Playa San José",
       summary: "Música en vivo.", description: "Un encuentro junto al Paraná.", source_url: url }
-    respond_with({ answer: "Encontré un festival.", proposals: [ event ] }, search: [
+    respond_with({ answer: "Encontré un festival.", attractions: [], events: [ event ] }, search: [
       { type: "web_search_result", url: url, title: "Agenda municipal", encrypted_content: "opaque" }
     ])
     ask("research", "¿Qué hay en febrero?")
@@ -374,7 +386,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
     assert_includes @provider_request.to_json, writer.instructions
     assert_includes @provider_request.to_json, "Festival del río"
     assert_includes @provider_request.to_json, url
-    assert_nil @provider_request["tools"]
+    assert_equal "web_search", @provider_request["tools"].sole["name"]
     article_proposal = research.conversation.proposals.find_by!(kind: "article")
     assert_difference "Post.count", 1 do
       2.times { post harness_proposal_draft_path(article_proposal), params: { published: true, body_es: "Reemplazo" } }
@@ -421,7 +433,7 @@ class HarnessTest < ActionDispatch::IntegrationTest
   private
     def article
       { title: "Una noche de música", excerpt: "Qué hacer en febrero", body: "El festival llega a la playa.\n\nNos vemos allí.",
-        meta_description: "La agenda de febrero." }
+        meta_description: "La agenda de febrero.", sources: [] }
     end
 
     def metadata

@@ -110,6 +110,14 @@ class Harness::RoutineTest < ActiveSupport::TestCase
     assert_equal Time.zone.local(2027, 1, 4, 7), task.reload.next_run_at
   end
 
+  test "Agenda is told which events and places are already loaded or proposed" do
+    GuideEntry.attractions.create!(title_es: "Ruinas de Trinidad", area: "Trinidad")
+    GuideEntry.events.create!(title_es: "Expo Itapúa", starts_at: 5.days.from_now)
+    task = routine
+    deliver(task, attraction_data, kind: "attraction")
+    assert_equal [ "Expo Itapúa", "Ruinas de Trinidad", "Molino de Hohenau" ], Harness::Catalog.new(task.run_now!).to_a.pluck(:titulo)
+  end
+
   test "the writer gets the next published event without a note, never the same one twice" do
     events = [ 9, 5 ].map do |days|
       GuideEntry.events.create!(title_es: "Evento #{days}", starts_at: days.days.from_now, published: true)

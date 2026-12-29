@@ -8,7 +8,7 @@ class Harness::Catalog
 
   def to_a
     case @turn.role
-    when "research" then events
+    when "research" then events + attractions
     when "writing" then articles
     else []
     end
@@ -18,6 +18,11 @@ class Harness::Catalog
     def events
       loaded = GuideEntry.events.upcoming.limit(LIMIT).map { |entry| { titulo: entry.title_es, fecha: entry.starts_at.iso8601 } }
       loaded | proposed("event").map { |data| { titulo: data["title"], fecha: data["starts_at"] } }
+    end
+
+    def attractions
+      loaded = GuideEntry.attractions.order(id: :desc).limit(LIMIT).map { |entry| { titulo: entry.title_es, lugar: entry.area } }
+      loaded | proposed("attraction").map { |data| { titulo: data["title"], lugar: data["area"] } }
     end
 
     def articles

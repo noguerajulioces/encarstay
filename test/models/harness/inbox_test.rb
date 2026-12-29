@@ -42,6 +42,34 @@ class Harness::InboxTest < ActiveSupport::TestCase
     assert_empty deliver(@routine, event_data(title: "Carnaval", starts_at: "2027-02-06T20:00:00-03:00")).proposals
   end
 
+  test "publishing a place keeps its town and source, without a date" do
+    proposal = deliver(@routine, attraction_data, kind: "attraction").proposals.sole
+    assert_not proposal.expired?
+    entry = proposal.publish!
+    assert_equal [ "attraction", "Hohenau", "Ruta 6, km 38", nil ], entry.values_at(:kind, :area, :address, :starts_at)
+    assert_equal "https://turismo.example.org/molino", entry.source_url
+    assert_equal entry, proposal.record
+    assert_empty @admin.harness_inbox
+  end
+
+  test "a place already loaded or proposed is not left twice, and a similar name is flagged" do
+    GuideEntry.attractions.create!(title_es: "Playa San José")
+    seen = deliver(@routine, attraction_data, kind: "attraction").proposals.sole
+    seen.dismiss!
+    again = deliver(@routine, attraction_data, attraction_data(title: "PLAYA SAN JOSE"), attraction_data(title: "Playa San José de Encarnación"),
+      attraction_data(title: "Playa Mboi Ka'ê"), kind: "attraction").proposals
+    assert_equal [ "Playa San José de Encarnación", "Playa Mboi Ka'ê" ], again.map { |proposal| proposal.data["title"] }
+    assert_equal "Playa San José", again.first.duplicate.title_es
+    assert_nil again.last.duplicate
+  end
+
+  test "a note keeps its sources at hand after it is saved" do
+    sources = [ { "fact" => "Abre a las 8.", "url" => "https://turismo.example.org/molino", "title" => "Turismo" } ]
+    post = deliver(routine("writing"), article_data(sources:)).proposals.sole.save_draft!
+    assert_equal sources, Harness::Proposal.sources_for(post)
+    assert_empty Harness::Proposal.sources_for(posts(:verano))
+  end
+
   test "next year's edition gets its own address" do
     GuideEntry.events.create!(title_es: "Carnaval Encarnaceno", starts_at: Time.zone.local(2026, 2, 7, 21), published: true)
     entry = deliver(@routine, event_data(title: "Carnaval Encarnaceno")).proposals.sole.publish!

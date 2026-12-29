@@ -16,5 +16,24 @@
     </div>
   </div>
 
+  <% if (sources = Harness::Proposal.sources_for(@post)).any? %>
+    <section class="host-panel">
+      <h2 class="host-subtitle">Fuentes de la nota</h2>
+      <p class="mt-1 text-sm text-sand-500">Las encontró el bot que la escribió. Comprobá cada dato antes de publicar.</p>
+      <ul class="mt-4 space-y-3 text-sm">
+        <% sources.each do |source| %>
+          <li>
+            <span class="block text-sand-800"><%= source["fact"] %></span>
+            <% if source["url"] %>
+              <%= link_to source["title"], source["url"], target: "_blank", rel: "noopener noreferrer", class: "break-words underline" %>
+            <% else %>
+              <span class="v2-badge" data-tone="amber">Sin fuente comprobada</span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
   <%= render "form", post: @post %>
 </div>

@@ -1,8 +1,8 @@
 class Harness::Proposal < ApplicationRecord
   class Conflict < StandardError; end
 
-  KINDS = { "research" => "event", "writing" => "article", "seo" => "seo" }.freeze
-  NEXT_ROLES = { "event" => "writing", "article" => "seo" }.freeze
+  KINDS = { "research" => %w[ event attraction ], "writing" => "article", "seo" => "seo" }.freeze
+  NEXT_ROLES = { "event" => "writing", "attraction" => "writing", "article" => "seo" }.freeze
 
   self.filter_attributes += [ :data ]
 
@@ -15,32 +15,55 @@ class Harness::Proposal < ApplicationRecord
   validates :kind, inclusion: { in: ->(proposal) { Array(KINDS[proposal.turn&.role]) } }
   validates :data, presence: true
 
-  def self.unseen(items, user:)
-    items.uniq { |item| item[:kind] == "event" ? event_key(item[:data]) : item }.reject do |item|
-      item[:kind] == "event" && seen_event?(item[:data], user:)
+  class << self
+    def kinds
+      KINDS.values.flatten
     end
-  end
 
-  def self.seen_event?(data, user:)
-    name, day = event_key(data)
-    titles = GuideEntry.events.where(starts_at: day.all_day).pluck(:title_es)
-    titles += scheduled_for(user).where(kind: "event").on_day(day).pluck(:data).pluck("title")
-    titles.any? { |title| title.parameterize == name }
-  end
+    def sources_for(post)
+      where(kind: "article", record_id: post.id).last&.sources.to_a
+    end
 
-  def self.event_key(data)
-    [ data["title"].parameterize, Time.zone.rfc3339(data["starts_at"]).to_date ]
+    def unseen(items, user:)
+      items.uniq { |item| identity(**item) }.reject { |item| seen?(**item, user:) }
+    end
+
+    private
+      def seen?(kind:, data:, user:)
+        name, day = identity(kind:, data:)
+        case kind
+        when "event"
+          titles = GuideEntry.events.where(starts_at: day.all_day).pluck(:title_es)
+          titles += scheduled_for(user).where(kind:).on_day(day).pluck(:data).pluck("title")
+        when "attraction"
+          titles = GuideEntry.attractions.pluck(:title_es) + scheduled_for(user).where(kind:).pluck(:data).pluck("title")
+        end
+        titles.to_a.any? { |title| title.parameterize == name }
+      end
+
+      def identity(kind:, data:)
+        case kind
+        when "event" then [ data["title"].parameterize, Time.zone.rfc3339(data["starts_at"]).to_date ]
+        when "attraction" then [ data["title"].parameterize ]
+        else [ kind, data ]
+        end
+      end
   end
-  private_class_method :seen_event?, :event_key
 
   def for_bot?(bot)
     NEXT_ROLES[kind] == bot.role
   end
 
-  def record
-    return unless record_id
+  def guide_entry?
+    kind.in?(%w[ event attraction ])
+  end
 
-    kind == "event" ? GuideEntry.events.find_by(id: record_id) : Post.find_by(id: record_id)
+  def record
+    (guide_entry? ? GuideEntry : Post).find_by(id: record_id) if record_id
+  end
+
+  def sources
+    data["sources"].to_a
   end
 
   def source_article
@@ -61,6 +84,7 @@ class Harness::Proposal < ApplicationRecord
   def duplicate
     case kind
     when "event" then duplicate_entry || duplicate_proposal
+    when "attraction" then similar_attraction
     when "article" then Post.find_by(slug: data["title"].parameterize)
     end
   end
@@ -89,6 +113,7 @@ class Harness::Proposal < ApplicationRecord
       else
         draft = case kind
         when "event" then create_event!(allow_past:)
+        when "attraction" then create_attraction!
         when "article" then create_article!
         when "seo" then update_metadata!
         end
@@ -122,14 +147,33 @@ class Harness::Proposal < ApplicationRecord
       earlier.find { |proposal| proposal.data["source_url"] == data["source_url"] }
     end
 
+    # «Playa San José» and «Playa San José de Encarnación» are probably the same place.
+    def similar_attraction
+      earlier = self.class.scheduled_for(turn.user).pending.where(kind:, id: ...id)
+      GuideEntry.attractions.find { |entry| same_place?(entry.title_es) } || earlier.find { |proposal| same_place?(proposal.data["title"]) }
+    end
+
+    def same_place?(title)
+      ours, theirs = [ data["title"], title ].map { |name| name.parameterize.split("-") }
+      (ours - theirs).empty? || (theirs - ours).empty?
+    end
+
     def create_event!(allow_past:)
       starts_at = Time.zone.rfc3339(field("starts_at"))
       raise Conflict, "El evento ya empezó. Pedí una nueva búsqueda." unless allow_past || starts_at.future?
 
       slug = field("title").parameterize
       slug = "#{slug}-#{starts_at.year}" if GuideEntry.exists?(slug:)
-      GuideEntry.events.create!(title_es: field("title"), slug:, starts_at:, address: field("address"), source_url: data["source_url"],
-        summary_es: field("summary"), description_es: field("description"), published: false)
+      GuideEntry.events.create!(slug:, starts_at:, **entry_fields)
+    end
+
+    def create_attraction!
+      GuideEntry.attractions.create!(entry_fields)
+    end
+
+    def entry_fields
+      { title_es: field("title"), area: data["area"], address: field("address"), summary_es: field("summary"),
+        description_es: field("description"), source_url: data["source_url"], published: false }
     end
 
     def create_article!

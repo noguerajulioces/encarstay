@@ -23,7 +23,8 @@ module Harness::Reference
       "kind" => "event", "event_id" => entry.id,
       "data" => {
         "title" => entry.title_es, "summary" => entry.summary_es, "description" => entry.description_es.to_s.truncate(6000),
-        "starts_at" => entry.starts_at&.iso8601, "address" => entry.address
+        "starts_at" => entry.starts_at&.iso8601, "area" => entry.area, "address" => entry.address,
+        "source_url" => entry.source_url
       }
     }
   end

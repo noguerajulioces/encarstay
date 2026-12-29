@@ -27,6 +27,10 @@ class Harness::Credential < ApplicationRecord
     update!(revoked_at: Time.current, encrypted_api_key: nil) unless revoked_at?
   end
 
+  def searches?(role:, model_id:)
+    Harness::Provider.fetch(provider).searches?(role:, model_id:)
+  end
+
   def supports?(role:, model_id:)
     active? && Harness::Provider.fetch(provider).supports?(role:, model_id:)
   rescue KeyError

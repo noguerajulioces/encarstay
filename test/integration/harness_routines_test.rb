@@ -145,6 +145,54 @@ class HarnessRoutinesTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /ya empezó/
   end
 
+  test "a proposed place is reviewed, filtered and published from the inbox" do
+    GuideEntry.attractions.create!(title_es: "Molino", published: true)
+    deliver(routine, attraction_data, kind: "attraction")
+    proposal = deliver(routine, attraction_data(title: "Parque Manantial"), kind: "attraction").proposals.sole
+    get harness_inbox_path(kind: "attraction")
+    assert_select ".inbox-item", count: 2
+    assert_select "summary", /Molino de Hohenau.*Lugar · Hohenau.*Posible duplicado/m
+    assert_select ".page-note", /«Molino».*ya está publicado/
+    assert_select "##{ActionView::RecordIdentifier.dom_id(proposal)}" do
+      assert_select "a[href='https://turismo.example.org/molino'][rel~=noopener]", /Turismo de Itapúa/
+      assert_select ".source-note", /ubicación, los horarios y los precios/
+      assert_select "button", "Publicar lugar"
+    end
+    post harness_proposal_publication_path(proposal)
+    entry = GuideEntry.attractions.find_by!(title_es: "Parque Manantial")
+    get attraction_path(entry)
+    assert_response :success
+    assert_select "h1", "Parque Manantial"
+  end
+
+  test "each fact in a note is shown with its link, and the ones without a source stand out" do
+    sources = [ { "fact" => "El colectivo sale cada hora.", "url" => "https://transporte.example.org/ruta-6", "title" => "Horarios" },
+      { "fact" => "La entrada cuesta 20.000 guaraníes." } ]
+    turn = deliver(routine("writing"), article_data(sources:))
+    [ harness_inbox_path, harness_conversation_path(turn.conversation) ].each do |page|
+      get page
+      assert_select ".note-sources li", count: 2
+      assert_select ".note-sources li", /El colectivo sale cada hora/ do
+        assert_select "a[href='https://transporte.example.org/ruta-6'][rel~=noopener]", /Horarios/
+      end
+      assert_select ".note-sources li", /20.000 guaraníes.*Sin fuente comprobada/m
+    end
+
+    post harness_proposal_draft_path(turn.proposals.sole, open: true)
+    follow_redirect!
+    assert_select "h2", "Fuentes de la nota"
+    assert_select "a[href='https://transporte.example.org/ruta-6']"
+    get edit_admin_post_path(posts(:verano))
+    assert_select "h2", text: "Fuentes de la nota", count: 0
+  end
+
+  test "a note without web sources asks for a check" do
+    deliver(routine("writing"), article_data)
+    get harness_inbox_path
+    assert_select ".note-sources", false
+    assert_select ".source-note", /sin fuentes de la web/
+  end
+
   test "another host's tasks, drafts and spending stay private" do
     other = User.create!(name: "Ana", email: "ana@example.org", password: "secret123", password_confirmation: "secret123")
     task = routine(user: other, name: "Tarea ajena")
