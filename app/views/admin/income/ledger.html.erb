@@ -1,0 +1,74 @@
+<% content_for :title, "Historial de Airbnb" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<div class="income statement">
+  <%= link_to "← Ingresos y reparto", admin_income_path(period: "all"), class: "host-link" %>
+  <div class="host-heading">
+    <div>
+      <p class="host-overline">Transacciones · <%= @ledger.starts_on.strftime("%d/%m/%Y") %> – <%= @ledger.ends_on.strftime("%d/%m/%Y") %></p>
+      <h1>Historial de Airbnb</h1>
+    </div>
+    <% if @statement %>
+      <%= link_to (@ledger.reconciles?(@statement) ? "Totales conciliados con el PDF →" : "Comparar con el PDF →"), admin_income_path(tab: "statement"), class: "host-link" %>
+    <% end %>
+  </div>
+  <section class="income-summary">
+    <div class="host-today">
+      <span>Neto conjunto · Antes del reparto</span>
+      <p>USD <strong><%= income_usd(@ledger.combined) %></strong></p>
+      <span><%= @ledger.payments.size %> pagos · <%= @lines.size %> movimientos</span>
+    </div>
+    <div class="income-split">
+      <p>Pagos a la cuenta<strong><%= income_usd(@ledger.paid) %></strong></p>
+      <p>Pagos a coanfitriones<strong><%= income_usd(@ledger.combined - @ledger.paid) %></strong></p>
+    </div>
+  </section>
+  <p class="income-sync">El neto incluye la limpieza y los ajustes, con las comisiones ya descontadas. Se usa el año de ingreso de Airbnb. Los correos de Gmail se muestran por separado.</p>
+  <section class="income-box">
+    <div class="host-heading"><h2>Neto por propiedad · USD</h2><small>Elegí un importe para ver sus movimientos</small></div>
+    <table>
+      <thead><tr><th>Alojamiento</th><% @years.each do |year| %><th><%= year %></th><% end %><th>Total</th></tr></thead>
+      <% [ ["tbody", @listings], ["tfoot", { nil => @lines }] ].each do |section, listings| %>
+        <%= content_tag section do %>
+          <% listings.each do |listing, rows| %>
+            <tr><td><%= listing || "Total USD" %></td>
+              <% (@years + [nil]).each do |year| %>
+                <% subset = year ? rows.select { |r| r["date"].start_with?(year) } : rows %>
+                <td data-label="<%= year || "Total" %>">
+                  <%= subset.empty? ? "—" : link_to(income_usd(@ledger.combined(subset)), admin_income_path(tab: "ledger", listing: listing, year: year, anchor: "movimientos")) %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        <% end %>
+      <% end %>
+    </table>
+  </section>
+  <section class="income-box mt-5" id="movimientos">
+    <div class="host-heading">
+      <h2><%= @listing || "Todos los alojamientos" %> · <%= @year || "Todos los años" %></h2>
+      <%= link_to "Ver todo", admin_income_path(tab: "ledger", anchor: "movimientos") if @listing || @year %>
+    </div>
+    <p class="income-sync">Los importes negativos de coanfitrión reflejan el reparto y se excluyen del neto conjunto.</p>
+    <table>
+      <thead><tr><th>Fecha y reserva</th><th>Movimiento</th><th>Limpieza incluida</th><th>Monto USD</th></tr></thead>
+      <tbody>
+        <% @items.each do |line| %>
+          <tr>
+            <td><%= Date.iso8601(line["date"]).strftime("%d/%m/%Y") %> · <%= line["code"] %><br><small><%= line["listing"] %></small></td>
+            <td data-label="Movimiento"><%= line["kind"] %></td>
+            <td data-label="Limpieza incluida"><%= income_usd(line["cleaning"]) if line["kind"] == "Reserva" %></td>
+            <td data-label="Monto USD"><%= income_usd(line["amount"]) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <% if @pages > 1 %>
+      <% filters = { tab: "ledger", listing: @listing, year: @year, anchor: "movimientos" } %>
+      <nav class="flex justify-between p-4">
+        <%= link_to "← Anterior", admin_income_path(**filters, page: @page - 1) if @page > 1 %>
+        <span>Página <%= @page %> de <%= @pages %></span>
+        <%= link_to "Siguiente →", admin_income_path(**filters, page: @page + 1) if @page < @pages %>
+      </nav>
+    <% end %>
+  </section>
+</div>
