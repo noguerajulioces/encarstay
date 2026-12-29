@@ -1,4 +1,9 @@
 module ApplicationHelper
+  def airbnb_click(property)
+    { turbo: false, controller: "navigation", action: "click->navigation#airbnb auxclick->navigation#airbnb",
+      navigation_property_param: property.slug, navigation_source_param: "#{controller_name}/#{action_name}" }
+  end
+
   def navigation_click(goal)
     { action: "click->navigation#track", navigation_goal_param: goal }
   end

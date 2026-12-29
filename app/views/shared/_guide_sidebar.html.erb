@@ -7,7 +7,7 @@
 
     <div class="mt-4 space-y-3">
       <% properties.each do |property| %>
-        <%= link_to property.airbnb_url(trip), target: "_blank", rel: "noopener noreferrer",
+        <%= link_to property.airbnb_url(trip), data: airbnb_click(property), target: "_blank", rel: "noopener noreferrer",
               class: "group flex gap-3 rounded-xl border border-sand-200 p-2.5 transition hover:border-brand-300 hover:bg-sand-50" do %>
           <div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg">
             <% if (photo = property.catalog_image(:card_small)) %>

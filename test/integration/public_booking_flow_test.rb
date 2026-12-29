@@ -16,6 +16,7 @@ class PublicBookingFlowTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "h1", /Encarnación/i
       assert_select "#alojamientos a[href='https://www.airbnb.com.py/rooms/4521'][rel~='noopener']"
+      assert_select 'a.airbnb-button[data-navigation-property-param=?][data-navigation-source-param="home/index"]', @property.slug
       assert_select "#alojamientos a[href=?]", property_path(@property, locale: locale)
       assert_select "a[href*='my-booking'], form[action*='bookings'], form[action*='subscription']", count: 0
       assert_select "a[href='https://www.airbnb.com/trips']"
@@ -31,6 +32,7 @@ class PublicBookingFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match @property.name, response.body
     assert_select "#comparador a[href=?]", "https://www.airbnb.com.py/rooms/4521?check_in=#{@check_in}&check_out=#{@check_out}&adults=2"
+    assert_select 'a.airbnb-button[data-navigation-property-param=?][data-navigation-source-param="properties/index"]', @property.slug
   end
 
   test "the listing links to Airbnb without showing a local price, deposit or calendar" do
@@ -40,6 +42,7 @@ class PublicBookingFlowTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "h1", @property.name
       assert_select "a[href=?]", "https://www.airbnb.com.py/rooms/4521?check_in=#{@check_in}&check_out=#{@check_out}&adults=3"
+      assert_select 'a.airbnb-button[data-navigation-property-param=?][data-navigation-source-param="properties/show"]', @property.slug
       assert_select "turbo-frame#quote, [data-controller='date-range'], a[href*='/bookings'], form[action*='/bookings']", count: 0
       refute_match(/wa\.me|whatsapp|share_id|schema.org\/InStock|priceCurrency|Gs\.|[sS]eña|deposit|sin intermediarios/i, response.body)
     end
