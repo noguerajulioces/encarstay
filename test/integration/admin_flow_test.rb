@@ -29,6 +29,19 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[type=password][value]", count: 0
   end
 
+  test "the horizontal Encar Stays logo links to the right home from each private area" do
+    get new_admin_session_path
+    assert_select "a.work-mark[href=?] img[alt='Encar Stays'][src*='encar-stays-lockup-green']", root_path
+
+    sign_in
+    [ admin_root_path, harness_root_path ].each do |path|
+      get path
+      assert_select ".work-sidebar a.work-mark[href=?]", path, text: "" do
+        assert_select "img[alt='Encar Stays'][src*='encar-stays-lockup-green']", count: 1
+      end
+    end
+  end
+
   test "workspace preferences apply on the first render of both private areas only" do
     sign_in
     get admin_root_path

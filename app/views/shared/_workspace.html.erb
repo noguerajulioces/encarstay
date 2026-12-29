@@ -3,9 +3,7 @@
   <a href="#main" class="work-skip">Saltar al contenido</a>
   <aside class="work-sidebar" id="navigation" aria-label="Barra lateral" data-workspace-target="sidebar">
     <div class="work-brand">
-      <%= link_to harness ? harness_root_path : admin_root_path, class: "work-mark" do %>
-        <%= image_tag "encar-stays-symbol-green.png", alt: "" %>Encar Stays
-      <% end %>
+      <%= workspace_logo_link(harness ? harness_root_path : admin_root_path) %>
       <button type="button" class="work-tool" data-workspace-target="toggle" data-action="workspace#toggle"
           aria-label="Cerrar barra lateral" title="Cerrar barra lateral" aria-controls="navigation" aria-expanded="true">
         <%= work_icon :sidebar %>

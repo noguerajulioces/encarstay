@@ -3,6 +3,11 @@ module WorkspaceHelper
     cookies[:work_theme] == "dark"
   end
 
+  def workspace_logo_link(path)
+    logo = image_tag "encar-stays-lockup-green.png", alt: "Encar Stays", width: 770, height: 300
+    link_to logo, path, class: "work-mark"
+  end
+
   STATUS_TONES = {
     confirmed: "green", paid: "green", arrival: "green", sent: "green", published: "green",
     pending: "amber", modified: "amber", unknown: "amber", departure: "amber", sending: "amber",

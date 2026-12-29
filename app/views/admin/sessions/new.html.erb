@@ -8,9 +8,7 @@
   </svg>
 </svg>
 <header>
-  <%= link_to root_path, class: "work-mark" do %>
-    <%= image_tag "encar-stays-symbol-green.png", alt: "" %>Encar Stays
-  <% end %>
+  <%= workspace_logo_link(root_path) %>
   <%= link_to root_path, class: "work-return" do %>Volver al sitio <%= work_icon :external_link %><% end %>
 </header>
 <section aria-labelledby="login-title">
