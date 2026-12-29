@@ -6,9 +6,12 @@
       <h1>Hola, <%= Current.user.name.split.first %></h1>
       <p class="host-overline"><%= l(@today, format: :long) %> · Encarnación</p>
     </div>
-    <%= link_to admin_calendar_path, class: "host-action" do %>
-      <%= icon :calendar, klass: "size-4" %> Ver calendario
-    <% end %>
+    <div class="host-actions dashboard-actions">
+      <%= link_to admin_calendar_path, class: "host-action" do %>
+        <%= icon :calendar, klass: "size-4" %> Ver calendario
+      <% end %>
+      <%= render "notifications", notifications: @notifications %>
+    </div>
   </header>
 
   <section class="host-today" aria-label="Resumen de Airbnb para hoy">
@@ -32,10 +35,14 @@
       <% if @agenda.movements.empty? %>
         <div class="host-empty">
           <%= render "admin/calendar/empty_art" %>
-          <% if @agenda.synced.zero? %>
+          <% if !@agenda.connected? %>
             <h3>Conectá tu calendario de Airbnb</h3>
             <p>Acá vas a ver las llegadas y salidas de cada alojamiento.</p>
             <%= link_to "Configurar calendarios", admin_integrations_path, class: "host-secondary" %>
+          <% elsif @agenda.synced.zero? %>
+            <h3>Calendarios pendientes de actualización</h3>
+            <p>Las llegadas y salidas aparecerán cuando se complete la sincronización.</p>
+            <%= link_to "Revisar conexiones", admin_integrations_path, class: "host-secondary" %>
           <% else %>
             <h3>Sin llegadas ni salidas esta semana</h3>
             <p>Los calendarios conectados no tienen movimientos para estas fechas.</p>
@@ -53,7 +60,7 @@
           <% [
             [ :home, "Anuncios en la web", "#{@linked_count} de #{@properties.size}", @linked_count == @properties.size, admin_properties_path ],
             [ :calendar, "Calendarios al día", "#{@agenda.synced} de #{@properties.size}", @agenda.synced == @properties.size, admin_integrations_path ],
-            [ :envelope, "Gmail", @mail_fresh ? "Al día" : (@mail_connected ? "Revisar" : "Conectar"), @mail_fresh, admin_integrations_path ],
+            [ :envelope, "Gmail", gmail_status_label(@notifications.mail_status), @notifications.mail_status == :fresh, admin_integrations_path ],
             [ :tv, "TV en línea", @screens.empty? ? "Vincular" : "#{@screens.count(&:online?)} de #{@screens.size}", @screens.any? && @screens.all?(&:online?), admin_screens_path ]
           ].each do |symbol, label, status, ok, path| %>
             <li><%= link_to path do %>

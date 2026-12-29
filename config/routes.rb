@@ -63,6 +63,7 @@ Rails.application.routes.draw do
   # --- Admin panel ---
   namespace :admin do
     root "dashboard#show"
+    resource :notification_read, only: %i[ create destroy ]
     resources :screens, only: %i[ index show create update destroy ] do
       resource :refresh, only: :create
     end

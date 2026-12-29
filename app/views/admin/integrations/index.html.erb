@@ -8,11 +8,12 @@
   <h2 class="host-subtitle">Correos de Airbnb</h2>
   <% if @gmail %>
     <%= link_to "Ver ingresos e historial de cobros →", admin_income_path, class: "host-link" %>
-    <% if @gmail.failed_at %>
+    <% status = @gmail.sync_status %>
+    <% if status == :failed %>
       <p class="text-rose-800">Falló la lectura de Gmail. Si se repite, revisá la autorización de Google.</p>
-    <% elsif @gmail.started_at || !@gmail.synced_at %>
+    <% elsif status == :syncing %>
       <p>Importación en curso. Las pantallas esperan a que termine.</p>
-    <% elsif GmailConnection.fresh? %>
+    <% elsif status == :fresh %>
       <p class="text-emerald-800">Conectado · Se revisa cada 5 minutos.</p>
     <% else %>
       <p class="text-amber-900">La sincronización está atrasada. Revisá la cola de trabajos.</p>

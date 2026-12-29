@@ -11,6 +11,21 @@ class HostDashboardTest < ActionDispatch::IntegrationTest
     post admin_session_path, params: { email: "admin@example.com", password: "secret123" }
   end
 
+  test "the dashboard distinguishes a delayed calendar from a missing one or an empty week" do
+    @source.update!(last_synced_at: 2.hours.ago)
+    get admin_root_path
+    assert_select "#agenda h3", "Calendarios pendientes de actualización"
+    assert_select "#agenda a[href=?]", admin_integrations_path, "Revisar conexiones"
+
+    @source.update!(last_synced_at: Time.current)
+    get admin_root_path
+    assert_select "#agenda h3", "Sin llegadas ni salidas esta semana"
+
+    @source.update!(active: false)
+    get admin_root_path
+    assert_select "#agenda h3", "Conectá tu calendario de Airbnb"
+  end
+
   test "the host sees the next seven days of Airbnb arrivals and checkouts with matched names only" do
     today = Date.current
     @source.external_events.create!(uid: "departing", starts_on: today - 4, ends_on: today, summary: "Reserved")

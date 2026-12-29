@@ -272,6 +272,97 @@ a.host-sheet:hover, a.income-block:hover { border-color: var(--border-strong); }
   .host-movements li { gap: .5rem; grid-template-columns: 2.5rem 4rem minmax(0,1fr); }
 }
 
+.dashboard-actions { margin-left: auto; }
+.sync-notices { position: relative; }
+.host-main .sync-notices > summary.work-tool {
+  display: inline-flex;
+  padding: 0;
+  min-height: var(--control-height-md);
+  color: var(--foreground);
+}
+.host-main .sync-notices > summary.work-tool::after { content: none; }
+.sync-notices[open] > summary { background: var(--surface-muted); }
+.sync-notices > summary .work-icon { width: 1.25rem; height: 1.25rem; }
+.sync-count {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 1.3rem;
+  padding: 2px 4px;
+  border: 2px solid var(--surface);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font: 550 var(--arc-text-xs)/1 var(--font-body);
+}
+.sync-panel {
+  position: absolute;
+  z-index: 12;
+  top: calc(100% + .5rem);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(26.5rem, 100cqi);
+  max-height: min(36rem, max(16rem, 100dvh - 14rem));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-floating);
+  font-size: var(--v2-text-body);
+  transform-origin: top right;
+  animation: work-open var(--duration-standard) var(--ease-enter);
+}
+.sync-panel header, .sync-tools, .sync-tools nav { display: flex; align-items: center; gap: var(--space-2); }
+.sync-panel header { padding: .625rem .75rem .25rem var(--gutter); }
+.sync-panel header button { margin-left: auto; }
+.sync-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: 0 var(--gutter) .625rem;
+  border-bottom: 1px solid var(--border);
+}
+.sync-tools nav { gap: 2px; }
+.sync-tools a, .sync-tools button, .sync-detail :is(a, button), .sync-empty a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-sm);
+  font-size: var(--v2-text-caption);
+}
+.sync-tools nav a { color: var(--text-secondary); padding-inline: .625rem; border-radius: .625rem; }
+.sync-tools nav a:hover, .sync-list details:not([open]) > summary:hover { background: var(--surface-muted); }
+.sync-tools nav a[aria-current] { color: var(--link-accent); background: var(--accent-soft); font-weight: 500; }
+.sync-list { min-height: 0; padding: .5rem; overflow-y: auto; overscroll-behavior: contain; }
+.sync-list details, .sync-list summary { border-radius: var(--radius-control); }
+.sync-list details[open] { background: var(--accent-soft); }
+.host-main .sync-list details > summary {
+  display: flex;
+  align-items: flex-start;
+  gap: .625rem;
+  padding-left: .625rem;
+  padding-right: 1.75rem;
+}
+.sync-list summary .work-icon { margin-top: .125rem; color: var(--text-secondary); }
+.sync-list summary strong { font-weight: 500; }
+.sync-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--link-accent); vertical-align: middle; }
+.sync-list small, .sync-detail, .sync-empty { font-size: var(--v2-text-caption); color: var(--text-secondary); }
+.sync-list small { display: block; margin-top: .125rem; font-weight: 400; }
+.sync-detail { padding: 0 .75rem .75rem 2.375rem; }
+.sync-detail time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sync-detail .host-actions { margin-top: .5rem; gap: .25rem 1rem; }
+.sync-detail .host-secondary { padding-inline: .625rem; }
+.sync-empty { display: grid; justify-items: center; gap: .5rem; padding: 2rem var(--gutter); text-align: center; }
+.sync-empty > svg { color: var(--success); }
+@container (max-width: 500px) {
+  .dashboard-actions { width: 100%; justify-content: space-between; }
+  .sync-detail { padding-left: .625rem; }
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .sync-notices { --control-height-md: 44px; --control-height-sm: 44px; }
+}
+
 .photo-dropzone { font-size: var(--arc-text-sm); }
 .photo-drop { position: relative; }
 .photo-prompt:not([hidden]) {

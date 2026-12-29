@@ -1,6 +1,15 @@
 class GmailConnection < ApplicationRecord
+  FRESH_FOR = 20.minutes
+
   def self.fresh?
-    where(failed_at: nil, started_at: nil).where(synced_at: 20.minutes.ago..).exists?
+    where(failed_at: nil, started_at: nil).where(synced_at: FRESH_FOR.ago..).exists?
+  end
+
+  def sync_status
+    return :failed if failed_at
+    return :syncing if started_at || !synced_at
+
+    synced_at >= FRESH_FOR.ago ? :fresh : :stale
   end
 
   def refresh_token=(value)
