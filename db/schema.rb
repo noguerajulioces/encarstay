@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000005) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -263,6 +263,55 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000004) do
     t.index ["starts_at"], name: "index_guide_entries_on_starts_at"
   end
 
+  create_table "harness_bots", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "name", null: false
+    t.string "role", null: false
+    t.text "instructions", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_harness_bots_on_user_id"
+  end
+
+  create_table "harness_conversations", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "title", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_harness_conversations_on_user_id"
+  end
+
+  create_table "harness_proposals", force: :cascade do |t|
+    t.integer "turn_id", null: false
+    t.string "kind", null: false
+    t.json "data", null: false
+    t.integer "record_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["turn_id"], name: "index_harness_proposals_on_turn_id"
+  end
+
+  create_table "harness_turns", force: :cascade do |t|
+    t.integer "conversation_id", null: false
+    t.integer "user_id", null: false
+    t.string "request_id", null: false
+    t.string "bot_key", null: false
+    t.string "bot_name", null: false
+    t.string "role", null: false
+    t.text "instructions"
+    t.text "prompt", null: false
+    t.json "reference", default: {}, null: false
+    t.string "status", default: "queued", null: false
+    t.integer "lock_version", default: 0, null: false
+    t.text "answer"
+    t.string "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id"], name: "index_harness_turns_on_conversation_id"
+    t.index ["conversation_id"], name: "one_active_turn_per_conversation", unique: true, where: "status IN ('queued', 'running')"
+    t.index ["user_id", "request_id"], name: "index_harness_turns_on_user_id_and_request_id", unique: true
+  end
+
   create_table "photos", force: :cascade do |t|
     t.string "caption"
     t.datetime "created_at", null: false
@@ -462,6 +511,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000004) do
   add_foreign_key "calendar_sources", "properties"
   add_foreign_key "external_events", "calendar_sources"
   add_foreign_key "guide_entries", "categories"
+  add_foreign_key "harness_bots", "users", on_delete: :cascade
+  add_foreign_key "harness_conversations", "users", on_delete: :cascade
+  add_foreign_key "harness_proposals", "harness_turns", column: "turn_id", on_delete: :cascade
+  add_foreign_key "harness_turns", "harness_conversations", column: "conversation_id", on_delete: :cascade
+  add_foreign_key "harness_turns", "users", on_delete: :cascade
   add_foreign_key "photos", "properties"
   add_foreign_key "posts", "categories"
   add_foreign_key "property_amenities", "amenities"

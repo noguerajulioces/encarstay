@@ -47,6 +47,13 @@ es:
 
   activerecord:
     attributes:
+      harness/bot:
+        name: "Nombre"
+        instructions: "Instrucciones"
+        role: "Perfil"
+      harness/turn:
+        prompt: "Mensaje"
+        request_id: "Solicitud"
       booking:
         check_in: "Llegada"
         check_out: "Salida"

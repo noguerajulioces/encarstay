@@ -1,6 +1,9 @@
 class User < ApplicationRecord
   has_secure_password
 
+  has_many :harness_bots, class_name: "Harness::Bot"
+  has_many :harness_conversations, class_name: "Harness::Conversation"
+
   normalizes :email, with: ->(email) { email.strip.downcase }
 
   scope :alphabetically, -> { order(:name, :email) }
