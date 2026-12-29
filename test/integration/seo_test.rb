@@ -14,6 +14,27 @@ class SeoTest < ActionDispatch::IntegrationTest
     assert_match @property.slug, response.body
   end
 
+  test "robots points to the production sitemap and keeps the bot workspace out of the crawl" do
+    get "/robots.txt"
+    assert_response :success
+    assert_includes response.body.lines.map(&:strip), "Sitemap: https://encarstays.com/sitemap.xml"
+    assert_includes response.body.lines.map(&:strip), "Disallow: /harness"
+  end
+
+  test "event metadata only describes known dates and never assumes the host organized it" do
+    entry = GuideEntry.events.create!(title_es: "Concierto municipal", starts_at: 2.days.from_now, published: true)
+    get event_path(entry)
+    assert_response :success
+    event = event_metadata
+    assert_equal entry.starts_at.iso8601, event.fetch("startDate")
+    refute event.key?("organizer")
+    refute event.key?("endDate")
+
+    entry.update!(ends_at: entry.starts_at + 2.hours)
+    get event_path(entry)
+    assert_equal entry.ends_at.iso8601, event_metadata.fetch("endDate")
+  end
+
   test "home exposes canonical, description and organization structured data" do
     get root_path
     assert_select "link[rel=canonical]"
@@ -60,4 +81,10 @@ class SeoTest < ActionDispatch::IntegrationTest
     assert_match posts(:verano).slug, response.body
     assert_no_match(/#{posts(:borrador).slug}/, response.body)
   end
+
+  private
+    def event_metadata
+      css_select("script[type='application/ld+json']").map { |node| JSON.parse(node.text) }
+        .find { |item| item["@type"] == "Event" }
+    end
 end

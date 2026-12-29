@@ -8,7 +8,7 @@
     "@type" => "Event",
     "name" => @event.title,
     "startDate" => @event.starts_at&.iso8601,
-    "endDate" => (@event.ends_at || @event.starts_at)&.iso8601,
+    "endDate" => @event.ends_at&.iso8601,
     "eventStatus" => "https://schema.org/EventScheduled",
     "eventAttendanceMode" => "https://schema.org/OfflineEventAttendanceMode",
     "description" => (strip_tags(@event.description.to_s).squish.presence || @event.summary),
@@ -19,8 +19,7 @@
       "name" => (@event.address.presence || @event.area.presence || "Encarnación"),
       "address" => { "@type" => "PostalAddress", "streetAddress" => @event.address.presence, "addressLocality" => "Encarnación", "addressCountry" => "PY" }.compact,
       "geo" => (@event.latitude.present? && @event.longitude.present? ? { "@type" => "GeoCoordinates", "latitude" => @event.latitude.to_f, "longitude" => @event.longitude.to_f } : nil)
-    }.compact,
-    "organizer" => { "@type" => "Organization", "name" => t("site.name"), "url" => root_url }
+    }.compact
   }.compact) %>
   <%= json_ld({
     "@context" => "https://schema.org",

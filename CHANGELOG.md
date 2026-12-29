@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   events with Anthropic, Redacción drafts articles and SEO y GEO reviews the
   site. Hosts choose which suggestions to save and publish in the admin panel.
 
+### Fixed
+
+- The crawler instructions point to the Encar Stays sitemap. Event metadata
+  omits unconfirmed organizers and unknown end times.
+
 ## [0.2.0] - 2026-07-08
 
 ### Added
