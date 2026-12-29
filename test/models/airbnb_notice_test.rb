@@ -27,6 +27,16 @@ class AirbnbNoticeTest < ActiveSupport::TestCase
     }, parse.to_h)
   end
 
+  def test_viajeros_identifies_the_same_schedule_without_relaxing_confirmation_checks
+    alternate = BODY.sub("HUÉSPEDES", "VIAJEROS")
+    assert_equal parse, parse(SUBJECT, alternate)
+    assert_equal parse, parse(SUBJECT, alternate.sub("VIAJEROS", "Viajeros"))
+    assert_nil parse(SUBJECT, alternate.sub("VIAJEROS", "VIAJEROSADICIONALES"))
+    assert_nil parse(SUBJECT, alternate.sub("CONFIRMACIÓN HMABCD1234", "CONFIRMACIÓN HMZZZZ1234"))
+    assert_nil parse(SUBJECT, alternate.sub("Mensaje", "#{ROOM}99 Mensaje"))
+    assert_nil parse(SUBJECT.sub("23", "24"), alternate)
+  end
+
   def test_yearless_dates_use_local_receipt_date_and_can_cross_new_year
     body = BODY.sub("sáb, 23 de ene de 2027", "dom 27 de dic")
       .sub("lun, 25 de ene de 2027", "vie 1 de ene")

@@ -9,7 +9,7 @@ class AirbnbNotice < Data.define(:kind, :code, :listing_id, :first_name, :starts
   CONFIRMED = /\AReservación confirmada [-–—] (\p{L}[\p{L}\p{M}'’.-]{0,39})(?: .+)? llega el (\d{1,2}) (?:de )?(\p{L}+)\.?\z/i
   DAY = /(?:\p{L}+\.?,? )?(\d{1,2}) de (\p{L}+)\.?(?: de (\d{4}))?/
   CLOCK = /(\d{1,2}):([0-5]\d)(?: ?([ap])\.? ?m\.?)?/i
-  SCHEDULE = /\A#{DAY} #{DAY} #{CLOCK} #{CLOCK} Huéspedes\b/i
+  SCHEDULE = /\A#{DAY} #{DAY} #{CLOCK} #{CLOCK} (?:Huéspedes|Viajeros)\b/i
 
   def self.parse(subject:, body:, received_at:)
     subject = subject.to_s.gsub(/[[:space:]]+/, " ").strip
