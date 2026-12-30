@@ -85,7 +85,53 @@ agregar? Indicá las rutas».
 SEO puede cambiar el extracto y la metadescripción de un borrador si sigue
 igual que cuando lo seleccionaste. Si alguien lo editó o publicó, pedí otra
 revisión. En artículos publicados, las sugerencias se aplican a mano.
-El bot trabaja con una muestra de páginas. No mide posiciones ni tráfico.
+El bot trabaja con una muestra de páginas y con las mediciones que conectes.
+Sin ellas, sus prioridades son opiniones.
+
+## Conectar las mediciones para SEO
+
+En **Claves de API**, buscá **Mediciones para SEO**. Las conexiones son
+compartidas por todos los administradores. En cada pedido, el bot de SEO recibe
+las cifras de los últimos 28 días. Cada respuesta las conserva en **Mediciones
+que recibió el bot**, para que compares lo que dice con lo medido. Un guion
+significa que no hay dato, no que sea cero.
+
+| Fuente | Qué aporta |
+| --- | --- |
+| Plausible | Visitantes, páginas vistas y clics hacia Airbnb por página |
+| Google Search Console | Apariciones, clics, posición media y las cinco búsquedas más vistas de cada página. Llega con tres días de demora |
+
+### Plausible
+
+1. En Plausible, abrí la configuración de tu cuenta, entrá en **API keys** y
+   creá una clave para la API de estadísticas.
+2. En el panel, elegí **Conectar** junto a **Plausible** y pegala. Se guarda
+   solo si Plausible responde.
+3. Para ver los clics hacia Airbnb, creá en Plausible el objetivo
+   `Airbnb listing click`, como explica [PLAUSIBLE.md](PLAUSIBLE.md). Sin él,
+   esa columna queda sin dato.
+
+Se conecta desde el servidor, porque la aplicación usa `PLAUSIBLE_BACKEND_URL`
+y `PLAUSIBLE_DOMAIN`. En desarrollo esas variables no están.
+
+### Google Search Console
+
+Usa el mismo proyecto de Google Cloud que Gmail, con un permiso aparte y solo de
+lectura. Antes de conectar:
+
+1. En Search Console, verificá que tu cuenta de Google tenga acceso a
+   `encarstays.com`.
+2. En Google Cloud, activá **Google Search Console API**.
+3. En los permisos de la pantalla de consentimiento, agregá
+   `https://www.googleapis.com/auth/webmasters.readonly`.
+4. En el cliente de OAuth, agregá la dirección de retorno
+   `https://encarstays.com/harness/search_console/callback`.
+
+Después elegí **Conectar** junto a **Google Search Console** y aceptá el permiso.
+El panel busca la propiedad de `encarstays.com` entre las de esa cuenta.
+
+Si una fuente deja de responder, el bot sigue sin esas cifras y lo aclara.
+**Claves de API** marca que falló la última lectura.
 
 ## Programar una tarea
 
@@ -145,7 +191,7 @@ instrucciones definen cómo trabaja. El perfil fija sus permisos.
 | --- | --- |
 | Eventos y lugares | Eventos futuros y lugares de Itapúa, con una fuente por ficha. Necesita un modelo con búsqueda web. |
 | Artículos del blog | Una nota en español con cuerpo, extracto, metadescripción y las fuentes de los datos que buscó en la web. |
-| Visibilidad en buscadores | Recomendaciones para el sitio y metadatos si elegís una nota. |
+| Visibilidad en buscadores | Recomendaciones para el sitio, con las mediciones conectadas, y metadatos si elegís una nota. |
 | Asistente de texto | Respuestas en el chat. |
 
 Por ejemplo, creá **Agenda familiar** con el perfil **Eventos y lugares**
@@ -170,7 +216,9 @@ Cada mensaje incluye el pedido, el nombre y las instrucciones del bot, la
 selección adjunta y hasta seis intercambios anteriores completados del mismo
 hilo. Los textos largos se recortan. Si elegís un borrador, se envía su
 contenido en español. SEO recibe también el título y la descripción de la
-portada y hasta ocho fichas públicas por sección. No se adjuntan reservas,
+portada, hasta ocho fichas públicas por sección y, si conectaste las mediciones, las
+cifras y búsquedas de hasta 25 páginas públicas. Los enlaces privados, como los de
+reseñas o reservas, se quitan antes de enviarlas. No se adjuntan reservas,
 calendarios privados ni datos de acceso de los alojamientos. Las tareas
 agregan hasta 50 títulos ya cargados de cada tipo, borradores incluidos, y hasta 50
 propuestas anteriores.

@@ -294,6 +294,7 @@
 .source-note, .pending { color: var(--text-secondary); font-size: var(--arc-text-sm); margin-top: var(--space-2); }
 .source-note { align-items: start; }
 .source-note .work-icon { width: 1rem; height: 1rem; margin-top: 3px; }
+.source-note span .studio-link { display: inline; min-height: 0; padding-block: 0; }
 .pending { flex-wrap: wrap; gap: 0 10px; }
 .dots { display: inline-flex; gap: var(--space-1); }
 .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--text-muted); }
@@ -341,6 +342,21 @@
 .note-sources .source { margin-top: 0; }
 .note-sources .v2-badge { margin-top: var(--space-1); }
 .source { max-width: 100%; margin-top: var(--space-2); font-weight: 400; }
+
+.reply-metrics { margin-top: var(--space-4); border-block: 1px solid var(--border); }
+.reply-metrics summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; font-size: var(--arc-text-sm); font-weight: 500; }
+.reply-metrics summary:hover { color: var(--link-accent); }
+.reply-metrics summary .work-icon { color: var(--text-secondary); transition: transform var(--duration-spring) var(--ease-spring); }
+.reply-metrics[open] summary .work-icon { transform: rotate(180deg); }
+.reply-metrics p { padding-block: var(--space-3); color: var(--text-secondary); font-size: var(--arc-text-sm); }
+.metrics-scroll { overflow-x: auto; }
+.reply-metrics table { width: 100%; min-width: 40rem; text-align: left; font-size: var(--arc-text-xs); font-variant-numeric: tabular-nums; }
+.reply-metrics :is(th, td) { padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--border); vertical-align: bottom; }
+.reply-metrics :is(th, td):not(:first-child) { text-align: right; }
+.reply-metrics :is(th, td):last-child { padding-right: 0; }
+.reply-metrics thead { color: var(--text-secondary); overflow-wrap: normal; }
+.reply-metrics th { font-weight: 500; }
+.reply-metrics tbody th { max-width: 16rem; overflow-wrap: anywhere; }
 
 .event-agenda { margin-top: var(--space-3); }
 .event-agenda h2 {
@@ -457,6 +473,9 @@
 .team-progress > svg:has(path) { color: var(--success); }
 .team-progress h2 { margin: 0; }
 .team-progress p { margin-top: var(--space-1); font-size: var(--arc-text-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.metric-sources { margin-top: var(--space-12); scroll-margin-top: var(--space-6); }
+.metric-sources h2 { margin: 0; }
+.metric-sources > p { margin-top: var(--space-1); color: var(--text-secondary); font-size: var(--arc-text-sm); }
 .team-check { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border: 1.5px solid var(--text-muted); border-radius: 50%; }
 .team-check:has(svg) { background: var(--success); border-color: var(--success); color: var(--surface); }
 .team-check .work-icon { width: 13px; height: 13px; stroke-width: 2.5; }

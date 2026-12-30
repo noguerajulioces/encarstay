@@ -24,6 +24,7 @@
         <%= render partial: "harness/turns/proposal", collection: events, as: :proposal, locals: { turn: turn } %>
       <% end %>
       <%= render partial: "harness/turns/proposal", collection: others, as: :proposal, locals: { turn: turn } %>
+      <%= render "harness/turns/metrics", metrics: turn.metrics if turn.metrics %>
       <button type="button" class="reply-copy" aria-label="Copiar respuesta" title="Copiar respuesta" data-action="harness#copy">
         <%= work_icon :copy %><%= work_icon :check %><span role="status"></span>
       </button>

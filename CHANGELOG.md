@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   monthly limit holds tasks when the estimated spending reaches it.
 - Agenda local covers all of Itapúa and also proposes places to visit. Redacción
   searches the web with Anthropic or OpenAI and lists the source of each fact.
+- SEO y GEO works from real numbers when Plausible and Google Search Console are
+  connected. Each answer keeps the measurements it received.
 
 ### Fixed
 

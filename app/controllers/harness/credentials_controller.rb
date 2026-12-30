@@ -3,6 +3,7 @@ class Harness::CredentialsController < Harness::BaseController
   before_action :set_bot, only: %i[ new create ], if: -> { params[:bot].present? }
 
   def index
+    @metric_sources = Harness::MetricSource.all.index_by(&:name)
   end
 
   def new

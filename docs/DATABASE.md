@@ -14,6 +14,9 @@ belong to turns. Saving a proposal creates or updates a shared draft.
 `routine_id` without a foreign key, so drafts outlive the task.
 `harness_usages` is a separate ledger: deleting a chat does not lower the month's
 spending, which `harness_budgets` limits per administrator.
+`harness_metric_sources` holds one shared connection per source, Plausible or
+Search Console, with its secret encrypted. `harness_turns.metrics` keeps the
+numbers an SEO answer was based on.
 
 The database schema (SQLite). Source of truth: [db/schema.rb](../db/schema.rb). All
 amounts are stored in **cents** (`*_cents`, minor units). The `*_es` / `*_en` /

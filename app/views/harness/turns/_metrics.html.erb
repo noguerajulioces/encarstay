@@ -1,0 +1,35 @@
+<% pages = metrics["pages"].first(10) %>
+<% if pages.any? %>
+  <details class="reply-metrics">
+    <summary>Mediciones que recibió el bot<%= work_icon :chevron_down %></summary>
+    <div class="metrics-scroll" tabindex="0" role="region" aria-label="Mediciones por página">
+      <table>
+        <thead>
+          <tr>
+            <td>Página</td>
+            <th scope="col">Visitantes</th>
+            <th scope="col">Clics a Airbnb</th>
+            <th scope="col">Apariciones en Google</th>
+            <th scope="col">Clics en Google</th>
+            <th scope="col">Posición media</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% pages.each do |page| %>
+            <tr>
+              <th scope="row"><%= page["path"] %></th>
+              <% %w[ visitors airbnb_clicks impressions google_clicks position ].each do |name| %><td><%= metric(page[name]) %></td><% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p>Últimos <%= metrics["days"] %> días, según <%= metric_source_names(metrics, "ok") %>.<%= " Google publica sus datos con tres días de demora." if metrics.dig("sources", "search_console") == "ok" %></p>
+  </details>
+<% end %>
+<% if (failed = metric_source_names(metrics, "failed")).present? %>
+  <p class="source-note"><%= work_icon :info %>El bot trabajó sin las cifras de <%= failed %>, que no respondió.</p>
+<% end %>
+<% if (missing = metric_source_names(metrics, "missing")).present? %>
+  <p class="source-note"><%= work_icon :info %><span>Falta conectar <%= missing %>. <%= link_to "Conectar mediciones", harness_credentials_path(anchor: "mediciones"), class: "studio-link" %></span></p>
+<% end %>

@@ -85,6 +85,11 @@ class Harness::Turn < ApplicationRecord
     end
   end
 
+  # Kept with the answer, so the host can compare what the bot says with what was measured.
+  def measure
+    self.metrics = Harness::Metrics.new.to_h
+  end
+
   def track(message)
     Harness::Usage.record!(self, message)
   end
