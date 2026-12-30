@@ -12,6 +12,28 @@ class PwaTest < ActionDispatch::IntegrationTest
     assert_equal "fullscreen", manifest["display"]
   end
 
+  test "the admin icon opens the panel, not the public site" do
+    get "/admin.webmanifest"
+    assert_response :success
+    manifest = JSON.parse(response.body)
+    assert_equal admin_root_path, manifest["start_url"]
+    assert_equal admin_root_path, manifest["id"]
+    assert_equal "/", manifest["scope"], "bots live in /harness, outside /admin"
+    assert_equal "standalone", manifest["display"]
+  end
+
+  test "sign-in, the panel and the bots install the admin app" do
+    get new_admin_session_path
+    assert_select "link[rel=manifest][href='/admin.webmanifest']", 1
+
+    post admin_session_path, params: { email: "admin@example.com", password: "secret123" }
+    [ admin_root_path, harness_root_path ].each do |path|
+      get path
+      assert_response :success
+      assert_select "link[rel=manifest][href='/admin.webmanifest']", 1
+    end
+  end
+
   test "layout advertises the web app manifest" do
     get root_path
 
