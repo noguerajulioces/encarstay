@@ -60,6 +60,9 @@ Rails.application.routes.draw do
       resource :run, only: :create
     end
     resource :budget, only: %i[ edit update ]
+    resource :plausible, only: %i[ new create destroy ], controller: "plausible_connections"
+    resource :search_console, only: %i[ create destroy ], controller: "search_console_connections"
+    get "search_console/callback", to: "search_console_connections#callback", as: :search_console_callback
     resource :inbox, only: :show
     resources :proposals, only: [] do
       resource :draft, only: :create

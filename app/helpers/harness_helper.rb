@@ -20,9 +20,9 @@ module HarnessHelper
     },
     "seo" => {
       label: "Visibilidad en buscadores", heading: "¿Qué querés posicionar?",
-      description: "Revisa el sitio y sugiere mejoras para tus artículos.",
+      description: "Revisa el sitio y sugiere mejoras. Con Plausible y Search Console conectados, parte de las visitas y búsquedas reales.",
       prompts: [
-        "Revisá el sitio y priorizá tres mejoras con ejemplos concretos.",
+        "Revisá el sitio y las mediciones, y priorizá tres mejoras con sus cifras.",
         "¿Qué preguntas de los viajeros todavía faltan por responder?",
         "Mejorá el extracto y la metadescripción del artículo seleccionado."
       ]
@@ -50,6 +50,16 @@ module HarnessHelper
 
   def provider_name(credential)
     Harness::Provider.fetch(credential.provider).name
+  end
+
+  def metric_source_names(metrics, status)
+    names = metrics["sources"].select { |_, value| value == status }.keys
+    names.map { |name| Harness::MetricSource::CLIENTS.fetch(name)::NAME }.to_sentence(locale: :es)
+  end
+
+  # A blank means the source has no number for this page, which is not a zero.
+  def metric(value)
+    value.nil? ? tag.span("—", title: "Sin dato") : number_with_delimiter(value, locale: :es)
   end
 
   def web_search_hint

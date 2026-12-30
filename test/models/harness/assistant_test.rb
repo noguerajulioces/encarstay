@@ -13,6 +13,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     def searches? = Harness::Provider.fetch(credential.provider).searches?(role:, model_id:)
     def scheduled? = false
     def track(message) = nil
+    def measure = { "sources" => { "plausible" => "ok" }, "pages" => [ { "path" => "/blog/verano-en-encarnacion", "visitors" => 4123 } ] }
   end
   Previous = Data.define(:prompt, :bot_name, :answer, :proposals, :reference)
   Proposal = Data.define(:kind, :data)
@@ -205,6 +206,17 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     refute_includes prompt, "post_id"
     refute_includes prompt, "Evento privado"
     refute_includes prompt, posts(:borrador).title_es
+  end
+
+  test "only SEO receives the measurements of the site" do
+    respond_with({ answer: "La nota de verano es la más leída." })
+    ask("seo")
+    assert_includes @provider_request["messages"].to_json, "4123"
+    assert_match(/mediciones/, @provider_request["system"].to_json)
+
+    respond_with({ answer: "Listo." })
+    ask("assistant")
+    refute_includes @provider_request["messages"].to_json, "4123"
   end
 
   test "a clarification can be answered without claiming a web search" do

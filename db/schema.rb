@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000008) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000009) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -308,6 +308,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000008) do
     t.check_constraint "(revoked_at IS NULL) = (encrypted_api_key IS NOT NULL)", name: "active_credential_has_key"
   end
 
+  create_table "harness_metric_sources", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "property", null: false
+    t.text "encrypted_secret", null: false
+    t.datetime "failed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_harness_metric_sources_on_name", unique: true
+  end
+
   create_table "harness_proposals", force: :cascade do |t|
     t.integer "turn_id", null: false
     t.string "kind", null: false
@@ -356,6 +366,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000008) do
     t.integer "credential_version"
     t.integer "routine_id"
     t.integer "attempts", default: 1, null: false
+    t.json "metrics"
     t.index ["conversation_id"], name: "index_harness_turns_on_conversation_id"
     t.index ["conversation_id"], name: "one_active_turn_per_conversation", unique: true, where: "status IN ('queued', 'running')"
     t.index ["credential_id"], name: "index_harness_turns_on_credential_id"

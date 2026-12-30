@@ -1,0 +1,48 @@
+<section id="mediciones" class="metric-sources" aria-labelledby="metric-sources-title">
+  <h2 id="metric-sources-title">Mediciones para SEO</h2>
+  <p>El bot de SEO recibe las cifras de los últimos <%= Harness::Metrics::DAYS %> días de tus páginas públicas. Son compartidas por todo el equipo.</p>
+
+  <% plausible = @metric_sources["plausible"] %>
+  <div class="settings-row">
+    <%= work_icon :trend %>
+    <div>
+      <strong>Plausible</strong>
+      <small>Visitas y clics hacia Airbnb<%= " · #{plausible.property}" if plausible %></small>
+      <% if !Harness::Plausible.available? %>
+        <small>Se conecta desde el servidor donde corre Plausible.</small>
+      <% elsif plausible&.failed? %>
+        <small class="row-alert">Falló la última lectura. Si se repite, reemplazá la clave.</small>
+      <% end %>
+    </div>
+    <% if Harness::Plausible.available? %>
+      <%= link_to plausible ? "Reemplazar" : "Conectar", new_harness_plausible_path, class: "work-pill",
+          aria: { label: plausible ? "Reemplazar la clave de Plausible" : "Conectar Plausible" } %>
+    <% end %>
+    <% if plausible %>
+      <%= button_to harness_plausible_path, method: :delete, class: "work-tool studio-delete", title: "Desconectar", aria: { label: "Desconectar Plausible" },
+          form: { data: { turbo_confirm: "¿Desconectar Plausible para todos los administradores? El bot de SEO deja de recibir las visitas." } } do %><%= work_icon :trash %><% end %>
+    <% end %>
+  </div>
+
+  <% console = @metric_sources["search_console"] %>
+  <div class="settings-row">
+    <%= work_icon :search %>
+    <div>
+      <strong>Google Search Console</strong>
+      <small>Búsquedas, apariciones y posición en Google<%= " · #{console.property.delete_prefix("sc-domain:")}" if console %></small>
+      <% if !Harness::SearchConsole.available? %>
+        <small>Falta configurar el acceso de Google en el servidor.</small>
+      <% elsif console&.failed? %>
+        <small class="row-alert">Falló la última lectura. Si se repite, volvé a conectar la cuenta.</small>
+      <% end %>
+    </div>
+    <% if Harness::SearchConsole.available? %>
+      <%= button_to console ? "Volver a conectar" : "Conectar", harness_search_console_path, class: "work-pill", form: { data: { turbo: false } },
+          aria: { label: console ? "Volver a conectar Search Console" : "Conectar Search Console" } %>
+    <% end %>
+    <% if console %>
+      <%= button_to harness_search_console_path, method: :delete, class: "work-tool studio-delete", title: "Desconectar", aria: { label: "Desconectar Search Console" },
+          form: { data: { turbo_confirm: "¿Desconectar Search Console para todos los administradores? El bot de SEO deja de recibir las búsquedas de Google." } } do %><%= work_icon :trash %><% end %>
+    <% end %>
+  </div>
+</section>

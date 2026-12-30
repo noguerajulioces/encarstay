@@ -1,0 +1,17 @@
+<% content_for :title, "Conectar Plausible" %>
+<% content_for :heading do %><%= link_to "Claves de API", harness_credentials_path, class: "work-title" %><% end %>
+<section class="studio-page studio-width">
+  <h1>Conectar Plausible</h1>
+  <p>En Plausible, abrí la configuración de tu cuenta, entrá en <strong>API keys</strong> y creá una clave para la API de estadísticas. Se guarda cifrada y no vuelve a mostrarse.</p>
+  <%= form_with url: harness_plausible_path, class: "profile-form", autocomplete: "off", data: { action: "turbo:submit-end->harness#forgetKey" } do |form| %>
+    <% if @error %><div class="form-errors" role="alert"><p><%= @error %></p></div><% end %>
+    <div>
+      <%= form.label :api_key, "Clave de Plausible" %>
+      <%= form.password_field :api_key, required: true, maxlength: 1024, value: nil, autocomplete: "new-password", spellcheck: false, autocapitalize: "none" %>
+    </div>
+    <div class="form-actions">
+      <%= link_to "Cancelar", harness_credentials_path(anchor: "mediciones"), class: "work-pill" %>
+      <%= form.submit "Conectar", class: "studio-button" %>
+    </div>
+  <% end %>
+</section>

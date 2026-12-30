@@ -137,3 +137,10 @@ as estimated by Plausible. The event covers the home page, comparison, listing
 and guide links. It excludes the trips footer and private host links.
 Do not add outbound-link totals to this goal, as the same click may appear in
 both. This measures intent, not arrival, identity or a completed booking.
+
+## Numbers for the SEO bot
+
+The [bot workspace](BOTS.md) reads visits and Airbnb clicks through the
+[Stats API](https://plausible.io/docs/stats-api) with a key saved in `/harness`.
+It calls `PLAUSIBLE_BACKEND_URL` from the server, so nothing else needs to be exposed.
+The clicks need the `Airbnb listing click` goal above.
