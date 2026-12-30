@@ -2,7 +2,7 @@
   <h2><%= Admin::IncomeController::TABS.fetch(@tab) %></h2>
   <% if @tab == "stays" %>
     <%= form_with url: admin_income_path, method: :get do %>
-      <%= hidden_field_tag :period, @period %><%= hidden_field_tag :tab, @tab %>
+      <%= hidden_field_tag :period, @period, id: nil %><%= hidden_field_tag :tab, @tab, id: nil %>
       <%= select_tag :home, options_from_collection_for_select(@properties, :id, :name, @home&.id), include_blank: "Todas las propiedades", aria: { label: "Propiedad" }, onchange: "this.form.requestSubmit()" %>
       <noscript><button>Ver</button></noscript>
     <% end %>

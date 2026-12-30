@@ -1,0 +1,61 @@
+<div class="<%= class_names("work-layout", "is-compact": cookies[:work_sidebar] == "compact") %>"
+    data-controller="workspace" data-action="keydown.esc@window->workspace#close click@window->workspace#dismiss">
+  <a href="#main" class="work-skip">Saltar al contenido</a>
+  <aside class="work-sidebar" id="navigation" aria-label="Barra lateral" data-workspace-target="sidebar">
+    <div class="work-brand">
+      <%= workspace_logo_link(harness ? harness_root_path : admin_root_path) %>
+      <button type="button" class="work-tool" data-workspace-target="toggle" data-action="workspace#toggle"
+          aria-label="Cerrar barra lateral" title="Cerrar barra lateral" aria-controls="navigation" aria-expanded="true">
+        <%= work_icon :sidebar %>
+      </button>
+    </div>
+    <div class="work-nav" data-workspace-target="nav" data-action="scroll->workspace#fadeEdges:passive">
+      <%= render harness ? "harness/navigation" : "admin/navigation" %>
+    </div>
+    <div class="work-bottom">
+      <%= link_to harness_credentials_path, class: "work-item", title: "Claves de API",
+          aria: { current: ("page" if controller_path == "harness/credentials") } do %>
+        <%= work_icon :key %><span>Claves de API</span>
+      <% end %>
+      <details class="work-account" data-workspace-target="menu">
+        <summary class="work-item" aria-label="Cuenta de <%= Current.user.name %>" title="Mi cuenta">
+          <span class="work-avatar" aria-hidden="true"><%= Current.user.name.split.first(2).map(&:first).join.upcase %></span>
+          <span><%= Current.user.name %></span><%= work_icon :more %>
+        </summary>
+        <div class="work-menu">
+          <p><%= Current.user.email %></p>
+          <%= link_to admin_root_path, class: "work-item" do %><%= work_icon :grid %>Panel de administración<% end %>
+          <%= link_to harness_root_path, class: "work-item" do %><%= work_icon :chat %>Equipo de bots<% end %>
+          <%= link_to root_path, target: "_blank", rel: "noopener", class: "work-item" do %><%= work_icon :external_link %>Ver sitio web<% end %>
+          <button type="button" class="work-item" role="switch" aria-checked="<%= dark_workspace? %>" data-action="workspace#toggleTheme">
+            <%= work_icon :moon %>Modo oscuro<span class="theme-switch" aria-hidden="true"></span>
+          </button>
+          <%= button_to admin_session_path, method: :delete, class: "work-item" do %><%= work_icon :logout %>Cerrar sesión<% end %>
+        </div>
+      </details>
+    </div>
+  </aside>
+  <div class="work-veil" data-action="click->workspace#close"></div>
+  <div class="work-area" data-workspace-target="area">
+    <header class="work-top">
+      <button type="button" class="work-tool work-mobile" aria-label="Abrir menú" aria-controls="navigation"
+          aria-expanded="false" data-workspace-target="opener" data-action="workspace#toggle"><%= work_icon :menu %></button>
+      <% if harness %>
+        <%= content_for(:heading) %>
+      <% else %>
+        <%= link_to "Administración", admin_root_path, class: "work-title" %>
+      <% end %>
+      <div class="work-actions">
+        <% if harness %>
+          <%= content_for(:actions) %>
+          <%= link_to admin_root_path, class: "work-tool", title: "Volver al panel", aria: { label: "Volver al panel" } do %><%= work_icon :grid %><% end %>
+        <% else %>
+          <%= link_to harness_root_path, class: "work-pill" do %><%= work_icon :compose %>Nuevo chat<% end %>
+          <%= link_to root_path, target: "_blank", rel: "noopener", class: "work-tool", title: "Ver sitio web", aria: { label: "Ver sitio web" } do %><%= work_icon :external_link %><% end %>
+        <% end %>
+      </div>
+    </header>
+    <div id="flash" class="work-flash"><%= render "shared/flash_messages" %></div>
+    <main id="main" class="<%= harness ? "studio-main" : "host-main" %>"><%= yield %></main>
+  </div>
+</div>

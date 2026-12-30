@@ -1,0 +1,93 @@
+<% view = params[:avisos].presence_in(%w[all unread]) %>
+<% unread = notifications.items.reject(&:read) %>
+<% visible = view == "unread" ? unread : notifications.items %>
+<%= turbo_frame_tag "sync_notifications", data: { turbo_prefetch: false } do %>
+  <%= tag.details class: "sync-notices", open: view.present?, data: { workspace_target: "menu" } do %>
+    <summary class="work-tool" aria-label="Avisos, <%= unread.size %> sin leer" title="Avisos">
+      <%= work_icon :bell %>
+      <% if unread.any? %>
+        <span class="sync-count" aria-hidden="true"><%= unread.size > 9 ? "9+" : unread.size %></span>
+      <% end %>
+    </summary>
+
+    <section class="sync-panel" aria-labelledby="sync-title">
+      <header>
+        <h2 class="host-subtitle" id="sync-title">Avisos</h2>
+        <span class="v2-badge" data-tone="blue" role="status"><%= unread.size %> sin leer</span>
+        <%= tag.button type: "button", class: "work-tool", aria: { label: "Cerrar avisos" }, data: { action: "workspace#close" },
+              autofocus: view.present? && notifications.items.empty? do %>
+          <%= work_icon :x %>
+        <% end %>
+      </header>
+
+      <% if notifications.items.any? %>
+        <div class="sync-tools">
+          <nav aria-label="Filtrar avisos">
+            <% { "all" => "Todos", "unread" => "Sin leer" }.each do |option, label| %>
+              <% selected = option == (view || "all") %>
+              <%= link_to label, admin_root_path(avisos: option), aria: { current: ("true" if selected) },
+                    autofocus: selected && view.present? %>
+            <% end %>
+          </nav>
+          <% if unread.any? %>
+            <%= button_to "Marcar todos como leídos", admin_notification_read_path, class: "host-link",
+                  params: { notifications: unread.map(&:key), avisos: view } %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if visible.any? %>
+        <ul class="sync-list">
+          <% visible.each do |item| %>
+            <% title, message, action, path = sync_notification_details(item) %>
+            <li>
+              <details name="sync-notice">
+                <summary>
+                  <%= work_icon(item.kind == :gmail ? :envelope : item.kind) %>
+                  <span>
+                    <strong><%= title %></strong>
+                    <% unless item.read %><span class="sync-dot"><span class="sr-only">Sin leer</span></span><% end %>
+                    <small><%= message %></small>
+                  </span>
+                </summary>
+                <div class="sync-detail">
+                  <p>
+                    <% if item.synced_at %>
+                      Última lectura <time datetime="<%= item.synced_at.iso8601 %>"><%= item.synced_at.strftime("%d/%m/%Y %H:%M") %></time>
+                    <% else %>
+                      Sin lecturas completas
+                    <% end %>
+                  </p>
+                  <div class="host-actions">
+                    <%= link_to action, path, class: "host-link", aria: { label: ("#{action} de #{title}" if item.kind == :calendar) },
+                          data: { turbo_frame: "_top" } %>
+                    <%= button_to item.read ? "Marcar como no leído" : "Marcar como leído", admin_notification_read_path,
+                          method: item.read ? :delete : :post, class: "host-secondary",
+                          params: { notifications: [ item.key ], avisos: view } %>
+                  </div>
+                </div>
+              </details>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <div class="sync-empty">
+          <% if !notifications.connected %>
+            <p>Sin conexiones activas</p>
+            <%= link_to "Configurar integraciones", admin_integrations_path, class: "host-link", data: { turbo_frame: "_top" } %>
+          <% elsif notifications.items.any? %>
+            <p>Ya leíste todos los avisos.</p>
+            <%= link_to "Ver todos", admin_root_path(avisos: "all"), class: "host-link" %>
+          <% elsif notifications.pending_calendar %>
+            <p>Sincronizando calendarios.</p>
+          <% elsif notifications.mail_status == :syncing %>
+            <p>Gmail está importando correos.</p>
+          <% else %>
+            <%= work_icon :check %>
+            <p>Tus conexiones están al día.</p>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+<% end %>

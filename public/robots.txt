@@ -2,7 +2,8 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /harness
 Disallow: /bookings/
 Disallow: /calendars/
 
-Sitemap: https://reservas.example.com/sitemap.xml
+Sitemap: https://encarstays.com/sitemap.xml

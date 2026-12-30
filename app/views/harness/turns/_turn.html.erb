@@ -1,0 +1,46 @@
+<%= turbo_frame_tag turn, target: "_top" do %>
+  <div class="question">
+    <% if turn.reference.present? %>
+      <span class="material-title"><%= turn.reference.dig("data", "title") %></span>
+    <% end %>
+    <p><%= turn.prompt %></p>
+  </div>
+  <section class="reply">
+    <header>
+      <strong><%= bot_icon(turn.role) %><%= turn.bot_name %></strong>
+      <% if turn.model_id? %><span><%= turn.model_id %></span><% end %>
+      <time datetime="<%= turn.created_at.iso8601 %>"><%= l(turn.created_at, format: :short) %></time>
+    </header>
+    <% if turn.completed? %>
+      <p class="reply-text"><%= turn.answer %></p>
+      <% proposals = turn.proposals.to_a %>
+      <% has_events = turn.role == "research" && proposals.any? %>
+      <% if has_events %>
+        <p class="source-note"><%= work_icon :info %>Comprobá la fecha y el lugar en cada fuente antes de publicar.</p>
+      <% end %>
+      <% if has_events && proposals.many? %>
+        <%= render "harness/turns/agenda", turn: turn, proposals: proposals %>
+      <% else %>
+        <%= render partial: "harness/turns/proposal", collection: proposals, as: :proposal, locals: { turn: turn } %>
+      <% end %>
+      <button type="button" class="reply-copy" aria-label="Copiar respuesta" title="Copiar respuesta" data-action="harness#copy">
+        <%= work_icon :copy %><%= work_icon :check %><span role="status"></span>
+      </button>
+    <% elsif turn.failed? || turn.retryable? %>
+      <p role="alert"><%= work_icon :info %><%= turn.error_message.presence || "El bot está tardando más de lo esperado." %></p>
+      <% if turn.retryable? %>
+        <% if turn.routable? %>
+          <%= button_to "Reintentar", retry_harness_turn_path(turn), class: "work-pill" %>
+        <% else %>
+          <p class="source-note">Para volver a pedirlo, elegí una clave activa y enviá el mensaje de nuevo.</p>
+        <% end %>
+      <% end %>
+    <% else %>
+      <p class="pending" role="status" data-harness-target="pending" data-url="<%= harness_turn_path(turn) %>">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <%= turn.role == "research" ? "Consultando fuentes…" : "Preparando la respuesta…" %>
+        <%= link_to "Actualizar", harness_conversation_path(turn.conversation), class: "studio-link" %>
+      </p>
+    <% end %>
+  </section>
+<% end %>

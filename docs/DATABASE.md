@@ -2,6 +2,19 @@
 
 The current [schema](../db/schema.rb) also includes the TV, guest guide, cover and Airbnb synchronization records. Existing local booking and price records are retained as history.
 
+The [bot workspace](BOTS.md) shares `harness_credentials` across administrators.
+Only `encrypted_api_key` holds the provider secret. Revoking a credential clears
+this field but keeps the row for historical references. Each user's
+`harness_bots` stores the selected credential and model. A `harness_turns` row
+records the credential ID, version and model at submission. Older turns can
+have all three fields empty. Conversations belong to one user and proposals
+belong to turns. Saving a proposal creates or updates a shared draft.
+
+`harness_routines` stores scheduled tasks. A turn started by a task keeps its
+`routine_id` without a foreign key, so drafts outlive the task.
+`harness_usages` is a separate ledger: deleting a chat does not lower the month's
+spending, which `harness_budgets` limits per administrator.
+
 The database schema (SQLite). Source of truth: [db/schema.rb](../db/schema.rb). All
 amounts are stored in **cents** (`*_cents`, minor units). The `*_es` / `*_en` /
 `*_pt` columns are translatable content; blog article bodies are **Action Text** rich

@@ -5,5 +5,6 @@
 # See the ActiveSupport::ParameterFilter documentation for supported notations and behaviors.
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc, :code, :state, :first_name, :corrected_name, :ical_url,
-  :guest_name, :guest_phone, :notes, :airbnb_listing_url, :airbnb_public_url
+  :guest_name, :guest_phone, :notes, :airbnb_listing_url, :airbnb_public_url,
+  :prompt, :instructions, :answer, :reference, :query, :expected_route, :credential
 ]

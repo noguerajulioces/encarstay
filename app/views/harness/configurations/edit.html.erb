@@ -1,0 +1,32 @@
+<% content_for :title, "Configurar modelo" %>
+<% content_for :heading do %><%= link_to "Equipo de bots", harness_root_path, class: "work-title" %><% end %>
+<%= turbo_frame_tag "model-picker", target: ("_top" unless turbo_frame_request?) do %>
+  <section class="studio-page studio-width">
+    <h1>Modelo de <%= @bot.name %></h1>
+    <p>Elegí la clave compartida y el modelo para este bot en tu cuenta.</p>
+    <%= form_with url: harness_bot_configuration_path(@bot.key), method: :patch, scope: :bot, class: "profile-form",
+        data: { controller: "model-picker", model_picker_role_value: @bot.role } do |form| %>
+      <%= render "harness/errors", record: @bot %>
+      <% if eligible_credentials(@bot).any? %>
+        <%= render "harness/bots/model", bot: @bot, form: form, require_selection: @bot.credential_id_in_database.nil? %>
+        <% if team.any? { |other| other != @bot && !other.credential_id? } %>
+          <label class="form-check">
+            <%= check_box_tag :apply_to_team, "1", false %>
+            Usar también en mis otros bots compatibles sin configurar
+          </label>
+        <% end %>
+        <div class="form-actions">
+          <%= link_to new_harness_credential_path(bot: @bot.key), class: "studio-link" do %><%= work_icon :add %>Agregar clave<% end %>
+          <%= form.submit "Guardar modelo", class: "studio-button" %>
+        </div>
+      <% else %>
+        <p><%= @bot.role == "research" ? web_search_hint : "Agregá una clave de API para empezar." %></p>
+        <%= link_to "Agregar clave", new_harness_credential_path(bot: @bot.key), class: "studio-button" %>
+      <% end %>
+    <% end %>
+    <% unless @bot.built_in? %>
+      <%= link_to "Editar instrucciones del bot", edit_harness_bot_path(@bot), class: "studio-link edit-bot", data: { turbo_frame: "_top" } %>
+    <% end %>
+    <%= render "harness/provider_comparison" %>
+  </section>
+<% end %>

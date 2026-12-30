@@ -43,15 +43,48 @@ Rails.application.routes.draw do
 
   get "sitemap.xml", to: "sitemaps#show", as: :sitemap, defaults: { format: "xml" }
 
+  namespace :harness do
+    root "conversations#show"
+    resources :credentials, except: :show
+    resources :bots, except: %i[ index show ] do
+      resource :configuration, only: %i[ edit update ]
+    end
+    resources :conversations, only: %i[ index show destroy ] do
+      post :search, on: :collection
+    end
+    resources :turns, only: %i[ create show ] do
+      post :retry, on: :member
+    end
+    resources :routines do
+      resource :pause, only: %i[ create destroy ]
+      resource :run, only: :create
+    end
+    resource :budget, only: %i[ edit update ]
+    resource :inbox, only: :show
+    resources :proposals, only: [] do
+      resource :draft, only: :create
+      resource :publication, only: :create
+      resource :dismissal, only: %i[ create destroy ]
+    end
+  end
+
   # --- Admin panel ---
   namespace :admin do
     root "dashboard#show"
+    resource :notification_read, only: %i[ create destroy ]
     resources :screens, only: %i[ index show create update destroy ] do
       resource :refresh, only: :create
     end
     resources :reservations, only: :index
     resource :income, only: %i[ show update ], controller: "income"
     resources :integrations, only: :index
+    resource :uiarc, only: :show, controller: "uiarc" do
+      member do
+        get :preview
+        get :licenses
+        get "thumbnails/:theme", action: :thumbnails, as: :thumbnails, format: false
+      end
+    end
     if Rails.env.development? || Rails.env.test?
       resource :airbnb_preview, only: %i[ show create destroy ] do
         get :tv

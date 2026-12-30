@@ -1,0 +1,51 @@
+<div class="studio-width compose-area">
+  <%= form_with url: harness_turns_path, class: "composer", data: { harness_target: "form" } do %>
+    <%= hidden_field_tag :conversation_id, @conversation.id if @conversation.persisted? %>
+    <%= hidden_field_tag :bot, @bot.key %>
+    <%= hidden_field_tag :request_id, SecureRandom.uuid %>
+    <% if @proposal %>
+      <%= hidden_field_tag :proposal_id, @proposal.id %>
+      <div class="selected-material">
+        <%= work_icon(@proposal.kind == "event" ? :calendar : :article) %>
+        <span><%= @proposal.data["title"] %></span>
+        <%= link_to chat_path(@bot), class: "work-tool", aria: { label: "Quitar selección" } do %><%= work_icon :x %><% end %>
+      </div>
+    <% end %>
+    <%= label_tag :prompt, "Mensaje para #{@bot.name}", class: "sr-only" %>
+    <%= text_area_tag :prompt, @prompt || (@proposal && proposal_prompt(@proposal)), required: true, maxlength: 4000, rows: 1,
+        placeholder: "Preguntá lo que quieras", data: { harness_target: "prompt", action: "input->harness#resize keydown->harness#keypress" } %>
+    <div class="composer-tools">
+      <details class="ideas" data-workspace-target="menu">
+        <summary class="work-tool" aria-label="Herramientas y sugerencias" title="Herramientas y sugerencias"><%= work_icon :add %></summary>
+        <div class="work-menu">
+          <p>Ideas para <%= @bot.name %></p>
+          <% HarnessHelper::PROFILES.fetch(@bot.role)[:prompts].each do |prompt| %>
+            <button class="work-item" type="button" data-action="harness#suggest"><%= prompt %></button>
+          <% end %>
+          <%= link_to edit_harness_bot_configuration_path(@bot.key), class: "work-item", data: { turbo_frame: "model-picker", action: "harness#configure" } do %>
+            <%= work_icon :settings %>Configurar modelo
+          <% end %>
+          <% unless @bot.built_in? %>
+            <%= link_to edit_harness_bot_path(@bot), class: "work-item" do %><%= work_icon :compose %>Editar bot<% end %>
+          <% end %>
+        </div>
+      </details>
+      <% if !@proposal && @bot.role == "seo" %>
+        <%= render "harness/conversations/material_picker", name: :post_id, label: "Elegir artículo o revisar el sitio",
+            options: article_options, blank: "Revisar el sitio" %>
+      <% elsif !@proposal && @bot.role == "writing" && (events = GuideEntry.events.published.upcoming).any? %>
+        <%= render "harness/conversations/material_picker", name: :event_id, label: "Evento de la guía",
+            options: options_from_collection_for_select(events, :id, :title_es, params[:event_id]), blank: "Elegir evento" %>
+      <% elsif @bot.role == "research" %>
+        <span class="web-search" title="Búsqueda web"><%= work_icon :globe %><span>Búsqueda web</span></span>
+      <% end %>
+      <%= render "harness/conversations/route", bot: @bot %>
+      <%= button_tag type: "submit", class: "send", aria: { label: "Enviar" }, title: "Enviar", disabled: !@bot.configured?, data: { harness_target: "send" } do %>
+        <%= work_icon :send %><span class="sr-only">Enviar</span>
+      <% end %>
+    </div>
+  <% end %>
+  <% if @conversation.persisted? %>
+    <p class="compose-note">El proveedor recibe hasta 6 intercambios previos. Evitá compartir datos de huéspedes.</p>
+  <% end %>
+</div>

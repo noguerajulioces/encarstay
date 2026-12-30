@@ -1,56 +1,54 @@
 <% content_for :title, "Suscriptores" %>
 
 <% labels = { "pending" => "Pendiente", "confirmed" => "Confirmado", "unsubscribed" => "Baja" } %>
-<% badges = { "pending" => "bg-amber-100 text-amber-800", "confirmed" => "bg-emerald-100 text-emerald-800", "unsubscribed" => "bg-sand-200 text-sand-600" } %>
 
-<div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-2xl font-semibold text-sand-900">Suscriptores</h1>
+<div class="host-heading">
+  <h1 class="host-title">Suscriptores</h1>
   <div class="flex flex-wrap gap-2">
     <%= button_to "Invitar huéspedes anteriores", admin_guest_invitations_path, method: :post,
           form: { data: { turbo_confirm: "Se enviará una invitación única a cada huésped anterior que no esté en la lista. ¿Continuar?" } },
-          class: "rounded-lg border border-sand-300 bg-white px-3 py-2 text-sm font-medium text-sand-800 hover:bg-sand-50 cursor-pointer" %>
+          class: "host-secondary" %>
     <%= link_to "Exportar CSV", admin_subscribers_path(format: :csv, status: params[:status]),
-          class: "rounded-lg border border-sand-300 bg-white px-3 py-2 text-sm font-medium text-sand-800 hover:bg-sand-50" %>
+          class: "host-secondary" %>
   </div>
 </div>
 
-<%# Status filter chips %>
-<div class="mt-4 flex flex-wrap gap-2 text-sm">
+<nav class="host-chips" aria-label="Estado de suscripción">
   <% total = @counts.values.sum %>
   <%= link_to "Todos (#{total})", admin_subscribers_path,
-        class: "rounded-full px-3 py-1.5 #{params[:status].blank? ? 'bg-sand-900 text-white' : 'bg-white border border-sand-200 text-sand-700 hover:bg-sand-50'}" %>
+        aria: { current: ("page" if params[:status].blank?) } %>
   <% %w[pending confirmed unsubscribed].each do |st| %>
     <%= link_to "#{labels[st]} (#{@counts[st].to_i})", admin_subscribers_path(status: st),
-          class: "rounded-full px-3 py-1.5 #{params[:status] == st ? 'bg-sand-900 text-white' : 'bg-white border border-sand-200 text-sand-700 hover:bg-sand-50'}" %>
+          aria: { current: ("page" if params[:status] == st) } %>
   <% end %>
-</div>
+</nav>
 
-<div class="mt-5 overflow-x-auto rounded-xl border border-sand-200 bg-white">
+<div class="host-sheet mt-5 overflow-x-auto">
   <% if @subscribers.empty? %>
-    <p class="p-6 text-sm text-sand-400">Todavía no hay suscriptores.</p>
+    <p class="p-6 text-sm text-sand-500">Todavía no hay suscriptores.</p>
   <% else %>
-    <table class="w-full text-sm">
-      <thead class="border-b border-sand-100 text-left text-xs uppercase tracking-wide text-sand-500">
+    <table class="host-table min-w-2xl">
+      <thead>
         <tr>
-          <th class="px-4 py-3 font-medium">Email</th>
-          <th class="px-4 py-3 font-medium">Estado</th>
-          <th class="px-4 py-3 font-medium">Origen</th>
-          <th class="px-4 py-3 font-medium">Idioma</th>
-          <th class="px-4 py-3 font-medium">Código anterior</th>
-          <th class="px-4 py-3 font-medium">Alta</th>
-          <th class="px-4 py-3"></th>
+          <th>Email</th>
+          <th>Estado</th>
+          <th>Origen</th>
+          <th>Idioma</th>
+          <th>Código anterior</th>
+          <th>Alta</th>
+          <th></th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-sand-100">
+      <tbody>
         <% @subscribers.each do |subscriber| %>
-          <tr class="hover:bg-sand-50">
-            <td class="px-4 py-3 text-sand-900"><%= subscriber.email %></td>
-            <td class="px-4 py-3">
-              <span class="rounded-full px-2.5 py-1 text-xs font-medium <%= badges[subscriber.status] %>"><%= labels[subscriber.status] %></span>
+          <tr>
+            <td class="text-sand-900"><%= subscriber.email %></td>
+            <td>
+              <%= work_status(subscriber.status, labels[subscriber.status]) %>
             </td>
-            <td class="px-4 py-3 text-sand-600"><%= subscriber.source %></td>
-            <td class="px-4 py-3 text-sand-600"><%= subscriber.locale.upcase %></td>
-            <td class="px-4 py-3">
+            <td class="text-sand-600"><%= subscriber.source %></td>
+            <td class="text-sand-600"><%= subscriber.locale.upcase %></td>
+            <td>
               <% if subscriber.discount_code %>
                 <span class="font-mono text-xs text-sand-700"><%= subscriber.discount_code %></span>
                 <% if subscriber.discount_redeemed_at %>
@@ -60,11 +58,11 @@
                 <span class="text-sand-300">—</span>
               <% end %>
             </td>
-            <td class="px-4 py-3 text-sand-500"><%= l subscriber.created_at.to_date, format: :short %></td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">
+            <td class="text-sand-500"><%= l subscriber.created_at.to_date, format: :short %></td>
+            <td class="text-right whitespace-nowrap">
               <%= button_to "Eliminar", admin_subscriber_path(subscriber, status: params[:status]), method: :delete,
                     form: { data: { turbo_confirm: "¿Eliminar este suscriptor?" } },
-                    class: "ml-2 text-xs text-rose-600 hover:underline cursor-pointer" %>
+                    class: "ml-2 text-xs text-rose-700 hover:underline cursor-pointer" %>
             </td>
           </tr>
         <% end %>

@@ -1,0 +1,33 @@
+<% content_for :title, "Historial" %>
+<% content_for :heading do %><%= link_to "Equipo de bots", harness_root_path, class: "work-title" %><% end %>
+<section class="studio-page studio-width">
+  <div class="settings-title">
+    <h1>Historial</h1>
+    <button class="work-pill" data-action="harness#search"><%= work_icon :search %>Buscar chats</button>
+  </div>
+  <% if @conversations.empty? %>
+    <div class="studio-empty">
+      <%= work_icon :history %>
+      <p>Cuando le escribas a un bot, vas a poder retomar el chat desde acá.</p>
+      <%= link_to "Nuevo chat", harness_root_path, class: "studio-button" %>
+    </div>
+  <% end %>
+  <% @conversations.first(30).each do |conversation| %>
+    <div class="settings-row">
+      <%= work_icon :chat %>
+      <%= link_to harness_conversation_path(conversation), class: "history-link" do %>
+        <strong><%= conversation.title %></strong>
+        <small><%= l(conversation.updated_at, format: :short) %></small>
+      <% end %>
+      <%= button_to harness_conversation_path(conversation), method: :delete, class: "work-tool studio-delete", title: "Eliminar chat",
+          aria: { label: "Eliminar #{conversation.title}" },
+          form: { data: { turbo_confirm: "¿Eliminar este chat y sus propuestas? Los borradores guardados en el panel se conservan." } } do %>
+        <%= work_icon :trash %>
+      <% end %>
+    </div>
+  <% end %>
+  <div class="form-actions">
+    <%= link_to "Más recientes", harness_conversations_path(page: @page - 1), class: "studio-link" if @page > 1 %>
+    <%= link_to "Más antiguas", harness_conversations_path(page: @page + 1), class: "studio-link" if @conversations.size > 30 %>
+  </div>
+</section>

@@ -1,0 +1,51 @@
+<% content_for :title, @conversation.title.presence || @bot&.name || "Chat" %>
+<% content_for :heading do %>
+  <details class="bot-switch" data-workspace-target="menu">
+    <summary class="work-title" aria-label="Cambiar de bot">
+      <%= bot_icon(@bot.role) if @bot %><span><%= @bot&.name || "Elegir bot" %></span><%= work_icon :chevron_down %>
+    </summary>
+    <div class="work-menu">
+      <% team.each do |bot| %>
+        <%= link_to chat_path(bot, proposal: @proposal), class: "work-item" do %>
+          <%= bot_icon(bot.role) %><span><%= bot.name %></span>
+          <%= work_icon :check if @bot&.key == bot.key %>
+        <% end %>
+      <% end %>
+      <%= link_to new_harness_bot_path, class: "work-item" do %><%= work_icon :add %>Crear bot<% end %>
+    </div>
+  </details>
+<% end %>
+<% content_for :actions do %>
+  <% if @bot %>
+    <%= link_to edit_harness_bot_configuration_path(@bot.key), class: "work-tool", title: "Configurar modelo", aria: { label: "Configurar modelo" },
+        data: { turbo_frame: "model-picker", action: "harness#configure" } do %><%= work_icon :settings %><% end %>
+  <% end %>
+  <%= link_to harness_root_path(bot: @bot&.key), class: "work-tool work-mobile", title: "Nuevo chat", aria: { label: "Nuevo chat" } do %><%= work_icon :compose %><% end %>
+<% end %>
+
+<% if @conversation.persisted? %>
+  <div class="studio-chat">
+    <h1 class="sr-only"><%= @conversation.title %></h1>
+    <div class="studio-log" data-harness-target="log" data-action="turbo:before-frame-render->harness#trackReading turbo:frame-render->harness#revealAnswer">
+      <div class="studio-width transcript" role="log" aria-label="Mensajes de la conversación">
+        <%= render partial: "harness/turns/turn", collection: @conversation.turns.order(:id).includes(:proposals, :credential), as: :turn %>
+      </div>
+    </div>
+    <% if @bot %>
+      <%= render "harness/conversations/composer" %>
+    <% else %>
+      <p class="missing-bot">Se eliminó el bot de este chat. Para continuar, elegí otro bot en el menú.</p>
+    <% end %>
+  </div>
+<% else %>
+  <div class="studio-chat welcome">
+    <h1><%= @bot.built_in? ? HarnessHelper::PROFILES.fetch(@bot.role)[:heading] : @bot.name %></h1>
+    <%= render "harness/conversations/composer" %>
+  </div>
+<% end %>
+<dialog class="studio-dialog" data-harness-target="picker" aria-label="Configurar modelo" data-action="click->harness#backdrop close->harness#clearPicker">
+  <div>
+    <button type="button" class="work-tool dialog-close" aria-label="Cerrar configuración" data-action="harness#close"><%= work_icon :x %></button>
+    <%= turbo_frame_tag "model-picker" do %><p role="status">Cargando…</p><% end %>
+  </div>
+</dialog>

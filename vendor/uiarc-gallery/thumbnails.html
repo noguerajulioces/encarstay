@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Miniaturas UIArc</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; display:grid; grid-template-columns:repeat(4,384px); grid-auto-rows:216px; width:1536px; height:1080px; overflow:hidden }
+div { position:relative; overflow:hidden }
+iframe { position:absolute; inset:0; transform-origin:0 0; border:0; pointer-events:none }
+</style>
+<body role="main">
+<script type="module">
+const params = new URLSearchParams(location.search)
+const sheet = Number(params.get("sheet"))
+const theme = params.get("theme")==="dark" ? "dark" : "light"
+const response = await fetch("dist/preview.html.gz")
+const text = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).text()
+const {items} = await (await fetch("../uiarc/registry.json")).json()
+const pieces = items.filter(item => item.type !== "registry:item").slice(sheet*20,sheet*20+20)
+const background = theme === "dark" ? "#242426" : "#f6f6f7"
+document.body.style.background = background
+const width = {
+  "action-button":316,"action-swap":320,"hold-to-confirm":320,"button":365,"dropdown-menu":330,"drawer":312,"dialog":342,"bottom-sheet":346,
+  "checkbox":360,"switch":360,"reactions":390,"avatar-group":386,"tree-view":456,"card":625,"metric-card":446,"empty-state":520,"accordion":506,
+  "copy-button":300,"context-menu":406,"theme-switch":292,"theme-switch-rise":292,"theme-switch-split":292,"popover":315,
+  "notification-center":1020,"tooltip":345,"hover-card":333,"select":364,"rating":302,"radio-group":396,"input":366,"input-group":356,
+  "gauge":610,"animated-counter":426,"code-block":654,"pagination":608,"sortable-data-table":795,"card-stack":690,"image-compare":598,"carousel":660,
+  "bar-chart":650,"activity-heatmap":760,"line-chart":697,"brush-chart":735,"streamgraph":680,"donut-chart":546,"treemap":697,"ridgeline":726,
+  "slope-chart":690,"waffle-chart":612,"json-viewer":821,"tree-table":655,"chat-thread":775,"plan-matrix":898,"signature-pad":702,"calendar":718,"file-dropzone":575,"tabs":490,"search-field":472,
+  "kbd":620,"reorderable-list":638,"usage-meter":530,"timeline":661,"cookie-consent":596,"status-dot":414,"stepper":564,"countdown":396,"empty-states":918,"login-centered":950,"signup-form":1120,"faq-section":815,
+  "site-footer":966,"contact-section":1050,"logo-marquee":668,"page-header":1090,"plan-comparison":1164,"comparison-table":1258,
+  "command-palette":736,"stats-band":850,"cta-section":850,"color-picker":340,"rich-text-editor":625,"phone-input":380,"radio-cards":702
+}
+const loaded = new Set()
+window.addEventListener("message",event=>{
+  if(event.data?.type!=="example-ready") return
+  loaded.add(event.data.name)
+  if(loaded.size===pieces.length) setTimeout(()=>{document.title="Lista · "+theme+" · "+sheet+" · "+loaded.size; document.body.setAttribute("aria-label",document.title)},1250)
+})
+for(const {name,categories} of pieces) {
+  const size = width[name] || 450
+  const slot = document.createElement("div")
+  const frame = document.createElement("iframe")
+  frame.title = name
+  frame.setAttribute("sandbox","allow-scripts")
+  frame.width = size
+  frame.height = Math.round(size*9/16)
+  frame.style.transform = "scale("+384/size+")"
+  const extra = "<style>html {background:"+background+"!important;overflow:hidden}html body #root{padding:14px 20px!important;justify-content:safe center!important}html .demo{max-width:100%;}html[data-example=cookie-consent] .hint{transform:translateY(-60px)}*{scrollbar-width:none}</style>"
+  frame.srcdoc = text.replace("__EXAMPLE__",name).replace("__CATEGORY__",categories[0]).replace("__THEME__",theme).replace("</head>",extra+"</head>")
+  slot.append(frame)
+  document.body.append(slot)
+}
+</script></html>

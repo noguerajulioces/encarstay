@@ -64,6 +64,10 @@ class AirbnbAgenda
     end
   end
 
+  def connected?
+    @homes.any?
+  end
+
   def synced
     @current.size
   end

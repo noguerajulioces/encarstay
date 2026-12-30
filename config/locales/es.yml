@@ -47,6 +47,27 @@ es:
 
   activerecord:
     attributes:
+      harness/bot:
+        name: "Nombre"
+        instructions: "Instrucciones"
+        role: "Perfil"
+        model_id: "Modelo"
+      harness/credential:
+        name: "Nombre"
+        provider: "Proveedor"
+        api_key: "Clave de API"
+      harness/routine:
+        name: "Nombre"
+        bot: "El bot"
+        prompt: "El pedido"
+        days: "Días"
+        hour: "Hora"
+      harness/budget:
+        limit: "El tope"
+        limit_cents: "El tope"
+      harness/turn:
+        prompt: "Mensaje"
+        request_id: "Solicitud"
       booking:
         check_in: "Llegada"
         check_out: "Salida"
@@ -58,6 +79,13 @@ es:
         applied_discount_code: "Código de descuento"
     errors:
       models:
+        harness/credential:
+          attributes:
+            name:
+              taken: "ya se usó para este proveedor. Elegí otro nombre."
+              too_long: "no puede superar los %{count} caracteres"
+            provider:
+              inclusion: "no está disponible"
         booking:
           attributes:
             check_out:

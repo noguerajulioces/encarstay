@@ -1,0 +1,41 @@
+<dialog class="uiarc-dialog" aria-labelledby="uiarc-title" aria-describedby="uiarc-purpose"
+    data-uiarc-target="dialog" data-action="close->uiarc#clear click->uiarc#backdrop keydown.left->uiarc#previous keydown.right->uiarc#next">
+  <header>
+    <div class="uiarc-caption" aria-live="polite">
+      <h2 class="host-subtitle" id="uiarc-title" data-uiarc-target="title"></h2>
+      <p id="uiarc-purpose" data-uiarc-target="purpose"></p>
+    </div>
+    <div class="uiarc-tools">
+      <button type="button" class="work-tool uiarc-bookmark" data-uiarc-target="bookmark" data-action="uiarc#save"
+          aria-label="Guardar ejemplo" aria-pressed="false" title="Guardar en este navegador"><%= work_icon :bookmark %></button>
+      <button type="button" class="work-tool uiarc-mobile" data-uiarc-target="mobile" data-action="uiarc#resize"
+          aria-label="Vista de celular" aria-pressed="false" title="Vista de celular"><%= work_icon :mobile %></button>
+      <button type="button" class="work-tool" data-uiarc-target="dark" data-action="uiarc#theme"
+          aria-label="Modo oscuro del ejemplo" aria-pressed="false" title="Modo oscuro del ejemplo"><%= work_icon :moon %></button>
+      <button type="button" class="work-tool" data-action="uiarc#restart"
+          aria-label="Reiniciar ejemplo" title="Reiniciar ejemplo"><%= work_icon :restart %></button>
+      <button type="button" class="work-tool" data-action="uiarc#close"
+          aria-label="Cerrar ejemplo" title="Cerrar ejemplo" autofocus><%= work_icon :x %></button>
+    </div>
+  </header>
+  <div class="uiarc-stage" data-uiarc-target="stage">
+    <div class="uiarc-progress" data-uiarc-target="progress" role="status">Cargando ejemplo…</div>
+    <template data-uiarc-target="frameTemplate">
+      <iframe sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+    </template>
+  </div>
+  <footer>
+    <div class="uiarc-info">
+      <span>Datos de ejemplo<span data-uiarc-target="area"></span></span>
+      <a data-uiarc-target="source" data-base="https://github.com/kuratlielia/uiarc/blob/<%= UiarcGallery::REVISION %>/"
+          target="_blank" rel="noopener noreferrer">Código <%= work_icon :external_link %></a>
+    </div>
+    <div class="uiarc-step">
+      <button type="button" class="work-tool" data-action="uiarc#previous"
+          aria-label="Ejemplo anterior" title="Anterior"><%= work_icon :chevron_left %></button>
+      <span data-uiarc-target="position"></span>
+      <button type="button" class="work-tool" data-action="uiarc#next"
+          aria-label="Ejemplo siguiente" title="Siguiente"><%= work_icon :chevron_right %></button>
+    </div>
+  </footer>
+</dialog>

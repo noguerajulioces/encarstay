@@ -1,0 +1,118 @@
+#!/usr/bin/env ruby
+
+require "fileutils"
+require "json"
+require "pathname"
+
+ROOT = Pathname(__dir__).join("../vendor/uiarc").realpath
+KINDS = { "registry:ui" => "components", "registry:block" => "blocks", "registry:item" => "foundations" }
+EXPECTED = { "components" => 124, "blocks" => 15, "foundations" => 2 }
+USAGE = "bin/uiarc [NAME | --check | export NAME NEW_DIRECTORY]"
+
+Item = Data.define(:name, :kind, :category, :description, :files, :requires, :packages)
+registry = JSON.parse((ROOT / "registry.json").read)
+ITEMS = registry.fetch("items").to_h do |row|
+  requires = row.fetch("registryDependencies", []).map do |url|
+    url.delete_prefix("#{registry.fetch('homepage')}/r/").delete_suffix(".json")
+  end
+  files = row.fetch("files").map { it.fetch("path") }
+  item = Item.new(row.fetch("name"), KINDS.fetch(row.fetch("type")), row.fetch("categories").first,
+    row.fetch("description"), files, requires, row.fetch("dependencies"))
+  [ item.name, item ]
+end
+abort "Duplicate UIArc names in registry.json" unless ITEMS.size == registry.fetch("items").size
+
+def dependencies(name, parents = [])
+  abort "Circular UIArc dependency in #{(parents + [ name ]).join(' -> ')}" if parents.include?(name)
+  item = ITEMS.fetch(name) { abort "Unknown UIArc item #{name.inspect}. Run bin/uiarc to list names." }
+  [ item ] + item.requires.flat_map { |dep| dependencies(dep, parents + [ name ]) }
+end
+
+def check_imports(files, packages)
+  files.grep(/\.tsx?$/).each do |file|
+    imports = (ROOT / file).read.scan(/^(?:import|export|\})\s+(?:.*?\bfrom\s+)?["']([^"']+)["']/).flatten
+    imports.each do |source|
+      if source.start_with?("@/", ".")
+        path = source.start_with?("@/") ? source.delete_prefix("@/") : File.join(File.dirname(file), source)
+        path = Pathname(path).cleanpath.to_s
+        next if [ path, "#{path}.tsx", "#{path}.ts" ].intersect?(files)
+      else
+        next if (packages + %w[react react-dom]).any? { |pkg| source == pkg || source.start_with?("#{pkg}/") }
+      end
+      abort "Unresolved import #{source} in #{file}"
+    end
+  end
+end
+
+def bundle(name)
+  items = (dependencies(name) + dependencies("arc-foundation")).uniq
+  files = items.flat_map(&:files).uniq
+  packages = items.flat_map(&:packages).uniq.sort
+  check_imports(files, packages)
+  [ items, files, packages ]
+end
+
+def export(files, destination)
+  destination.mkdir
+  (files + [ "LICENSE" ]).each do |path|
+    target = destination / path
+    target.dirname.mkpath
+    FileUtils.cp(ROOT / path, target)
+  end
+  puts "Exported #{files.size} source files and LICENSE to #{destination}."
+  puts 'Map @/ to this directory and import "@/registry/foundation.css" once in your React app.'
+rescue Errno::EEXIST
+  abort "Destination #{destination} already exists. Choose a new directory."
+end
+
+begin
+  groups = ITEMS.values.group_by(&:kind)
+  counts = groups.transform_values(&:size)
+  abort "Unexpected UIArc counts #{counts.inspect}" unless counts == EXPECTED
+  sources = ITEMS.values.flat_map(&:files).uniq
+  sources.each do |path|
+    abort "Invalid UIArc path #{path}" unless path.match?(%r{\A(?:registry|lib)/(?:[\w-]+/)*[\w.-]+\.(?:tsx?|css)\z})
+  end
+  (sources + [ "LICENSE" ]).each do |path|
+    source = ROOT / path
+    abort "Missing or unsafe UIArc file #{path}" unless source.file? && source.realpath == source
+  end
+
+  case ARGV
+  in []
+    puts USAGE
+    EXPECTED.each_key do |kind|
+      puts "\n#{counts.fetch(kind)} #{kind}"
+      groups.fetch(kind).group_by(&:category).each do |category, items|
+        puts "  #{category}" if kind == "components"
+        items.map(&:name).sort.each_slice(3) { |row| puts "    #{row.map { it.ljust(25) }.join.rstrip}" }
+      end
+    end
+  in [ "--check" ]
+    abort "Expected 287 source files, found #{sources.size}" unless sources.size == 287
+    ITEMS.values.group_by { it.files.first }.each_value do |aliases|
+      next if aliases.map { [ it.files, it.requires, it.packages ] }.uniq.one?
+      abort "Inconsistent UIArc aliases #{aliases.map(&:name).join(', ')}"
+    end
+    ITEMS.each_key { |name| bundle(name) }
+    puts "Verified #{counts.map { |kind, count| "#{count} #{kind}" }.join(', ')} and #{sources.size} source files."
+  in [ "export", name, directory ]
+    _, files, packages = bundle(name)
+    export(files, Pathname(directory))
+    puts "Packages  #{packages.join(', ')}" unless packages.empty?
+  in [ name ]
+    items, files, packages = bundle(name)
+    puts name, items.first.description
+    unless items.first.kind == "foundations"
+      prefix = items.first.kind == "blocks" ? "blocks/" : ""
+      puts "Preview       #{registry.fetch("homepage")}/components/#{prefix}#{name}"
+    end
+    puts "Dependencies  #{items.drop(1).map(&:name).join(', ')}"
+    puts "Packages      #{packages.empty? ? 'none' : packages.join(', ')}"
+    puts "Files", files.map { "  vendor/uiarc/#{it}" }
+  else
+    abort USAGE
+  end
+rescue SystemCallError => error
+  abort error.message
+end

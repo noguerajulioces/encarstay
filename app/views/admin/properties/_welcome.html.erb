@@ -1,7 +1,7 @@
-<fieldset id="welcome" class="rounded-xl bg-white border border-sand-200 p-5 space-y-4">
-  <h2 class="font-semibold">Bienvenida en TV</h2>
+<fieldset id="welcome" class="host-panel space-y-4">
+  <h2 class="host-subtitle">Bienvenida en TV</h2>
   <p class="text-sm text-sand-600">Hora de Paraguay. Cuando Airbnb informa otros horarios en la confirmación, se usan los del correo.</p>
-  <% input = "mt-1 w-full rounded-lg border border-sand-300 px-3 py-2 text-base" %>
+  <% input = "host-field mt-1 w-full" %>
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm font-medium">
     <label>Entrada <%= form.time_field :arrival_time, required: true, value: property.arrival_time, class: input %></label>
     <label>Salida <%= form.time_field :departure_time, required: true, value: property.departure_time, class: input %></label>

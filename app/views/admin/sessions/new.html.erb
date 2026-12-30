@@ -1,20 +1,32 @@
 <% content_for :title, "Ingresar" %>
-
-<div class="w-full max-w-sm">
-  <div class="text-center mb-6">
-    <%= image_tag "encar-stays-lockup-green.png", alt: "Encar Stays", class: "h-14 w-auto mx-auto mb-6" %>
-    <h1 class="mt-3 text-xl font-semibold text-sand-900">Panel del anfitrión</h1>
-  </div>
-
-  <%= form_with url: admin_session_path, method: :post, class: "bg-white rounded-2xl border border-sand-200 p-6 space-y-4" do %>
-    <div>
-      <label class="block text-sm font-medium text-sand-700 mb-1">Email</label>
-      <%= email_field_tag :email, params[:email], required: true, autofocus: true, class: "w-full rounded-lg border-sand-300 border px-3 py-2" %>
-    </div>
-    <div>
-      <label class="block text-sm font-medium text-sand-700 mb-1">Contraseña</label>
-      <%= password_field_tag :password, nil, required: true, class: "w-full rounded-lg border-sand-300 border px-3 py-2" %>
-    </div>
-    <%= submit_tag "Ingresar", class: "w-full rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-medium px-4 py-2.5 cursor-pointer" %>
+<svg class="work-rings" aria-hidden="true">
+  <svg x="50%" y="50%" overflow="visible">
+    <path d="M-2400 0H2400 M0 -2400V2400" />
+    <% 14.times do |index| %>
+      <circle r="<%= 224 + index * 60 %>" />
+    <% end %>
+  </svg>
+</svg>
+<header>
+  <%= workspace_logo_link(root_path) %>
+  <%= link_to root_path, class: "work-return" do %>Volver al sitio <%= work_icon :external_link %><% end %>
+</header>
+<section aria-labelledby="login-title">
+  <h1 id="login-title">Panel del anfitrión</h1>
+  <% if request.post? && alert %>
+    <div class="work-flash"><%= render "shared/flash_messages" %></div>
+  <% else %>
+    <p role="status"><%= notice || alert || "Ingresá con tu cuenta de administrador." %></p>
   <% end %>
-</div>
+  <%= form_with url: admin_session_path, method: :post do %>
+    <div>
+      <%= label_tag :email, "Email" %>
+      <%= email_field_tag :email, params[:email], required: true, autofocus: true, autocomplete: "username", autocapitalize: "none" %>
+    </div>
+    <div>
+      <%= label_tag :password, "Contraseña" %>
+      <%= password_field_tag :password, nil, required: true, autocomplete: "current-password" %>
+    </div>
+    <%= submit_tag "Ingresar" %>
+  <% end %>
+</section>

@@ -5,13 +5,30 @@
     <div><h1>Reservas</h1><small>Airbnb · Historial y correos · USD</small></div>
     <%= link_to "Ver propiedad →", admin_property_path(@home), class: "host-link" if @home %>
   </div>
+  <% upcoming = "En curso y próximas" %>
   <%= form_with url: admin_reservations_path, method: :get, class: "stay-filters" do %>
     <%= search_field_tag :q, @query, placeholder: "Huésped o código", aria: { label: "Huésped o código" }, maxlength: 100 %>
     <%= select_tag :listing, options_for_select(@listings, @listing), include_blank: "Todas las propiedades", aria: { label: "Propiedad" }, onchange: "this.form.requestSubmit()" %>
     <%= select_tag :state, options_for_select(AirbnbReservationRegister::STATES.invert, @state), include_blank: "Todos los estados", aria: { label: "Estado" }, onchange: "this.form.requestSubmit()" %>
-    <%= select_tag :period, options_for_select([["En curso y próximas", "next"]] + @years, @period), include_blank: "Todas las fechas", aria: { label: "Llegada" }, onchange: "this.form.requestSubmit()" %>
+    <%= select_tag :period, options_for_select([[upcoming, "next"]] + @years, @period), include_blank: "Todas las fechas", aria: { label: "Llegada" }, onchange: "this.form.requestSubmit()" %>
     <button class="host-action">Buscar</button>
     <%= link_to "Limpiar", admin_reservations_path, class: "host-link" %>
+  <% end %>
+  <% if @filters.any? %>
+    <% chips = {
+      listing: ["Propiedad", @listing],
+      state: ["Estado", AirbnbReservationRegister::STATES[@state&.to_sym]],
+      period: ["Llegada", @period == "next" ? upcoming : @period],
+      q: ["Búsqueda", @query]
+    } %>
+    <div class="host-chips stay-active" role="group" aria-label="Filtros activos">
+      <% chips.slice(*@filters.keys).each do |key, (label, value)| %>
+        <%= link_to admin_reservations_path(@filters.except(key)), aria: { label: "Quitar filtro #{label} · #{value}" } do %>
+          <span><%= label %> · <strong><%= value %></strong></span>
+          <%= work_icon :x %>
+        <% end %>
+      <% end %>
+    </div>
   <% end %>
   <%= render "summary", rows: @rows %>
   <%= render "table", rows: @items, show_listing: true %>

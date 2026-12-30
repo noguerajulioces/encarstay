@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000008) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -256,11 +256,125 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000004) do
     t.string "title_es"
     t.string "title_pt"
     t.datetime "updated_at", null: false
+    t.string "source_url"
     t.index ["category_id"], name: "index_guide_entries_on_category_id"
     t.index ["kind", "featured"], name: "index_guide_entries_on_kind_and_featured"
     t.index ["kind", "published"], name: "index_guide_entries_on_kind_and_published"
     t.index ["slug"], name: "index_guide_entries_on_slug", unique: true
     t.index ["starts_at"], name: "index_guide_entries_on_starts_at"
+  end
+
+  create_table "harness_bots", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "name", null: false
+    t.string "role", null: false
+    t.text "instructions", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "built_in", default: false, null: false
+    t.integer "credential_id"
+    t.string "model_id"
+    t.index ["credential_id"], name: "index_harness_bots_on_credential_id"
+    t.index ["user_id", "role"], name: "one_builtin_per_role", unique: true, where: "built_in = 1"
+    t.index ["user_id"], name: "index_harness_bots_on_user_id"
+    t.check_constraint "(credential_id IS NULL) = (model_id IS NULL)", name: "bot_route"
+  end
+
+  create_table "harness_budgets", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "limit_cents", default: 1000, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_harness_budgets_on_user_id", unique: true
+  end
+
+  create_table "harness_conversations", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "title", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_harness_conversations_on_user_id"
+  end
+
+  create_table "harness_credentials", force: :cascade do |t|
+    t.string "provider", null: false
+    t.string "name", null: false
+    t.text "encrypted_api_key"
+    t.datetime "revoked_at"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["provider", "name"], name: "index_harness_credentials_on_provider_and_name", unique: true
+    t.check_constraint "(revoked_at IS NULL) = (encrypted_api_key IS NOT NULL)", name: "active_credential_has_key"
+  end
+
+  create_table "harness_proposals", force: :cascade do |t|
+    t.integer "turn_id", null: false
+    t.string "kind", null: false
+    t.json "data", null: false
+    t.integer "record_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "dismissed_at"
+    t.index ["turn_id"], name: "index_harness_proposals_on_turn_id"
+  end
+
+  create_table "harness_routines", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "bot_id", null: false
+    t.string "name", null: false
+    t.text "prompt", null: false
+    t.json "days", default: [], null: false
+    t.integer "hour", null: false
+    t.datetime "next_run_at", null: false
+    t.datetime "paused_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bot_id"], name: "index_harness_routines_on_bot_id"
+    t.index ["next_run_at"], name: "index_harness_routines_on_next_run_at"
+    t.index ["user_id"], name: "index_harness_routines_on_user_id"
+  end
+
+  create_table "harness_turns", force: :cascade do |t|
+    t.integer "conversation_id", null: false
+    t.integer "user_id", null: false
+    t.string "request_id", null: false
+    t.string "bot_key", null: false
+    t.string "bot_name", null: false
+    t.string "role", null: false
+    t.text "instructions"
+    t.text "prompt", null: false
+    t.json "reference", default: {}, null: false
+    t.string "status", default: "queued", null: false
+    t.integer "lock_version", default: 0, null: false
+    t.text "answer"
+    t.string "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "credential_id"
+    t.string "model_id"
+    t.integer "credential_version"
+    t.integer "routine_id"
+    t.integer "attempts", default: 1, null: false
+    t.index ["conversation_id"], name: "index_harness_turns_on_conversation_id"
+    t.index ["conversation_id"], name: "one_active_turn_per_conversation", unique: true, where: "status IN ('queued', 'running')"
+    t.index ["credential_id"], name: "index_harness_turns_on_credential_id"
+    t.index ["routine_id"], name: "index_harness_turns_on_routine_id"
+    t.index ["user_id", "request_id"], name: "index_harness_turns_on_user_id_and_request_id", unique: true
+    t.check_constraint "(credential_id IS NULL) = (model_id IS NULL) AND (credential_id IS NULL) = (credential_version IS NULL)", name: "turn_route"
+  end
+
+  create_table "harness_usages", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "turn_id"
+    t.string "model_id", null: false
+    t.integer "input_tokens"
+    t.integer "output_tokens"
+    t.integer "searches", default: 0, null: false
+    t.integer "cost_micros"
+    t.datetime "created_at", null: false
+    t.index ["turn_id"], name: "index_harness_usages_on_turn_id"
+    t.index ["user_id", "created_at"], name: "index_harness_usages_on_user_id_and_created_at"
   end
 
   create_table "photos", force: :cascade do |t|
@@ -451,6 +565,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000004) do
     t.string "name", null: false
     t.string "password_digest", null: false
     t.datetime "updated_at", null: false
+    t.json "read_sync_notifications", default: [], null: false
     t.index ["email"], name: "index_users_on_email", unique: true
   end
 
@@ -462,6 +577,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000004) do
   add_foreign_key "calendar_sources", "properties"
   add_foreign_key "external_events", "calendar_sources"
   add_foreign_key "guide_entries", "categories"
+  add_foreign_key "harness_bots", "harness_credentials", column: "credential_id"
+  add_foreign_key "harness_bots", "users", on_delete: :cascade
+  add_foreign_key "harness_budgets", "users", on_delete: :cascade
+  add_foreign_key "harness_conversations", "users", on_delete: :cascade
+  add_foreign_key "harness_proposals", "harness_turns", column: "turn_id", on_delete: :cascade
+  add_foreign_key "harness_routines", "harness_bots", column: "bot_id", on_delete: :cascade
+  add_foreign_key "harness_routines", "users", on_delete: :cascade
+  add_foreign_key "harness_turns", "harness_conversations", column: "conversation_id", on_delete: :cascade
+  add_foreign_key "harness_turns", "harness_credentials", column: "credential_id"
+  add_foreign_key "harness_turns", "users", on_delete: :cascade
+  add_foreign_key "harness_usages", "harness_turns", column: "turn_id", on_delete: :nullify
+  add_foreign_key "harness_usages", "users", on_delete: :cascade
   add_foreign_key "photos", "properties"
   add_foreign_key "posts", "categories"
   add_foreign_key "property_amenities", "amenities"

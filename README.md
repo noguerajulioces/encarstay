@@ -20,6 +20,13 @@ name only when a recent calendar entry matches a verified confirmation.
 See [the catalog, host panel and integrations](docs/INTEGRACION_TV.md) and
 [TV setup and daily use](docs/TELEVISORES.md). Both guides are in Spanish.
 
+Hosts can open **Equipo de bots** at `/harness` to research local events,
+write blog drafts and review content for search engines and AI answers.
+Open **Claves de API** in the sidebar to add an encrypted, shared credential.
+Each host chooses a credential and model per bot. The [setup and usage
+guide](docs/BOTS.md) covers RubyLLM, web search with Anthropic or OpenAI,
+text models from Gemini and OpenRouter, and how to review drafts.
+
 ## Stack
 
 Ruby 4.0.10 · Rails 8.1 · SQLite · Hotwire (Turbo + Stimulus) · Tailwind ·
@@ -109,6 +116,7 @@ docs/                project documentation
 
 ## Documentation
 
+- [UIArc components and blocks for the admin panel and bot workspace](vendor/uiarc/README.md)
 - [Operations and integration](docs/INTEGRACION_TV.md)
 - [TV setup](docs/TELEVISORES.md)
 - [Historical architecture](docs/DOCUMENTATION.md)

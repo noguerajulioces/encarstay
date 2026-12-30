@@ -12,6 +12,72 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
   test "the admin area requires signing in" do
     get admin_root_path
     assert_redirected_to new_admin_session_path
+    follow_redirect!
+    assert_select "link[rel=stylesheet][href*='/arc-']", count: 1
+    assert_select "[role=status]", "Iniciá sesión para continuar."
+    assert_select "form[action=?]", admin_session_path do
+      assert_select "input[type=email][autocomplete=username][required]"
+      assert_select "input[type=password][autocomplete=current-password][required]"
+    end
+  end
+
+  test "sign-in errors keep the email and clear the password" do
+    post admin_session_path, params: { email: users(:admin).email, password: "incorrect" }
+    assert_response :unprocessable_entity
+    assert_select "[role=alert]", "Email o contraseña incorrectos."
+    assert_select "input[type=email][value=?]", users(:admin).email
+    assert_select "input[type=password][value]", count: 0
+  end
+
+  test "the horizontal Encar Stays logo links to the right home from each private area" do
+    get new_admin_session_path
+    assert_select "a.work-mark[href=?] img[alt='Encar Stays'][src*='encar-stays-lockup-green']", root_path
+
+    sign_in
+    [ admin_root_path, harness_root_path ].each do |path|
+      get path
+      assert_select ".work-sidebar a.work-mark[href=?]", path, text: "" do
+        assert_select "img[alt='Encar Stays'][src*='encar-stays-lockup-green']", count: 1
+      end
+    end
+  end
+
+  test "workspace preferences apply on the first render of both private areas only" do
+    sign_in
+    get admin_root_path
+    assert_select "body.work-dark, .work-layout.is-compact", count: 0
+
+    cookies[:work_theme] = "dark"
+    cookies[:work_sidebar] = "compact"
+    [ admin_root_path, harness_root_path, harness_credentials_path ].each do |path|
+      get path
+      assert_response :success
+      assert_includes response.headers.fetch("Cache-Control"), "no-store"
+      assert_select "meta[name=turbo-cache-control][content=no-cache]"
+      assert_select "link[rel=stylesheet][href*='/arc-']", count: 1
+      assert_select "body.workspace.work-dark .work-layout.is-compact" do
+        assert_select "button[role=switch][aria-checked=true]", text: /Modo oscuro/
+        assert_select "a[href=?]", harness_credentials_path, text: /Claves de API/
+      end
+    end
+    get root_path
+    assert_response :success
+    assert_select "body.workspace, .work-layout, link[rel=stylesheet][href*=workspace], link[rel=stylesheet][href*='/arc-']", count: 0
+  end
+
+  test "saving and deleting in admin editors use separate forms in the browser" do
+    sign_in
+    category = Category.create!(name_es: "Festivales")
+    user = User.create!(name: "Otra", email: "otra@example.org", password: "secret123", password_confirmation: "secret123")
+
+    [ edit_admin_category_path(category), edit_admin_user_path(user) ].each do |path|
+      get path
+      assert_response :success
+      forms = Nokogiri::HTML5(response.body).css("main form")
+      assert_equal [ [ "patch" ], [ "delete" ] ], forms.map { |form| form.css("input[name=_method]").map { |input| input["value"] } }
+      assert_equal forms.first["action"], forms.last["action"]
+      assert forms.last["data-turbo-confirm"].present?
+    end
   end
 
   test "every admin page renders" do
@@ -224,6 +290,35 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the calendar blocks nights up to the release date and asks before removing the block" do
+    sign_in
+    start = Date.current.next_month.change(day: 12)
+    finish = start + 2
+    post admin_blocks_path, params: { property_id: @property.id, starts_on: start, ends_on: finish }
+    block = @property.blocks.last
+
+    get admin_calendar_path(month: start.strftime("%Y-%m"))
+    assert_select "form[action=?]", admin_blocks_path do
+      assert_select "input[type=date][name=starts_on][required]"
+      assert_select "input[type=date][name=ends_on][required]"
+      assert_select "label[for=ends_on]", /sin incluir/
+      assert_select "table[role=grid][aria-multiselectable=true]"
+    end
+    assert_select "tr[data-property=?]", @property.slug do
+      assert_select "td[data-night=maintenance][data-date=?]", start.iso8601
+      assert_select "td[data-night=maintenance][data-date=?]", (start + 1).iso8601
+      assert_select "td[data-night=maintenance][data-date=?]", finish.iso8601, count: 0
+    end
+    assert_select "li", /2 noches/
+    assert_select "li details:not([open])" do
+      assert_select "summary", /Cancelar/
+      assert_select "form[action=?]", admin_block_path(block) do
+        assert_select "input[name=_method][value=delete]"
+        assert_select "button[type=submit]", "Confirmar eliminación"
+      end
+    end
+  end
+
   test "blocking and unblocking dates" do
     sign_in
     assert_difference "Block.count", 1 do
@@ -235,6 +330,79 @@ class AdminFlowTest < ActionDispatch::IntegrationTest
     assert_difference "Block.count", -1 do
       delete admin_block_path(block)
     end
+  end
+
+  test "the owner adds multiple photos in order with the property edit form" do
+    sign_in
+    get new_admin_property_path
+    assert_select 'input[name="photos[]"], script[src*="/photo_dropzone-"]', count: 0
+
+    get edit_admin_property_path(@property)
+    assert_select 'script[type="module"][src*="/photo_dropzone-"]', count: 1
+    assert_select 'form[enctype="multipart/form-data"][action=?]', admin_property_path(@property) do
+      assert_select "label[for=property_photos]", "Agregar fotos"
+      assert_select 'input#property_photos[type=file][name="photos[]"][multiple][accept=?]:not([hidden])', ActiveStorage.variable_content_types.join(",")
+    end
+
+    photos = %w[ icon.png icon-192.png ].map { |name| file_fixture_upload(Rails.public_path.join(name), "image/png") }
+    patch admin_property_path(@property), params: { property: { name: @property.name }, photos: }
+    assert_redirected_to admin_property_path(@property)
+    assert_equal %w[ icon.png icon-192.png ], @property.reload.photos.ordered.map { |photo| photo.image.filename.to_s }
+    follow_redirect!
+    assert_select "#flash [role=alert]", count: 0
+    assert_select 'button[aria-label="Eliminar foto"]', count: 2
+  end
+
+  test "a disguised SVG cannot break the admin or guest gallery when submitted with a PNG" do
+    sign_in
+    @property.update!(airbnb_public_url: "https://www.airbnb.com/rooms/4101")
+    svg = Rack::Test::UploadedFile.new(Rails.public_path.join("icon.svg"), "image/png", original_filename: "room.png")
+    png = file_fixture_upload(Rails.public_path.join("icon.png"), "image/png")
+    blobs = ActiveStorage::Blob.count
+    patch admin_property_path(@property), params: { property: { name: "Casa junto al lago" }, photos: [ svg, png ] }
+    assert_redirected_to admin_property_path(@property)
+    follow_redirect!
+    assert_response :success
+    assert_select "#flash [role=alert]", /Se omitieron/
+    assert_select 'button[aria-label="Eliminar foto"]', count: 1
+    assert_equal "Casa junto al lago", @property.reload.name
+    assert_equal blobs + 1, ActiveStorage::Blob.count
+    image = @property.photos.sole.image
+    assert_equal Rails.public_path.join("icon.png").binread, image.download
+
+    get property_path(@property)
+    assert_response :success
+    assert_select '[data-controller="gallery"]'
+    get edit_admin_property_path(@property)
+    assert_response :success
+    get rails_storage_proxy_path(image.variant(:card_small))
+    assert_response :success
+    assert_equal "image/webp", response.media_type
+  end
+
+  test "unsupported and empty uploads create no blobs and do not undo a valid property update" do
+    sign_in
+    svg = file_fixture_upload(Rails.public_path.join("icon.svg"), "image/svg+xml")
+    invalid = Rack::Test::UploadedFile.new(StringIO.new("not a photo"), "image/jpeg", original_filename: "room.jpg")
+    empty = Rack::Test::UploadedFile.new(StringIO.new, "image/png", original_filename: "empty.png")
+    assert_no_difference [ "Photo.count", "ActiveStorage::Blob.count" ] do
+      patch admin_property_path(@property), params: { property: { capacity: 7 }, photos: [ svg, invalid, empty ] }
+    end
+    assert_redirected_to admin_property_path(@property)
+    assert_equal 7, @property.reload.capacity
+    follow_redirect!
+    assert_select "#flash [role=alert]", /Se omitieron/
+  end
+
+  test "an invalid property edit leaves the gallery unchanged and still offers the photo field" do
+    sign_in
+    photo = file_fixture_upload(Rails.public_path.join("icon.png"), "image/png")
+    assert_no_difference [ "Photo.count", "ActiveStorage::Blob.count" ] do
+      patch admin_property_path(@property), params: { property: { name: "" }, photos: [ photo ] }
+    end
+    assert_response :unprocessable_entity
+    assert_select 'label[for="property_photos"]', "Agregar fotos"
+    assert_select 'input[name="photos[]"][multiple]'
   end
 
   test "the owner links a guest listing without changing historical pricing" do

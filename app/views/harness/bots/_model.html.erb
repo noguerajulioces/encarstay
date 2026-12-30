@@ -1,0 +1,22 @@
+<% selected = bot.credential if bot.credential&.active? %>
+<% models = selected ? Harness::Provider.fetch(selected.provider).models : [] %>
+<% required = local_assigns.fetch(:require_selection, false) %>
+<div>
+  <%= form.label :credential_token, "Clave de API" %>
+  <%= form.select :credential_token, credential_options(bot),
+      { include_blank: required ? "Elegí una clave" : "Sin configurar", selected: selected&.selection_token },
+      required: required, data: { model_picker_target: "credential", action: "model-picker#change" } %>
+  <%= tag.small web_search_hint, hidden: bot.role != "research", data: { model_picker_target: "hint" } %>
+  <small data-model-picker-target="router" hidden>OpenRouter envía el pedido al proveedor que sirve el modelo. Para elegir otro, usá el formato <code>proveedor/modelo</code>.</small>
+</div>
+<div data-model-picker-target="fields">
+  <%= label_tag :model_choice, "Modelo" %>
+  <%= select_tag :model_choice, options_for_select(models, bot.model_id),
+      data: { model_picker_target: "choice", action: "model-picker#choose" } %>
+  <div data-model-picker-target="custom" hidden>
+    <%= form.label :model_id, "Identificador del modelo" %>
+    <%= form.text_field :model_id, value: bot.model_id, maxlength: 100, autocomplete: "off", spellcheck: false,
+        data: { model_picker_target: "model" } %>
+    <small>Usá el identificador de un modelo de texto del proveedor que admita respuestas estructuradas.</small>
+  </div>
+</div>

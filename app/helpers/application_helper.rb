@@ -114,15 +114,6 @@ module ApplicationHelper
     )
   end
 
-  def status_badge_classes(status)
-    {
-      "pending" => "bg-amber-100 text-amber-800",
-      "confirmed" => "bg-emerald-100 text-emerald-800",
-      "completed" => "bg-sand-200 text-sand-700",
-      "cancelled" => "bg-rose-100 text-rose-700"
-    }.fetch(status.to_s, "bg-sand-100 text-sand-600")
-  end
-
   def status_label(status)
     t("booking.status.#{status}", default: status.to_s)
   end

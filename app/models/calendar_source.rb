@@ -1,6 +1,7 @@
 require "net/http"
 
 class CalendarSource < ApplicationRecord
+  DISPLAY_WINDOW = 75.minutes
   AIRBNB_ORIGIN = %r{\Ahttps://(?:www\.)?airbnb\.com(?:\.py)?/}i
   AIRBNB_FEED = %r{#{AIRBNB_ORIGIN}calendar/ical/(?:(?<listing>\d{1,24})|t/(?<token>[a-zA-Z0-9_-]{16,128}))\.ics(?:\?[a-zA-Z0-9_.%=&~-]+)?\z}
 
@@ -32,7 +33,11 @@ class CalendarSource < ApplicationRecord
   end
 
   def current_for_display?
-    active? && last_status == "ok" && last_synced_at && last_synced_at >= 75.minutes.ago
+    active? && last_status == "ok" && last_synced_at && last_synced_at >= DISPLAY_WINDOW.ago
+  end
+
+  def awaiting_first_sync?
+    last_synced_at.nil? && last_status.blank? && updated_at >= DISPLAY_WINDOW.ago
   end
 
   # Downloads the .ics and imports it, recording sync status. Any error is captured

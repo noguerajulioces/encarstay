@@ -1,0 +1,42 @@
+<%= javascript_include_tag "night_range", type: "module", preload_links_header: false %>
+<fieldset class="night-range" data-controller="night-range" data-action="turbo:morph@document->night-range#refresh"
+    data-night-range-month-value="<%= month.iso8601 %>" data-night-range-today-value="<%= Date.current.iso8601 %>">
+  <legend class="sr-only">Noches del bloqueo</legend>
+  <div class="night-fields">
+    <div>
+      <%= label_tag :starts_on, "Desde", class: "host-label" %>
+      <%= date_field_tag :starts_on, nil, required: true, class: "host-field w-full",
+          data: { night_range_target: "start", action: "change->night-range#edit" } %>
+    </div>
+    <div>
+      <%= label_tag :ends_on, "Hasta (sin incluir)", class: "host-label" %>
+      <%= date_field_tag :ends_on, nil, required: true, class: "host-field w-full",
+          data: { night_range_target: "end", action: "change->night-range#edit" } %>
+    </div>
+  </div>
+  <div class="night-picker" hidden data-night-range-target="picker">
+    <div class="night-nav">
+      <button class="work-tool" type="button" aria-label="Mes anterior del bloqueo" data-action="night-range#previous">
+        <%= work_icon :chevron_left %>
+      </button>
+      <strong id="night-month" data-night-range-target="heading" aria-live="polite"></strong>
+      <button class="work-tool" type="button" aria-label="Mes siguiente del bloqueo" data-action="night-range#next">
+        <%= work_icon :chevron_right %>
+      </button>
+    </div>
+    <table role="grid" aria-multiselectable="true" aria-labelledby="night-month" aria-describedby="night-hint">
+      <thead><tr>
+        <% I18n.t("date.day_names").rotate.each do |day| %>
+          <th scope="col" aria-label="<%= day %>"><%= day.first(2).capitalize %></th>
+        <% end %>
+      </tr></thead>
+      <tbody data-night-range-target="days" data-action="click->night-range#pick keydown->night-range#move
+          pointerover->night-range#preview pointerleave->night-range#preview focusin->night-range#preview"></tbody>
+    </table>
+    <p class="sr-only" id="night-hint">Usá las flechas para moverte y Enter para elegir. La fecha final no se bloquea.</p>
+    <div class="night-summary">
+      <output for="starts_on ends_on" data-night-range-target="summary"></output>
+      <button type="button" class="host-link" data-night-range-target="clear" data-action="night-range#clear">Limpiar</button>
+    </div>
+  </div>
+</fieldset>

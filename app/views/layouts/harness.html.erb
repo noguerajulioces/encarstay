@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <title><%= content_for(:title) %> · Equipo de bots · Encar Stays</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="turbo-cache-control" content="no-cache">
+    <meta name="referrer" content="no-referrer">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag "tailwind", "arc", "workspace", "harness", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body class="<%= class_names("workspace studio", "work-dark": dark_workspace?) %>" data-controller="harness" data-action="keydown@window->harness#shortcut">
+    <%= render "shared/workspace", harness: true do %>
+      <%= yield %>
+    <% end %>
+    <%= render "harness/conversations/search" %>
+  </body>
+</html>

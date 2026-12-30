@@ -1,0 +1,57 @@
+<% data = proposal.data %>
+<% expired = proposal.expired? %>
+<% duplicate = proposal.duplicate unless expired %>
+<details class="inbox-item" id="<%= dom_id(proposal) %>">
+  <summary class="settings-row">
+    <%= bot_icon(proposal.turn.role) %>
+    <div>
+      <strong title="<%= draft_title(proposal) %>"><%= draft_title(proposal) %></strong>
+      <small><%= draft_summary(proposal) %></small>
+    </div>
+    <% if expired %>
+      <span class="v2-badge">Ya pasó</span>
+    <% elsif duplicate %>
+      <span class="v2-badge" data-tone="amber">Posible duplicado</span>
+    <% end %>
+    <%= work_icon :chevron_down %>
+  </summary>
+  <div class="inbox-body">
+    <% if duplicate %>
+      <div class="page-note">
+        <% if duplicate.is_a?(Harness::Proposal) %>
+          <p>Tiene la misma fuente y fecha que «<%= duplicate.data["title"] %>», que también espera tu revisión.</p>
+        <% else %>
+          <p>Se parece a «<%= duplicate.title_es %>», que <%= duplicate.published? ? "ya está publicado" : "ya está como borrador en el panel" %>.</p>
+          <%= link_to "Ver en el panel", editor_path(duplicate), class: "work-pill" %>
+        <% end %>
+      </div>
+    <% end %>
+    <% if proposal.kind == "event" %>
+      <p class="venue"><%= work_icon :calendar %><%= l(proposal.starts_at, format: "%A %-d de %B de %Y, %H:%M").upcase_first %></p>
+      <p><%= data["address"] %></p>
+      <p><%= data["summary"] %></p>
+      <p class="reply-text"><%= data["description"] %></p>
+      <%= link_to data["source_url"], target: "_blank", rel: "noopener noreferrer", class: "studio-link source" do %>
+        <%= work_icon :external_link %><%= data["source_title"] %> · <%= URI.parse(data["source_url"]).host %>
+      <% end %>
+      <% if expired %>
+        <p>El evento ya empezó. Podés corregir la fecha en el panel o descartarlo.</p>
+      <% else %>
+        <p class="source-note"><%= work_icon :info %>Comprobá la fecha y el lugar en la fuente antes de publicar.</p>
+      <% end %>
+    <% else %>
+      <% if data["body"] %><p class="reply-text"><%= data["body"] %></p><% end %>
+      <%= render "harness/turns/metadata", data: data %>
+    <% end %>
+    <footer>
+      <% unless expired %>
+        <% label = duplicate ? "Publicar igual" : { "event" => "Publicar evento", "article" => "Publicar nota", "seo" => "Aplicar al borrador" }.fetch(proposal.kind) %>
+        <%= button_to label, harness_proposal_publication_path(proposal), class: (duplicate ? "work-pill" : "studio-button") %>
+      <% end %>
+      <% if proposal.kind != "seo" %>
+        <%= button_to "Editar", harness_proposal_draft_path(proposal, open: true), class: "work-pill" %>
+      <% end %>
+      <%= button_to "Descartar", harness_proposal_dismissal_path(proposal), class: "studio-delete", form_class: "draft-discard" %>
+    </footer>
+  </div>
+</details>

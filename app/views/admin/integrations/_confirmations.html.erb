@@ -1,6 +1,6 @@
-<div class="overflow-x-auto rounded-2xl border border-sand-200 bg-white">
-  <table class="w-full text-left text-sm" aria-labelledby="confirmations-title">
-    <thead class="bg-sand-100 text-xs text-sand-600">
+<div class="host-sheet overflow-x-auto">
+  <table class="host-table" aria-labelledby="confirmations-title">
+    <thead class="host-columns">
       <tr>
         <th scope="col" class="p-2 sm:px-4">Huésped<span class="md:hidden"> y anuncio</span></th>
         <th scope="col" class="hidden p-2 md:table-cell">Alojamiento</th>
@@ -30,7 +30,7 @@
             <% if (url = stay.host_url) %>
               <%= link_to url, target: "_blank", rel: "noopener noreferrer", data: { turbo: false },
                     aria: { label: "Abrir reserva #{stay.code} en Airbnb" },
-                    class: "host-link inline-flex items-center gap-1 py-1 text-xs underline sm:text-sm" do %>
+                    class: "host-link py-1 underline" do %>
                 <%= stay.code %> <%= icon :external_link, klass: "size-3.5" %>
               <% end %>
             <% else %>
@@ -43,7 +43,7 @@
   </table>
   <% if @pages > 1 %>
     <nav aria-label="Páginas de confirmaciones" class="flex items-center justify-between border-t border-sand-200 px-3 py-2 text-sm">
-      <% button = "host-link rounded-lg border border-sand-200 px-3 py-2 font-medium" %>
+      <% button = "host-secondary" %>
       <span><%= link_to "Anterior", admin_integrations_path(page: @page - 1), class: button if @page > 1 %></span>
       <span aria-live="polite">Página <%= @page %> de <%= @pages %></span>
       <span><%= link_to "Siguiente", admin_integrations_path(page: @page + 1), class: button if @page < @pages %></span>

@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Hosts can work with custom bots at `/harness`. Agenda local searches for
+  events with Anthropic or OpenAI, Redacción drafts articles and SEO y GEO
+  reviews the site. Hosts choose what to save and publish in the admin panel.
+- Administrators can share encrypted API keys and choose a key and model for
+  each of their bots. Gemini and OpenRouter are also available for text tasks.
+- The dashboard and bot workspace share a collapsible sidebar and optional
+  dark mode. Hosts can search their chats and change models while composing.
+- Hosts can schedule tasks for their bots and review the resulting drafts in an
+  inbox. Failed tasks retry once, possible duplicate events are flagged and a
+  monthly limit holds tasks when the estimated spending reaches it.
+
+### Fixed
+
+- Bot requests interrupted by a restart resume on their own.
+- Long excerpts and meta descriptions are shortened instead of discarding the
+  whole article.
+- Events saved from a bot keep a link to their source.
+- In the category and administrator editors, the Save and Delete buttons
+  now submit separate forms.
+- Article and city guide editors only link to the public page after publication.
+- The crawler instructions point to the Encar Stays sitemap. Event metadata
+  omits unconfirmed organizers and unknown end times.
+
 ## [0.2.0] - 2026-07-08
 
 ### Added
