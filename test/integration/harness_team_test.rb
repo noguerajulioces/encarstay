@@ -13,7 +13,7 @@ class HarnessTeamTest < ActionDispatch::IntegrationTest
       assert_select "legend", "Perfil y permisos"
       assert_select "label input[type=radio][name='bot[role]'][required]", count: 4
       assert_select "input[type=radio][value=assistant][checked]"
-      assert_select "label", /Eventos y fuentes.*web/m
+      assert_select "label", /Eventos y lugares.*web/m
       assert_select "label", /Artículos del blog.*borrador/m
       assert_select "label", /Visibilidad en buscadores.*sitio/m
       assert_select "label", /Asistente de texto.*chat/m

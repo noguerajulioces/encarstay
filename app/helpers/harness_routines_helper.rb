@@ -1,7 +1,7 @@
 module HarnessRoutinesHelper
   BLOCKERS = { key: "Sin clave", price: "Sin precio", budget: "Frenada" }.freeze
-  DRAFT_KINDS = { "event" => "Evento", "article" => "Nota", "seo" => "Extracto y metadescripción" }.freeze
-  DRAFT_FILTERS = { "event" => "Eventos", "article" => "Notas", "seo" => "SEO" }.freeze
+  DRAFT_KINDS = { "event" => "Evento", "attraction" => "Lugar", "article" => "Nota", "seo" => "Extracto y metadescripción" }.freeze
+  DRAFT_FILTERS = { "event" => "Eventos", "attraction" => "Lugares", "article" => "Notas", "seo" => "SEO" }.freeze
 
   def routine_schedule(routine)
     days = if routine.days == Harness::Routine::EVERY_DAY
@@ -40,8 +40,14 @@ module HarnessRoutinesHelper
   def draft_summary(proposal)
     parts = [ DRAFT_KINDS.fetch(proposal.kind) ]
     parts << l(proposal.starts_at, format: "%-d de %B, %H:%M") if proposal.kind == "event"
+    parts << proposal.data["area"] if proposal.kind == "attraction"
     parts << "#{proposal.turn.bot_name}, #{near_date(proposal.created_at)}"
-    parts.join(" · ")
+    parts.compact_blank.join(" · ")
+  end
+
+  def entry_place(proposal)
+    address, area = proposal.data.values_at("address", "area")
+    area.blank? || address.to_s.include?(area) ? address : "#{address}, #{area}"
   end
 
   def editor_path(record)

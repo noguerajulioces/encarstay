@@ -17,7 +17,7 @@
     "location" => {
       "@type" => "Place",
       "name" => (@event.address.presence || @event.area.presence || "Encarnación"),
-      "address" => { "@type" => "PostalAddress", "streetAddress" => @event.address.presence, "addressLocality" => "Encarnación", "addressCountry" => "PY" }.compact,
+      "address" => { "@type" => "PostalAddress", "streetAddress" => @event.address.presence, "addressRegion" => "Itapúa", "addressCountry" => "PY" }.compact,
       "geo" => (@event.latitude.present? && @event.longitude.present? ? { "@type" => "GeoCoordinates", "latitude" => @event.latitude.to_f, "longitude" => @event.longitude.to_f } : nil)
     }.compact
   }.compact) %>

@@ -1,0 +1,22 @@
+<% if proposal.sources.any? %>
+  <section class="note-sources">
+    <h4>Datos y fuentes</h4>
+    <ul role="list">
+      <% proposal.sources.each do |source| %>
+        <li>
+          <span><%= source["fact"] %></span>
+          <% if source["url"] %>
+            <%= link_to source["url"], target: "_blank", rel: "noopener noreferrer", class: "studio-link source" do %>
+              <%= work_icon :external_link %><%= source["title"] %> · <%= URI.parse(source["url"]).host %>
+            <% end %>
+          <% else %>
+            <span class="v2-badge" data-tone="amber">Sin fuente comprobada</span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+  <p class="source-note"><%= work_icon :info %>Abrí cada enlace y comprobá el dato antes de publicar.</p>
+<% else %>
+  <p class="source-note"><%= work_icon :info %>Esta nota llegó sin fuentes de la web. Comprobá horarios, precios y cómo llegar antes de publicar.</p>
+<% end %>

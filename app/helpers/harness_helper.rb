@@ -1,17 +1,17 @@
 module HarnessHelper
   PROFILES = {
     "research" => {
-      label: "Eventos y fuentes", heading: "¿Qué pasa en Encarnación?",
-      description: "Busca eventos en la web y propone fichas con sus fuentes.",
+      label: "Eventos y lugares", heading: "¿Qué hay para hacer en Itapúa?",
+      description: "Busca eventos y lugares de Itapúa en la web y propone fichas con sus fuentes.",
       prompts: [
         "Buscá eventos para este fin de semana y verificá fechas y lugares.",
-        "Investigá los próximos conciertos en la Costanera.",
+        "Proponé lugares para visitar cerca de Trinidad y Jesús.",
         "Buscá actividades para familias durante los próximos 30 días."
       ]
     },
     "writing" => {
       label: "Artículos del blog", heading: "¿Sobre qué escribimos?",
-      description: "Prepara borradores a partir de un evento o de tus notas.",
+      description: "Prepara borradores a partir de un evento o de tus notas. Con Anthropic u OpenAI también busca datos en la web.",
       prompts: [
         "Escribí una guía para quienes vienen por primera vez a Encarnación.",
         "Proponé tres enfoques para una nota sobre la playa San José.",
@@ -57,6 +57,11 @@ module HarnessHelper
     "Solo #{names.to_sentence(locale: :es)} admiten búsqueda web en este chat."
   end
 
+  def writing_search_hint
+    names = Harness::Provider.all.select(&:web_search?).map(&:name)
+    "Con los modelos de la lista de #{names.to_sentence(locale: :es, two_words_connector: " u ")} también busca datos en la web. Con los demás escribe con lo que le pases."
+  end
+
   def credential_options(bot)
     eligible = eligible_credentials(bot).to_set
     credentials.map do |credential|
@@ -74,8 +79,11 @@ module HarnessHelper
   end
 
   def proposal_prompt(proposal)
-    if proposal.kind == "event"
+    case proposal.kind
+    when "event"
       "Escribí un artículo sobre este evento para quienes visitan Encarnación. Usá los datos de la ficha y mencioná la fuente."
+    when "attraction"
+      "Escribí una nota sobre este lugar para quienes visitan Itapúa. Contá cómo llegar, horarios y precios."
     else
       "Revisá este artículo para buscadores y respuestas de IA. Proponé un extracto y una metadescripción."
     end

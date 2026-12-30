@@ -10,6 +10,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
       Harness::Provider.fetch(credential.provider).chat(api_key: "private-value", role:, model_id:)
     end
 
+    def searches? = Harness::Provider.fetch(credential.provider).searches?(role:, model_id:)
     def scheduled? = false
     def track(message) = nil
   end
@@ -20,7 +21,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     event = concert
     unsafe = "https://agenda.example.org@evil.example.org/guitarra"
     results = [ event["source_url"], unsafe ].map { |url| { type: "web_search_result", url:, title: "Agenda de la ciudad" } }
-    respond_with({ answer: "Hay cinco eventos.", proposals: [
+    respond_with({ answer: "Hay cinco eventos.", attractions: [], events: [
       event, event.merge("source_url" => unsafe), event.merge("source_url" => "https://inventada.example.org/"),
       event.merge("starts_at" => "2030-02-30T15:30:00-03:00"), event.merge("starts_at" => 1.day.ago.iso8601)
     ] }, search: results)
@@ -37,9 +38,60 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     refute_includes reply[:answer], "cinco"
   end
 
+  test "Agenda proposes places across Itapúa next to the events, each with its own verified source" do
+    place = { "title" => "Molino de Hohenau", "area" => "Hohenau", "address" => "Ruta 6, km 38", "summary" => "Un molino histórico.",
+      "description" => "Se visita de mañana.", "source_url" => "https://turismo.example.org/molino" }
+    results = [ concert["source_url"], place["source_url"] ].map { |url| { type: "web_search_result", url:, title: "Agenda" } }
+    respond_with({ answer: "Encontré un concierto y un molino.", events: [ concert ],
+      attractions: [ place, place.merge("source_url" => "https://inventada.example.org/") ] }, search: results)
+
+    reply = ask("research")
+    assert_equal %w[ event attraction ], reply[:proposals].pluck(:kind)
+    assert_equal place.merge("source_title" => "Agenda"), reply[:proposals].last[:data]
+    assert_match(/verificar/, reply[:answer])
+    assert_includes @provider_request["system"].to_json, "Trinidad"
+  end
+
+  test "running out of searches keeps what was already found" do
+    results = [ { type: "web_search_result", url: concert["source_url"], title: "Agenda" } ]
+    respond_with({ answer: "Un concierto.", events: [ concert ], attractions: [] }, search: results, exhausted: true)
+    assert_equal "Noche de guitarra", ask("research")[:proposals].sole.dig(:data, "title")
+  end
+
+  test "writing searches the web and ties each fact to a page it actually found" do
+    bus = { "fact" => "El colectivo sale cada hora.", "url" => "https://transporte.example.org/ruta-6" }
+    event = { "fact" => "Empieza a las 20.", "url" => "https://agenda.example.org/guitarra" }
+    invented = { "fact" => "La entrada cuesta 20.000 guaraníes.", "url" => "https://inventada.example.org/" }
+    article = { "title" => "Guitarras", "excerpt" => "Música.", "body" => "Cómo llegar.", "meta_description" => "Concierto." }
+    respond_with({ answer: "Listo.", proposals: [ article.merge("sources" => [ bus, event, invented ]) ] },
+      search: [ { type: "web_search_result", url: bus["url"], title: "Horarios" } ])
+
+    reference = { "kind" => "event", "data" => { "title" => "Guitarras", "source_url" => event["url"], "source_title" => "Agenda" } }
+    data = ask("writing", reference:)[:proposals].sole[:data]
+    assert_equal "web_search", @provider_request["tools"].sole["name"]
+    assert_equal article, data.except("sources")
+    assert_equal [ bus.merge("title" => "Horarios"), event.merge("title" => "Agenda"), invented.slice("fact") ], data["sources"]
+  end
+
+  test "a failed search does not pass off an article as researched" do
+    respond_with({ answer: "Listo.", proposals: [] }, search: { type: "web_search_tool_result_error", error_code: "unavailable" })
+    assert_match(/búsqueda web/, assert_raises(Harness::Assistant::Error) { ask("writing") }.message)
+  end
+
+  test "writing still works without search on other models, and is told not to invent the facts" do
+    article = { "title" => "Título", "excerpt" => "Extracto", "body" => "Artículo", "meta_description" => "Resumen" }
+    respond_with({ answer: "Listo.", proposals: [ article ] })
+    reply = ask("writing", model_id: "claude-otro-modelo")
+    assert_nil @provider_request["tools"]
+    refute_includes @provider_request.dig("output_config", "format").to_json, "sources"
+    assert_includes @provider_request["system"].to_json, "No tenés acceso a la web"
+    assert_equal article, reply[:proposals].sole[:data]
+    refute Harness::Provider.fetch("gemini").searches?(role: "writing", model_id: "gemini-3.8-flash")
+  end
+
   test "a search error or an absent source cannot turn a claim into a finding" do
-    respond_with({ answer: "Concierto garantizado.", proposals: [] }, search: { type: "web_search_tool_result_error", error_code: "unavailable" })
-    respond_with({ answer: "Concierto garantizado.", proposals: [] }, search: [])
+    respond_with({ answer: "Concierto garantizado.", events: [], attractions: [] }, search: { type: "web_search_tool_result_error", error_code: "unavailable" })
+    respond_with({ answer: "Concierto garantizado.", events: [], attractions: [] }, search: [])
     assert_match(/búsqueda/, assert_raises(Harness::Assistant::Error) { ask("research") }.message)
     reply = ask("research")
     assert_match(/fuentes/, reply[:answer])
@@ -54,7 +106,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
         action: { type: "search", query: "Encarnación", sources: [ { type: "url", url: event["source_url"] } ] } },
       { type: "web_search_call", id: "ws_2", status: "completed", action: { type: "open_page", url: other } }
     ]
-    openai_response({ answer: "Hay dos eventos.", proposals: [ event, event.merge("source_url" => other) ] }, calls:)
+    openai_response({ answer: "Hay dos eventos.", attractions: [], events: [ event, event.merge("source_url" => other) ] }, calls:)
     reply = ask("research", provider: "openai")
     assert_equal "gpt-5.4-mini", @provider_request["model"]
     assert_equal false, @provider_request["store"]
@@ -63,16 +115,17 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     assert_equal "web_search", @provider_request["tools"].sole["type"]
     assert_equal "Encarnación", @provider_request["tools"].sole.dig("user_location", "city")
     refute @provider_request["tools"].sole.key?("max_uses")
+    refute @provider_request["tools"].sole["user_location"].key?("country")
     assert_equal "json_schema", @provider_request.dig("text", "format", "type")
     assert_equal true, @provider_request.dig("text", "format", "strict")
-    assert_equal "array", @provider_request.dig("text", "format", "schema", "properties", "proposals", "type")
+    assert_equal "array", @provider_request.dig("text", "format", "schema", "properties", "events", "type")
     assert_equal({ kind: "event", data: event.merge("source_title" => "agenda.example.org") }, reply[:proposals].sole)
     assert_match(/verificar/, reply[:answer])
   end
 
   test "a failed OpenAI search is not mistaken for a completed one" do
     calls = [ { type: "web_search_call", id: "ws_1", status: "failed", action: { type: "search", query: "Encarnación" } } ]
-    openai_response({ answer: "Concierto confirmado.", proposals: [] }, calls:)
+    openai_response({ answer: "Concierto confirmado.", events: [], attractions: [] }, calls:)
     error = assert_raises(Harness::Assistant::Error) { ask("research", provider: "openai") }
     assert_match(/búsqueda web/, error.message)
     refute_match(/Anthropic|private-value/, error.message)
@@ -95,17 +148,16 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     assert_equal({ answer: "Puedo ayudarte.", proposals: [] }, ask("assistant", provider: "gemini"))
   end
 
-  test "writing receives the selected event and the preceding messages without search or client tools" do
+  test "writing receives the selected event and the preceding messages" do
     data = { "title" => "Noche de guitarra", "source_url" => "https://agenda.example.org/guitarra",
       "description" => ("a" * 2500) + "Fin de la ficha" }
     history = [ Previous.new("¿Qué hay en enero?", "Agenda", "Dos conciertos", [ Proposal.new("event", data) ], {}) ]
     article = { "title" => "Guitarras en la plaza", "excerpt" => "Escuchá música.", "body" => "Un plan para enero.",
-      "meta_description" => "Concierto en la Plaza de Armas de Encarnación." }
+      "meta_description" => "Concierto en la Plaza de Armas de Encarnación.", "sources" => [] }
     respond_with({ answer: "Preparé el borrador.", proposals: [ article ] })
 
     reply = ask("writing", history:, reference: { "kind" => "event", "data" => data })
     assert_equal({ kind: "article", data: article }, reply[:proposals].sole)
-    assert_nil @provider_request["tools"]
     assert_includes @provider_request["messages"].first.to_json, "enero"
     assert_includes @provider_request["messages"].second.to_json, "Dos conciertos"
     refute_includes @provider_request["messages"].second.to_json, "Fin de la ficha"
@@ -156,7 +208,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
   end
 
   test "a clarification can be answered without claiming a web search" do
-    respond_with({ answer: "¿Para qué fecha?", proposals: [] })
+    respond_with({ answer: "¿Para qué fecha?", events: [], attractions: [] })
     reply = ask("research")
     assert_includes reply[:answer], "¿Para qué fecha?"
     assert_includes reply[:answer], "Sin búsqueda web"
@@ -189,7 +241,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
   end
 
   test "incomplete or invalid responses never yield drafts" do
-    article = { title: "Título", excerpt: "Extracto", body: "Artículo", meta_description: "Resumen" }
+    article = { title: "Título", excerpt: "Extracto", body: "Artículo", meta_description: "Resumen", sources: [] }
     [ nil, "malformed", { answer: "", proposals: [] }, { answer: "Listo", proposals: [ article.merge(published: true) ] },
       { answer: "Listo", proposals: [ article.merge(title: "a" * 181) ] } ].each do |payload|
       respond_with(payload)
@@ -202,7 +254,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
   end
 
   test "a summary over its limit is shortened between words instead of losing the article" do
-    article = { "title" => "Título", "excerpt" => "Extracto", "body" => "Artículo", "meta_description" => "playa " * 30 }
+    article = { "title" => "Título", "excerpt" => "Extracto", "body" => "Artículo", "meta_description" => "playa " * 30, "sources" => [] }
     respond_with({ answer: "Listo", proposals: [ article ] })
     data = ask("writing")[:proposals].sole[:data]
     assert_operator data["meta_description"].length, :<=, 160
@@ -214,7 +266,7 @@ class HarnessAssistantTest < ActiveSupport::TestCase
     openai_response({ answer: "Tu clave es private-value." })
     event = concert
     results = [ { type: "web_search_result", url: event["source_url"], title: "private-value" } ]
-    respond_with({ answer: "Listo", proposals: [ event ] }, search: results)
+    respond_with({ answer: "Listo", events: [ event ], attractions: [] }, search: results)
 
     error = assert_raises(Harness::Assistant::Error) { ask("assistant", provider: "openai") }
     refute_includes error.full_message, "private-value"
@@ -280,12 +332,11 @@ class HarnessAssistantTest < ActiveSupport::TestCase
   private
     def concert
       { "title" => "Noche de guitarra", "starts_at" => 2.days.from_now.iso8601,
-        "source_url" => "https://agenda.example.org/guitarra", "address" => "Plaza de Armas",
+        "source_url" => "https://agenda.example.org/guitarra", "area" => "Encarnación", "address" => "Plaza de Armas",
         "summary" => "Concierto en la plaza.", "description" => "Concierto al aire libre." }
     end
 
-    def ask(role, history: [], reference: {}, provider: "anthropic")
-      model_id = Harness::Provider.fetch(provider).models.first
+    def ask(role, history: [], reference: {}, provider: "anthropic", model_id: Harness::Provider.fetch(provider).models.first)
       turn = Turn.new(role, "Mi bot", "Buscá en la web.", "Respondé en español.", history, reference, Credential.new(provider), model_id)
       Harness::Assistant.reply(turn)
     end

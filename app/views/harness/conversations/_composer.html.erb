@@ -6,7 +6,7 @@
     <% if @proposal %>
       <%= hidden_field_tag :proposal_id, @proposal.id %>
       <div class="selected-material">
-        <%= work_icon(@proposal.kind == "event" ? :calendar : :article) %>
+        <%= work_icon({ "event" => :calendar, "attraction" => :pin }.fetch(@proposal.kind, :article)) %>
         <span><%= @proposal.data["title"] %></span>
         <%= link_to chat_path(@bot), class: "work-tool", aria: { label: "Quitar selección" } do %><%= work_icon :x %><% end %>
       </div>
@@ -36,7 +36,8 @@
       <% elsif !@proposal && @bot.role == "writing" && (events = GuideEntry.events.published.upcoming).any? %>
         <%= render "harness/conversations/material_picker", name: :event_id, label: "Evento de la guía",
             options: options_from_collection_for_select(events, :id, :title_es, params[:event_id]), blank: "Elegir evento" %>
-      <% elsif @bot.role == "research" %>
+      <% end %>
+      <% if @bot.role == "research" || @bot.searches? %>
         <span class="web-search" title="Búsqueda web"><%= work_icon :globe %><span>Búsqueda web</span></span>
       <% end %>
       <%= render "harness/conversations/route", bot: @bot %>

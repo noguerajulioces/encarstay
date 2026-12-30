@@ -19,9 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hosts can schedule tasks for their bots and review the resulting drafts in an
   inbox. Failed tasks retry once, possible duplicate events are flagged and a
   monthly limit holds tasks when the estimated spending reaches it.
+- Agenda local covers all of Itapúa and also proposes places to visit. Redacción
+  searches the web with Anthropic or OpenAI and lists the source of each fact.
 
 ### Fixed
 
+- Structured data no longer locates every event and place in Encarnación.
 - Bot requests interrupted by a restart resume on their own.
 - Long excerpts and meta descriptions are shortened instead of discarding the
   whole article.

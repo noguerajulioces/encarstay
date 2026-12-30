@@ -43,6 +43,10 @@ class Harness::Turn < ApplicationRecord
     current_credential.present?
   end
 
+  def searches?
+    credential.present? && credential.searches?(role:, model_id:)
+  end
+
   def chat
     connection = current_credential || raise(Harness::Assistant::Error, ROUTE_ERROR)
     connection.chat(role:, model_id:)

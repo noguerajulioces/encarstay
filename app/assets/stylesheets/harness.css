@@ -335,6 +335,11 @@
 .proposal footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-4); margin-top: var(--space-4); }
 .proposal footer form { max-width: 100%; }
 .proposal footer span { color: var(--text-secondary); font-size: var(--arc-text-sm); }
+.note-sources { margin-top: var(--space-4); }
+.note-sources h4 { color: var(--foreground); font-size: var(--arc-text-sm); font-weight: 500; }
+.note-sources li { display: flex; flex-direction: column; align-items: start; max-width: 60ch; padding-block: var(--space-2); border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: var(--arc-text-base); overflow-wrap: anywhere; }
+.note-sources .source { margin-top: 0; }
+.note-sources .v2-badge { margin-top: var(--space-1); }
 .source { max-width: 100%; margin-top: var(--space-2); font-weight: 400; }
 
 .event-agenda { margin-top: var(--space-3); }

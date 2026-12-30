@@ -82,6 +82,16 @@ class SeoTest < ActionDispatch::IntegrationTest
     assert_no_match(/#{posts(:borrador).slug}/, response.body)
   end
 
+  test "events and places outside Encarnación are not located there" do
+    event = GuideEntry.events.create!(title_es: "Expo Itapúa", area: "Hohenau", starts_at: 3.days.from_now, published: true)
+    place = GuideEntry.attractions.create!(title_es: "Ruinas", area: "Trinidad", address: "Trinidad, Itapúa", published: true)
+    [ event_path(event), attraction_path(place) ].each do |page|
+      get page
+      assert_includes response.body, '"addressRegion":"Itapúa"'
+      refute_includes response.body, '"addressLocality":"Encarnación"'
+    end
+  end
+
   private
     def event_metadata
       css_select("script[type='application/ld+json']").map { |node| JSON.parse(node.text) }

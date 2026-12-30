@@ -12,10 +12,11 @@ module HarnessRoutines
         bot: connected_bot(role, user:), **fields)
     end
 
-    def deliver(routine, *proposals, answer: "Listo")
+    def deliver(routine, *proposals, answer: "Listo", kind: nil)
       turn = routine.run_now!
       turn.update!(status: :completed, answer:)
-      turn.keep(proposals.map { |data| { kind: Harness::Proposal::KINDS.fetch(turn.role), data: } })
+      kind ||= Array(Harness::Proposal::KINDS.fetch(turn.role)).first
+      turn.keep(proposals.map { |data| { kind:, data: } })
       turn
     end
 
@@ -23,6 +24,12 @@ module HarnessRoutines
       { "title" => "Festival del río", "starts_at" => "2027-02-12T19:00:00-03:00", "address" => "Playa San José",
         "summary" => "Música en vivo.", "description" => "Un encuentro junto al Paraná.",
         "source_url" => "https://agenda.example.org/febrero", "source_title" => "Agenda municipal" }.merge(fields.stringify_keys)
+    end
+
+    def attraction_data(**fields)
+      { "title" => "Molino de Hohenau", "area" => "Hohenau", "address" => "Ruta 6, km 38", "summary" => "Un molino histórico.",
+        "description" => "Se visita de mañana.", "source_url" => "https://turismo.example.org/molino",
+        "source_title" => "Turismo de Itapúa" }.merge(fields.stringify_keys)
     end
 
     def article_data(**fields)
